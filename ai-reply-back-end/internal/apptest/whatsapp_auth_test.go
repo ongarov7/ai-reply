@@ -82,14 +82,14 @@ func TestWhatsAppOTPQueuesBeforeVerificationAndSignsIntoLegacyAccount(t *testing
 	mustStatus(t, verify("0042"), http.StatusBadRequest, "INVALID_OTP")
 	early := h.do(http.MethodPost, "/api/v1/auth/request-otp", map[string]any{"identifier": phone}, nil)
 	mustStatus(t, early, http.StatusTooManyRequests, "OTP_RESEND_COOLDOWN")
-	if early.header.Get("Retry-After") != "32" {
+	if early.header.Get("Retry-After") != "60" {
 		t.Fatalf("missing cooldown delay: %s", early.raw)
 	}
 
 	allowSend()
 	res := <-issue
 	mustStatus(t, res, http.StatusOK, "")
-	if res.str("channel") != "whatsapp" || res.str("kind") != "phone" || res.num("resend_after") != 32 ||
+	if res.str("channel") != "whatsapp" || res.str("kind") != "phone" || res.num("resend_after") != 60 ||
 		res.str("masked_identifier") == phone || res.num("expires_in") != 300 || res.body["demo_mode"] != false {
 		t.Fatalf("invalid WhatsApp challenge: %s", res.raw)
 	}

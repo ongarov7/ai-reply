@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/aireply/ai-reply-back-end/internal/domain"
+	"github.com/aireply/ai-reply-back-end/internal/logging"
 	"github.com/aireply/ai-reply-back-end/internal/repository"
 )
 
@@ -15,10 +16,14 @@ func (s *Service) requestPhoneOTP(ctx context.Context, identity Identity, locale
 		return Challenge{}, domain.ErrAuthProviderUnavailable
 	}
 	now := s.clock.Now()
-	cooldown := s.cfg.OTPResendCooldown
+	// Per number across every device and IP; e-mail keeps OTP_RESEND_COOLDOWN.
+	cooldown := s.cfg.WhatsAppResendCooldown
+	// A queued code replaces the open ones only once it has been delivered.
+	issue := s.repo.QueueOTP
 	if s.cfg.DemoMode {
 		// The local demo has no external delivery to wait for.
 		cooldown = 0
+		issue = s.repo.IssueOTP
 	}
 	if err := s.checkOTPRequest(ctx, identity.Kind, identity.Value, now, cooldown); err != nil {
 		return Challenge{}, err
@@ -35,7 +40,7 @@ func (s *Service) requestPhoneOTP(ctx context.Context, identity Identity, locale
 		channel = channelWhatsAppPending
 	}
 
-	record, err := s.repo.IssueOTP(ctx, repository.OTPRecord{
+	record, err := issue(ctx, repository.OTPRecord{
 		Kind:        identity.Kind,
 		Value:       identity.Value,
 		Purpose:     domain.OTPPurposeLogin,
@@ -70,17 +75,27 @@ func (s *Service) requestPhoneOTP(ctx context.Context, identity Identity, locale
 	}, nil
 }
 
+// whatsAppSendTimeout bounds one GREEN-API call; the HTTP client gives up sooner.
+const whatsAppSendTimeout = 15 * time.Second
+
 func (s *Service) deliverPhoneOTP(ctx context.Context, id string, dst Destination, code string) error {
-	sendErr := s.send.Send(ctx, dst, code)
-	// Complete delivery bookkeeping even if the client disconnects during the send.
-	resultCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	// The send and its bookkeeping finish even if the app disconnects: an
+	// aborted call may still reach WhatsApp, and recording it as failed would
+	// let the next request send another message without the cooldown.
+	detached := context.WithoutCancel(ctx)
+	sendCtx, cancelSend := context.WithTimeout(detached, whatsAppSendTimeout)
+	sendErr := s.send.Send(sendCtx, dst, code)
+	cancelSend()
+	resultCtx, cancel := context.WithTimeout(detached, 5*time.Second)
 	defer cancel()
 	now := s.clock.Now()
 	if sendErr != nil {
 		if err := s.repo.CloseOTP(resultCtx, id, domain.OTPReasonDeliveryFailed, now); err != nil && !errors.Is(err, domain.ErrNotFound) {
 			s.log.Warn("could not close failed WhatsApp OTP", "error", err.Error())
 		}
-		s.log.Warn("WhatsApp OTP delivery failed", "error", sendErr.Error())
+		// Nobody can sign in with WhatsApp while this repeats (an unlinked
+		// instance, say): the operator hears about it. The error never holds the token.
+		s.log.Warn("WhatsApp OTP delivery failed", "error", sendErr.Error(), logging.Alert())
 		return domain.ErrAuthProviderUnavailable
 	}
 	if err := s.repo.MarkOTPDelivered(resultCtx, id, channelWhatsAppPending, channelWhatsApp, now); err != nil {

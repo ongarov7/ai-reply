@@ -142,14 +142,16 @@ paths:
                   masked_identifier: { type: string }
                   channel: { type: string, enum: [whatsapp, email, stub] }
                   expires_in: { type: integer }
-                  resend_after: { type: integer }
+                  resend_after:
+                    type: integer
+                    description: Секунды до нового кода; для WhatsApp 60 (WHATSAPP_OTP_RESEND_COOLDOWN), для почты 32
                   demo_mode: { type: boolean }
         "400": { description: INVALID_REQUEST — номер не поддерживается }
         "429":
-          description: "OTP_RESEND_COOLDOWN / RATE_LIMITED"
+          description: "OTP_RESEND_COOLDOWN (номер уже получил код: ждать для всех устройств и IP) / RATE_LIMITED"
           headers:
-            Retry-After: { schema: { type: integer }, description: Ожидание в секундах }
-        "503": { description: AUTH_PROVIDER_UNAVAILABLE }
+            Retry-After: { schema: { type: integer }, description: Ожидание в секундах (то же в details.retry_after_seconds) }
+        "503": { description: "AUTH_PROVIDER_UNAVAILABLE — канал выключен или GREEN-API не принял сообщение; запрос можно повторить сразу" }
   /api/v1/auth/verify-otp:
     post:
       summary: Проверить код для входа через WhatsApp

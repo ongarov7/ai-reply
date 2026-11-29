@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/aireply/ai-reply-back-end/config"
@@ -53,5 +54,32 @@ func TestWhatsAppSenderKeepsURLTokenOutOfErrors(t *testing.T) {
 	err := sender.Send(context.Background(), Destination{Kind: "phone", Value: "+77011234567"}, "0042")
 	if err == nil || strings.Contains(err.Error(), secret) {
 		t.Fatalf("expected a redacted provider error, got %v", err)
+	}
+}
+
+func TestWhatsAppSenderRejectsUnconfirmedAnswersAndRedirects(t *testing.T) {
+	const secret = "test_secret_token"
+	var elsewhere atomic.Bool
+	other := httptest.NewTLSServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { elsewhere.Store(true) }))
+	defer other.Close()
+	for name, answer := range map[string]http.HandlerFunc{
+		"redirect": func(w http.ResponseWriter, r *http.Request) {
+			http.Redirect(w, r, other.URL+r.URL.Path, http.StatusFound)
+		},
+		"error":      func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusUnauthorized) },
+		"no message": func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(`{"idMessage":""}`)) },
+		"not json":   func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(`<html>`)) },
+	} {
+		stub := httptest.NewTLSServer(answer)
+		sender := newWhatsAppSender(config.GreenAPI{URL: stub.URL, InstanceID: "123456", Token: secret})
+		sender.client.Transport = stub.Client().Transport
+		err := sender.Send(context.Background(), Destination{Kind: "phone", Value: "+77011234567"}, "0042")
+		stub.Close()
+		if err == nil || strings.Contains(err.Error(), secret) {
+			t.Fatalf("%s: expected a redacted failure, got %v", name, err)
+		}
+	}
+	if elsewhere.Load() {
+		t.Fatal("the token-bearing request followed a redirect to another origin")
 	}
 }

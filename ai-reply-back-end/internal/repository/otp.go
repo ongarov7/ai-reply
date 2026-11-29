@@ -42,6 +42,18 @@ func (s *Store) LatestOTP(ctx context.Context, kind, value string) (OTPRecord, e
 		ORDER BY created_at DESC, rowid DESC LIMIT 1`, kind, value))
 }
 
+// CurrentOTP — the identity's newest code that reached its owner, closed or not.
+//
+// A code still queued for delivery (pendingChannel) or one whose delivery
+// failed never reached anyone, so it neither opens a session nor hides the
+// code the user already holds.
+func (s *Store) CurrentOTP(ctx context.Context, kind, value, pendingChannel string) (OTPRecord, error) {
+	return scanOTP(s.db.Reader().QueryRowContext(ctx, `
+		SELECT `+otpColumns+` FROM otp_codes
+		WHERE identity_kind = ? AND identity_value = ? AND channel <> ? AND consumed_reason <> ?
+		ORDER BY created_at DESC, rowid DESC LIMIT 1`, kind, value, pendingChannel, domain.OTPReasonDeliveryFailed))
+}
+
 // OTPByID — бір жазба.
 func (s *Store) OTPByID(ctx context.Context, id string) (OTPRecord, error) {
 	return scanOTP(s.db.Reader().QueryRowContext(ctx,
@@ -116,6 +128,19 @@ func (s *Store) OTPFailuresSince(ctx context.Context, kind, value string, since 
 // created after quietSince — other than one whose delivery failed — makes the
 // call fail with ErrOTPCooldown and nothing is written.
 func (s *Store) IssueOTP(ctx context.Context, rec OTPRecord, now, quietSince time.Time) (OTPRecord, error) {
+	return s.insertOTP(ctx, rec, now, quietSince, true)
+}
+
+// QueueOTP — IssueOTP for a code that still has to be delivered.
+//
+// The resend check is the same, but the identity's open codes stay valid:
+// MarkOTPDelivered closes them once the new code has reached the user, so a
+// failed send leaves the code the user already holds working.
+func (s *Store) QueueOTP(ctx context.Context, rec OTPRecord, now, quietSince time.Time) (OTPRecord, error) {
+	return s.insertOTP(ctx, rec, now, quietSince, false)
+}
+
+func (s *Store) insertOTP(ctx context.Context, rec OTPRecord, now, quietSince time.Time, supersede bool) (OTPRecord, error) {
 	if rec.ID == "" {
 		rec.ID = traits.NewID()
 	}
@@ -131,11 +156,13 @@ func (s *Store) IssueOTP(ctx context.Context, rec OTPRecord, now, quietSince tim
 		if recent > 0 {
 			return domain.ErrOTPCooldown
 		}
-		if _, err := tx.ExecContext(ctx, `
-			UPDATE otp_codes SET consumed_at = ?, consumed_reason = ?, updated_at = ?
-			WHERE identity_kind = ? AND identity_value = ? AND consumed_at IS NULL`,
-			ms(now), domain.OTPReasonSuperseded, ms(now), rec.Kind, rec.Value); err != nil {
-			return err
+		if supersede {
+			if _, err := tx.ExecContext(ctx, `
+				UPDATE otp_codes SET consumed_at = ?, consumed_reason = ?, updated_at = ?
+				WHERE identity_kind = ? AND identity_value = ? AND consumed_at IS NULL`,
+				ms(now), domain.OTPReasonSuperseded, ms(now), rec.Kind, rec.Value); err != nil {
+				return err
+			}
 		}
 		_, err := tx.ExecContext(ctx, `
 			INSERT INTO otp_codes (id, identity_kind, identity_value, purpose, channel, code_hash, attempts,
@@ -151,14 +178,33 @@ func (s *Store) IssueOTP(ctx context.Context, rec OTPRecord, now, quietSince tim
 	return rec, nil
 }
 
-// MarkOTPDelivered makes a queued code eligible for verification. A superseded
-// or expired code is never reactivated by a late delivery result.
+// MarkOTPDelivered makes a queued code eligible for verification and closes
+// the identity's older open codes in the same transaction: from now on only
+// the delivered code works. A closed or expired code is never reactivated by
+// a late delivery result (ErrNotFound).
 func (s *Store) MarkOTPDelivered(ctx context.Context, id, pendingChannel, channel string, now time.Time) error {
-	res, err := s.db.Writer().ExecContext(ctx, `
-		UPDATE otp_codes SET channel = ?, updated_at = ?
-		WHERE id = ? AND channel = ? AND consumed_at IS NULL AND expires_at > ?`,
-		channel, ms(now), id, pendingChannel, ms(now))
-	return affected(res, err)
+	return s.db.Tx(ctx, func(tx *sql.Tx) error {
+		var (
+			kind, value string
+			created     int64
+		)
+		err := tx.QueryRowContext(ctx, `
+			UPDATE otp_codes SET channel = ?, updated_at = ?
+			WHERE id = ? AND channel = ? AND consumed_at IS NULL AND expires_at > ?
+			RETURNING identity_kind, identity_value, created_at`,
+			channel, ms(now), id, pendingChannel, ms(now)).Scan(&kind, &value, &created)
+		if errors.Is(err, sql.ErrNoRows) {
+			return domain.ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
+		_, err = tx.ExecContext(ctx, `
+			UPDATE otp_codes SET consumed_at = ?, consumed_reason = ?, updated_at = ?
+			WHERE identity_kind = ? AND identity_value = ? AND consumed_at IS NULL AND id <> ? AND created_at <= ?`,
+			ms(now), domain.OTPReasonSuperseded, ms(now), kind, value, id, created)
+		return err
+	})
 }
 
 // RegisterOTPAttempt — әрекетті атомарлы түрде санап, жаңа санды қайтарады.

@@ -124,7 +124,9 @@ func (s *Service) requestEmailOTP(ctx context.Context, rawEmail, locale, purpose
 	}
 
 	if deliver {
-		sendCtx, cancel := context.WithTimeout(ctx, emailSendTimeout)
+		// Not cancelled with the request: a mail the provider took may still
+		// arrive, and closing its code as failed would skip the cooldown.
+		sendCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), emailSendTimeout)
 		err := s.mail.SendOTP(sendCtx, email.OTPMessage{
 			To: address, Code: code, Locale: locale, TTL: s.cfg.OTPTTL, Reference: record.ID, Purpose: purpose,
 		})

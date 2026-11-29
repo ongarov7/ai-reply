@@ -117,8 +117,11 @@ type Auth struct {
 	GreenAPI           GreenAPI
 	LegacySecret       string // ескі мобильді build-тердің install-token қолтаңбасы
 	LegacyEnabled      bool
-	// Бір идентификаторға жаңа кодты қайта сұрауға болатын ең аз аралық (сервер тексереді).
+	// Бір поштаға жаңа кодты қайта сұрауға болатын ең аз аралық (сервер тексереді).
 	OTPResendCooldown time.Duration
+	// WhatsAppResendCooldown — the same for a WhatsApp code to one number
+	// (WHATSAPP_OTP_RESEND_COOLDOWN, 60 s), enforced across devices and IPs.
+	WhatsAppResendCooldown time.Duration
 	// Бір идентификаторға тәулігіне сұрауға болатын код саны.
 	OTPRequestsPerDay int
 	// Бір идентификатордың тәулік ішіндегі қате код енгізу шегі (барлық кодтарының әрекеттері қосылады).
@@ -477,6 +480,8 @@ func Load(envFile string) (Config, error) {
 			OTPMaxFailedPerDay: num("OTP_MAX_FAILED_PER_DAY", 10),
 			ReviewEmail:        strings.ToLower(str("REVIEW_LOGIN_EMAIL", "")),
 			ReviewCode:         str("REVIEW_LOGIN_CODE", ""),
+			// Zero or an unreadable value falls back to the default, never to "no wait".
+			WhatsAppResendCooldown: dur("WHATSAPP_OTP_RESEND_COOLDOWN", 60*time.Second),
 		},
 		Email: Email{
 			ResendAPIKey: str("RESEND_API_KEY", ""),

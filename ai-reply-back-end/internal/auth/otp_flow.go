@@ -88,8 +88,11 @@ func (s *Service) checkOTPFailures(ctx context.Context, kind, value string, now 
 }
 
 // consumeOTP counts the guess atomically and closes a code at most once.
+//
+// It checks the newest code that reached the user: while a WhatsApp resend is
+// still on its way, or after it failed, the previous code keeps working.
 func (s *Service) consumeOTP(ctx context.Context, kind, value, purpose, channel, codeHash string) error {
-	record, err := s.repo.LatestOTP(ctx, kind, value)
+	record, err := s.repo.CurrentOTP(ctx, kind, value, channelWhatsAppPending)
 	if errors.Is(err, domain.ErrNotFound) {
 		return domain.ErrInvalidOTP
 	}
