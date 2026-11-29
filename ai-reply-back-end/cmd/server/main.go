@@ -294,7 +294,7 @@ func buildApplication(ctx context.Context, cfg config.Config, log *slog.Logger, 
 	if err != nil {
 		return nil, fmt.Errorf("initialize BCC checkout: %w", err)
 	}
-	bccCheckout.WithLogger(log)
+	bccCheckout.WithLogger(log).WithPlatformScopedUnlimited(cfg.ProDevices.StorePlatformScope)
 	planSvc := plans.New(store)
 	subSvc := subscriptions.New(store, planSvc, cfg.App.Location())
 	userSvc := users.New(store).WithLogger(log)

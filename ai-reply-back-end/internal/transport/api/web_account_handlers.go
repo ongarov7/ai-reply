@@ -273,6 +273,10 @@ type webBankView struct {
 	RecurringEnabled      bool                   `json:"recurring_enabled"`
 	RecurringTermsVersion string                 `json:"recurring_terms_version"`
 	Subscriptions         []bcc.SubscriptionView `json:"subscriptions"`
+	// UnlimitedActive — the account already has unlimited access that works
+	// on a computer, so the page disables its Pro offers. With platform
+	// scoping, a phone's App Store or Google Play purchase does not count.
+	UnlimitedActive bool `json:"unlimited_active"`
 }
 
 type webSessionView struct {
@@ -313,6 +317,10 @@ func (a *webAccount) session(w http.ResponseWriter, r *http.Request) {
 	bank := webBankView{Enabled: a.bank.Enabled(), Environment: a.bank.Environment(), TermsVersion: legal.WebPurchaseTermsVersion, Products: []catalog.Product{}, RecurringEnabled: a.bank.RecurringEnabled(), RecurringTermsVersion: bcc.RecurringTermsVersion}
 	bank.Subscriptions, err = a.bank.Subscriptions(r.Context(), user.ID)
 	if err != nil {
+		httpx.Fail(w, err)
+		return
+	}
+	if bank.UnlimitedActive, err = a.bank.UnlimitedActive(r.Context(), user.ID); err != nil {
 		httpx.Fail(w, err)
 		return
 	}

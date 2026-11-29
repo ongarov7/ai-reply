@@ -112,6 +112,18 @@ type CheckoutService struct {
 	receiptTemplates email.NotificationTemplates
 	log              *slog.Logger
 	translations     *localization.Bundle
+	// platformScoped — unlimited access is scoped to the platform it was
+	// bought on (PRO_STORE_PLATFORM_SCOPE_ENABLED): website Pro is for a
+	// computer, so a phone's store purchase does not make it a duplicate.
+	platformScoped bool
+}
+
+// WithPlatformScopedUnlimited — PRO_STORE_PLATFORM_SCOPE_ENABLED.
+func (s *CheckoutService) WithPlatformScopedUnlimited(enabled bool) *CheckoutService {
+	if s != nil {
+		s.platformScoped = enabled
+	}
+	return s
 }
 
 // WithLogger — operator visibility for payment paths that used to fail silently

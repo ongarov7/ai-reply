@@ -76,14 +76,18 @@ func (s *CheckoutService) validateMandate(ctx context.Context, tx *sql.Tx, user 
 	if n > 0 {
 		return domain.ConflictField("subscription", "already_active")
 	}
-	if err := tx.QueryRowContext(ctx, `SELECT count(*) FROM apple_subscriptions WHERE user_id=? AND auto_renew=1 AND revoked_at IS NULL AND expires_at>?`, user, now.UnixMilli()).Scan(&n); err != nil {
+	// A renewing store subscription is managed in its store, not doubled here.
+	// With platform scoping, website Pro is the computer's purchase: a phone's
+	// App Store (iOS) or Google Play subscription does not cover a computer.
+	computerPro := s.platformScoped && p.Unlimited
+	if err := tx.QueryRowContext(ctx, `SELECT count(*) FROM apple_subscriptions WHERE user_id=? AND auto_renew=1 AND revoked_at IS NULL AND expires_at>? AND NOT (? AND platform='ios')`, user, now.UnixMilli(), computerPro).Scan(&n); err != nil {
 		return err
 	}
 	if n > 0 {
 		return domain.ConflictField("subscription", "manage_existing_store_subscription")
 	}
-	if err := tx.QueryRowContext(ctx, `SELECT count(*) FROM google_subscriptions WHERE user_id=? AND auto_renew=1 AND revoked_at IS NULL AND superseded_by='' AND expires_at>? AND state IN (?,?)`,
-		user, now.UnixMilli(), domain.GoogleSubActive, domain.GoogleSubGrace).Scan(&n); err != nil {
+	if err := tx.QueryRowContext(ctx, `SELECT count(*) FROM google_subscriptions WHERE user_id=? AND auto_renew=1 AND revoked_at IS NULL AND superseded_by='' AND expires_at>? AND state IN (?,?) AND NOT ?`,
+		user, now.UnixMilli(), domain.GoogleSubActive, domain.GoogleSubGrace, computerPro).Scan(&n); err != nil {
 		return err
 	}
 	if n > 0 {

@@ -252,7 +252,11 @@
       catch (_) { return String(amount / 100) + ' ' + currency; }
     }
     function activeProPurchase(payload, productCode) {
-      if (!payload || !payload.usage || payload.usage.unlimited !== true || !payload.bank || !Array.isArray(payload.bank.products)) return false;
+      if (!payload || !payload.bank || !Array.isArray(payload.bank.products)) return false;
+      // The server says whether website Pro would duplicate access that already
+      // works on a computer; a phone's store purchase does not.
+      var active = typeof payload.bank.unlimited_active === 'boolean' ? payload.bank.unlimited_active : !!payload.usage && payload.usage.unlimited === true;
+      if (!active) return false;
       return payload.bank.products.some(function (product) {
         return product.code === productCode && product.kind === 'subscription' && product.unlimited === true;
       });

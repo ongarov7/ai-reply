@@ -165,6 +165,39 @@ test('active Pro disables both Pro offers without a bank subscription and keeps 
   assert.equal(f.redirects.length, 1);
 });
 
+test('a phone-only store Pro keeps the website Pro offers open when the server says so', async () => {
+  const payload = proSession(true);
+  payload.bank.unlimited_active = false;
+  const f = fixture(url => url.endsWith('/checkout') ? response(created()) : response(payload));
+  await f.app.init();
+  const proButtons = () => f.nodes.get('account-products').children.slice(1).map(card => card.children[3]);
+  f.accept();
+  const expiry = f.nodes.get('account-card-expiry');
+  expiry.value = '2028-02'; expiry.listeners.change();
+  const consent = f.nodes.get('account-recurring-terms');
+  consent.checked = true; consent.listeners.change();
+  for (const button of proButtons()) {
+    assert.equal(button.disabled, false);
+    assert.notEqual(button.textContent, f.words['error.ACTIVE_SUBSCRIPTION']);
+  }
+  await f.app.checkout('pro_month');
+  assert.equal(JSON.parse(f.requests.find(x => x.url.endsWith('/checkout')).opts.body).product_code, 'pro_month');
+});
+
+test('the server flag disables the website Pro offers even when usage is not unlimited', async () => {
+  const payload = proSession(false);
+  payload.bank.unlimited_active = true;
+  const f = fixture(url => url.endsWith('/checkout') ? response(created()) : response(payload));
+  await f.app.init();
+  for (const card of f.nodes.get('account-products').children.slice(1)) {
+    assert.equal(card.children[3].disabled, true);
+    assert.equal(card.children[3].textContent, f.words['error.ACTIVE_SUBSCRIPTION']);
+  }
+  assert.equal(f.nodes.get('account-products').children[0].children[3].disabled, true);
+  f.accept();
+  assert.equal(f.nodes.get('account-products').children[0].children[3].disabled, false);
+});
+
 for (const productCode of ['pro_month', 'pro_year']) {
   test('Pro becoming active during ' + productCode + ' preflight prevents a new order', async () => {
     let sessions = 0;

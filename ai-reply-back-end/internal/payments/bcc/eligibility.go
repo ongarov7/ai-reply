@@ -14,7 +14,7 @@ func (s *CheckoutService) checkUnlimitedPurchaseTx(ctx context.Context, tx *sql.
 	if product.Kind != "subscription" || !product.Unlimited {
 		return nil
 	}
-	hasAccess, err := repository.HasUsableUnlimitedSubscriptionInTx(ctx, tx, user, s.now().UTC())
+	hasAccess, err := repository.UsableUnlimitedAccess(ctx, tx, user, s.now().UTC(), s.platformScoped)
 	if err != nil {
 		return err
 	}
@@ -22,6 +22,16 @@ func (s *CheckoutService) checkUnlimitedPurchaseTx(ctx context.Context, tx *sql.
 		return domain.ConflictField("subscription", "unlimited_active")
 	}
 	return nil
+}
+
+// UnlimitedActive — a new website Pro checkout would be refused as a
+// duplicate (the account page disables its Pro offers). Read outside the
+// checkout transaction: the checkout itself checks again.
+func (s *CheckoutService) UnlimitedActive(ctx context.Context, user string) (bool, error) {
+	if !s.Enabled() {
+		return false, nil
+	}
+	return repository.UsableUnlimitedAccess(ctx, s.db.Reader(), user, s.now().UTC(), s.platformScoped)
 }
 
 // A retry keeps its original order and offer. Before sending an unpaid order
