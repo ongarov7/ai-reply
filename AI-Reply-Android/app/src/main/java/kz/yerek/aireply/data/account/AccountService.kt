@@ -55,6 +55,16 @@ private data class EmailCodeVerifyRequest(
 )
 
 @Serializable
+private data class PhoneCodeRequest(val identifier: String, val locale: String)
+
+@Serializable
+private data class PhoneCodeVerifyRequest(
+    val identifier: String,
+    val code: String,
+    val device: DeviceDescriptor
+)
+
+@Serializable
 private data class GoogleSignInRequest(
     @SerialName("id_token") val idToken: String,
     val nonce: String,
@@ -168,6 +178,22 @@ class AccountService(
             EmailCodeVerifyRequest(email, code, deviceDescriptor())
         )
         return adopt(client.request("POST", "api/v1/auth/email/otp/verify", body))
+    }
+
+    internal suspend fun requestWhatsAppCode(phone: String, locale: String): WhatsAppChallengeDto {
+        val body = json.encodeToString(PhoneCodeRequest.serializer(), PhoneCodeRequest(phone, locale))
+        return decode(
+            WhatsAppChallengeDto.serializer(),
+            client().request("POST", "api/v1/auth/request-otp", body)
+        )
+    }
+
+    internal suspend fun verifyWhatsAppCode(phone: String, code: String): AccountSessionDto {
+        val body = json.encodeToString(
+            PhoneCodeVerifyRequest.serializer(),
+            PhoneCodeVerifyRequest(phone, code, deviceDescriptor())
+        )
+        return adopt(client().request("POST", "api/v1/auth/verify-otp", body))
     }
 
     /**

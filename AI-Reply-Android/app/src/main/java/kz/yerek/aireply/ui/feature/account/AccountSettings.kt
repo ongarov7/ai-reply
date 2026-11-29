@@ -41,8 +41,7 @@ import kz.yerek.aireply.ui.design.AppSection
  * Shows what the user needs to recognise their account and nothing more: the
  * e-mail it signs in with, the plan, what is left today, the way out, and the
  * way to delete it (store policy: deletion must be possible in the app). An
- * account opened with a phone number is offered to add an e-mail, because
- * phone sign-in no longer exists.
+ * account opened with a phone number can add an e-mail as another way to sign in.
  */
 @Composable
 fun AccountSection(onOpenSubscription: () -> Unit) {

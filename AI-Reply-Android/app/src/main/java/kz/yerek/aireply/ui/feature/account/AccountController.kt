@@ -26,6 +26,7 @@ import kz.yerek.aireply.data.account.GoogleSignInClient
 import kz.yerek.aireply.data.account.LegalConfigDto
 import kz.yerek.aireply.data.account.LegalConsentDto
 import kz.yerek.aireply.data.account.OtpCode
+import kz.yerek.aireply.data.account.PhoneNumber
 import kz.yerek.aireply.data.account.PlanDto
 import kz.yerek.aireply.data.account.ProfileUpdate
 import kz.yerek.aireply.data.account.ServerFeaturesDto
@@ -70,19 +71,16 @@ class AccountController(
     private val learnedWords: LearnedWordsStore? = null
 ) {
 
-    /**
-     * Where the user is in the sign-in flow.
-     *
-     * Кіру: Google немесе пошта (4 таңбалы код). Телефонмен кіру жоқ.
-     */
+    enum class CodeDelivery { Email, WhatsApp }
+
+    /** Where the user is in the sign-in flow. */
     sealed interface Phase {
-        /** The choice of Google or e-mail. */
         data object SignedOut : Phase
-        /** The e-mail step of e-mail sign-in. */
-        data object EnteringEmail : Phase
-        /** A code went to [email]; a new one may be asked for from [resendAvailableAt] (epoch ms). */
+        data class EnteringIdentifier(val delivery: CodeDelivery) : Phase
+        /** A code went to [identifier]; a new one can be requested from [resendAvailableAt] (epoch ms). */
         data class AwaitingCode(
-            val email: String,
+            val delivery: CodeDelivery,
+            val identifier: String,
             val resendAvailableAt: Long
         ) : Phase
         data object SignedIn : Phase
@@ -106,8 +104,9 @@ class AccountController(
         val features: ServerFeaturesDto? = null,
         /** The server answered `GET /config` (its features may still be null: an old server). */
         val featuresLoaded: Boolean = false,
-        /** The address being signed in with, kept so Back and "Change e-mail" do not lose it. */
+        /** Keep the address or number when the user goes back to edit it. */
         val pendingEmail: String = "",
+        val pendingPhone: String = "",
         val legalConfig: LegalConfigDto = LegalConfigDto.PRODUCTION,
         val hasAcceptedLegal: Boolean = false,
         val bootstrapComplete: Boolean = false,
@@ -141,7 +140,7 @@ class AccountController(
     )
     val state: StateFlow<State> = _state.asStateFlow()
 
-    /** The e-mail (or, for an older account, the phone number) shown in Settings. */
+    /** The e-mail or phone number shown in Settings. */
     val displayIdentifier: String
         get() = _state.value.user?.identifier?.takeIf(String::isNotEmpty)
             ?: credentials.displayIdentifier.orEmpty()
@@ -156,6 +155,9 @@ class AccountController(
             val configured = google?.isConfigured == true
             return configured && (_state.value.features?.googleSignIn ?: true)
         }
+
+    val offersWhatsApp: Boolean
+        get() = _state.value.features?.whatsAppOtp == true
 
     // ------------------------------------------------------------- loading
 
@@ -301,79 +303,126 @@ class AccountController(
 
     // ------------------------------------------------------------- sign-in
 
-    fun startEmailSignIn() {
-        _state.update { it.copy(phase = Phase.EnteringEmail, errorMessage = null) }
+    fun startCodeSignIn(delivery: CodeDelivery) {
+        _state.update {
+            if (it.busy) it else it.copy(phase = Phase.EnteringIdentifier(delivery), errorMessage = null)
+        }
     }
 
-    /** Back from the e-mail step to the choice of methods. */
-    fun cancelEmailSignIn() {
+    /** Back from the address or number to the choice of methods. */
+    fun cancelCodeSignIn() {
         _state.update {
-            it.copy(
+            if (it.busy) it else it.copy(
                 phase = if (credentials.isSignedIn) Phase.SignedIn else Phase.SignedOut,
                 errorMessage = null
             )
         }
     }
 
-    /** "Change e-mail" on the code screen. */
-    fun editEmail() {
-        _state.update { it.copy(phase = Phase.EnteringEmail, errorMessage = null) }
+    fun editCodeIdentifier() {
+        val phase = _state.value.phase as? Phase.AwaitingCode ?: return
+        startCodeSignIn(phase.delivery)
     }
 
     /**
-     * Sends a code to [email] and moves to code entry. A cooldown refusal also
-     * moves there: a code for this address is already on its way.
+     * Sends a code and moves to code entry. A cooldown also moves there because
+     * a code for this identifier is already on its way.
      */
-    suspend fun requestEmailCode(email: String, locale: String) {
-        val address = EmailAddress.normalized(email)
-        if (!EmailAddress.isPlausible(address)) {
-            _state.update { it.copy(errorMessage = R.string.account_error_invalid_email) }
+    suspend fun requestSignInCode(input: String, locale: String) {
+        val state = _state.value
+        val phase = state.phase as? Phase.EnteringIdentifier ?: return
+        if (state.busy) return
+        val identifier = when (phase.delivery) {
+            CodeDelivery.Email -> EmailAddress.normalized(input).takeIf(EmailAddress::isPlausible)
+            CodeDelivery.WhatsApp -> PhoneNumber.normalized(input)
+        }
+        val invalidIdentifier = when (phase.delivery) {
+            CodeDelivery.Email -> R.string.account_error_invalid_email
+            CodeDelivery.WhatsApp -> R.string.account_error_invalid_phone
+        }
+        if (identifier == null) {
+            _state.update { it.copy(errorMessage = invalidIdentifier) }
             return
         }
-        _state.update { it.copy(busy = true, errorMessage = null, pendingEmail = address) }
+        _state.update {
+            when (phase.delivery) {
+                CodeDelivery.Email -> it.copy(busy = true, errorMessage = null, pendingEmail = identifier)
+                CodeDelivery.WhatsApp -> it.copy(busy = true, errorMessage = null, pendingPhone = identifier)
+            }
+        }
         try {
-            val challenge = service.requestEmailCode(address, locale)
-            awaitCode(address, challenge.resendAfter, errorMessage = null)
-        } catch (exception: Throwable) {
+            val resendAfter = sendSignInCode(phase.delivery, identifier, locale)
+            awaitCode(phase.delivery, identifier, resendAfter, errorMessage = null)
+        } catch (cancellation: CancellationException) {
+            _state.update { it.copy(busy = false) }
+            throw cancellation
+        } catch (exception: Exception) {
             val error = (exception as? ApiException)?.error
             if (error is ApiError.ResendCooldown) {
-                awaitCode(address, error.retryAfterSeconds ?: DEFAULT_RESEND_SECONDS, messageFor(exception))
+                awaitCode(
+                    phase.delivery,
+                    identifier,
+                    error.retryAfterSeconds ?: DEFAULT_RESEND_SECONDS,
+                    messageFor(exception)
+                )
             } else {
-                _state.update { it.copy(busy = false, errorMessage = messageFor(exception)) }
+                val message = if (error is ApiError.InvalidRequest && phase.delivery == CodeDelivery.WhatsApp) {
+                    invalidIdentifier
+                } else {
+                    messageFor(exception)
+                }
+                _state.update { it.copy(busy = false, errorMessage = message) }
             }
         }
     }
 
-    /** "Resend code": a new code to the same address; the old one stops working. */
-    suspend fun resendEmailCode(locale: String) {
-        val phase = _state.value.phase as? Phase.AwaitingCode ?: return
+    private suspend fun sendSignInCode(delivery: CodeDelivery, identifier: String, locale: String): Int =
+        when (delivery) {
+            CodeDelivery.Email -> service.requestEmailCode(identifier, locale).resendAfter
+            CodeDelivery.WhatsApp -> service.requestWhatsAppCode(identifier, locale).resendAfter
+        }
+
+    /** A successful resend replaces the old code. */
+    suspend fun resendSignInCode(locale: String): Boolean {
+        val state = _state.value
+        val phase = state.phase as? Phase.AwaitingCode ?: return false
+        if (state.busy || clock() < phase.resendAvailableAt) return false
         _state.update { it.copy(busy = true, errorMessage = null) }
-        try {
-            val challenge = service.requestEmailCode(phase.email, locale)
-            awaitCode(phase.email, challenge.resendAfter, errorMessage = null)
-        } catch (exception: Throwable) {
-            val error = (exception as? ApiException)?.error
-            val retryAfter = (error as? ApiError.ResendCooldown)?.retryAfterSeconds
-            _state.update { state ->
-                val current = state.phase
-                state.copy(
+        return try {
+            val resendAfter = sendSignInCode(phase.delivery, phase.identifier, locale)
+            awaitCode(phase.delivery, phase.identifier, resendAfter, errorMessage = null)
+            true
+        } catch (cancellation: CancellationException) {
+            _state.update { it.copy(busy = false) }
+            throw cancellation
+        } catch (exception: Exception) {
+            val retryAfter = when (val error = (exception as? ApiException)?.error) {
+                is ApiError.ResendCooldown -> error.retryAfterSeconds ?: DEFAULT_RESEND_SECONDS
+                is ApiError.RateLimited -> error.retryAfterSeconds
+                else -> null
+            }
+            _state.update {
+                it.copy(
                     busy = false,
                     errorMessage = messageFor(exception),
-                    phase = if (retryAfter != null && current is Phase.AwaitingCode) {
-                        current.copy(resendAvailableAt = clock() + retryAfter * 1000L)
-                    } else {
-                        current
-                    }
+                    phase = retryAfter?.let { seconds ->
+                        phase.copy(resendAvailableAt = clock() + seconds.coerceAtLeast(0) * 1000L)
+                    } ?: phase
                 )
             }
+            false
         }
     }
 
-    private fun awaitCode(email: String, resendAfterSeconds: Int, @StringRes errorMessage: Int?) {
+    private fun awaitCode(
+        delivery: CodeDelivery,
+        identifier: String,
+        resendAfterSeconds: Int,
+        @StringRes errorMessage: Int?
+    ) {
         _state.update {
             it.copy(
-                phase = Phase.AwaitingCode(email, clock() + resendAfterSeconds.coerceAtLeast(0) * 1000L),
-                pendingEmail = email,
+                phase = Phase.AwaitingCode(delivery, identifier, clock() + resendAfterSeconds.coerceAtLeast(0) * 1000L),
                 busy = false,
                 errorMessage = errorMessage
             )
@@ -381,14 +430,23 @@ class AccountController(
     }
 
     /** Checks the code; on success the account is signed in (and created if new). */
-    suspend fun verifyEmailCode(code: String): SignInOutcome {
-        val phase = _state.value.phase as? Phase.AwaitingCode ?: return SignInOutcome.Cancelled
+    suspend fun verifySignInCode(code: String): SignInOutcome {
+        val state = _state.value
+        val phase = state.phase as? Phase.AwaitingCode ?: return SignInOutcome.Cancelled
+        if (state.busy) return SignInOutcome.Cancelled
         val digits = OtpCode.sanitize(code)
         if (digits.length != OtpCode.LENGTH) return SignInOutcome.Failed(clearCode = false)
         _state.update { it.copy(busy = true, errorMessage = null) }
         return try {
-            completeSignIn(service.verifyEmailCode(phase.email, digits))
-        } catch (exception: Throwable) {
+            val session = when (phase.delivery) {
+                CodeDelivery.Email -> service.verifyEmailCode(phase.identifier, digits)
+                CodeDelivery.WhatsApp -> service.verifyWhatsAppCode(phase.identifier, digits)
+            }
+            completeSignIn(session)
+        } catch (cancellation: CancellationException) {
+            _state.update { it.copy(busy = false) }
+            throw cancellation
+        } catch (exception: Exception) {
             _state.update { it.copy(busy = false, errorMessage = messageFor(exception)) }
             SignInOutcome.Failed(clearCode = codeIsSpent(exception))
         }
@@ -447,6 +505,7 @@ class AccountController(
                 subscription = session.subscription,
                 usage = session.usage,
                 pendingEmail = "",
+                pendingPhone = "",
                 busy = false,
                 errorMessage = null
             )

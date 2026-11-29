@@ -1,9 +1,7 @@
 import AuthenticationServices
 import SwiftUI
 
-/// The first screen of the sign-in flow: Apple, Google, e-mail.
-///
-/// Кіру: Apple, Google немесе пошта. Құпиясөз жоқ.
+/// The first screen of the sign-in flow.
 struct SignInView: View {
 
     @Environment(AccountModel.self) private var account
@@ -23,6 +21,15 @@ struct SignInView: View {
                 VStack(spacing: DS.Spacing.s) {
                     if account.offersApple {
                         appleButton
+                    }
+                    if account.offersWhatsApp {
+                        Button {
+                            account.startWhatsAppSignIn()
+                        } label: {
+                            AuthButtonLabel(title: "account.continueWithWhatsApp", systemImage: "message.fill")
+                        }
+                        .buttonStyle(AuthButtonStyle())
+                        .accessibilityIdentifier("signIn.whatsapp")
                     }
                     if account.offersGoogle {
                         Button {

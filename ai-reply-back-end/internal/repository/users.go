@@ -222,19 +222,6 @@ func (s *Store) SaveProfile(ctx context.Context, p domain.Profile) error {
 	return err
 }
 
-// ---------------------------------------------------------------- identities
-
-// SaveIdentity — расталған телефон/пошта.
-func (s *Store) SaveIdentity(ctx context.Context, userID, kind, value, country string) error {
-	now := time.Now().UTC()
-	_, err := s.db.Writer().ExecContext(ctx, `
-		INSERT INTO auth_identities (id, user_id, kind, value, country, verified_at, created_at)
-		VALUES (?,?,?,?,?,?,?)
-		ON CONFLICT (kind, value) DO UPDATE SET verified_at = excluded.verified_at`,
-		traits.NewID(), userID, kind, value, country, ms(now), ms(now))
-	return err
-}
-
 // ---------------------------------------------------------------- listing
 
 // UserFilter — әкімші тізімі үшін сүзгі.

@@ -295,6 +295,14 @@ extension AccountAPI {
         }
     }
 
+    struct WhatsAppChallenge: Decodable, Sendable {
+        let resendAfter: Int?
+
+        enum CodingKeys: String, CodingKey {
+            case resendAfter = "resend_after"
+        }
+    }
+
     struct LegalConsent: Decodable, Sendable, Equatable {
         let termsVersion: String
         let privacyVersion: String
@@ -391,6 +399,7 @@ extension AccountAPI {
         let productEvents: Bool?
         /// Sign-in methods the server accepts right now. nil on older servers.
         let emailOTP: Bool?
+        var whatsappOTP: Bool? = nil
         let googleSignIn: Bool?
         let appleSignIn: Bool?
         /// `POST /api/v1/installations` exists. A missing key is "no": the app
@@ -437,6 +446,7 @@ extension AccountAPI {
             case instructionPolish = "instruction_polish"
             case productEvents = "product_events"
             case emailOTP = "email_otp"
+            case whatsappOTP = "whatsapp_otp"
             case googleSignIn = "google_sign_in"
             case appleSignIn = "apple_sign_in"
             case installations

@@ -36,7 +36,7 @@ struct AccountService: Sendable {
 
     // MARK: Sign-in
     //
-    // The server verifies everything: the e-mail code itself, and the Google
+    // The server verifies everything: the sign-in codes, and the Google
     // or Apple token against the provider's keys. The app sends only what the
     // server needs to check; it never states who the user is.
 
@@ -61,6 +61,27 @@ struct AccountService: Sendable {
         return try await adopt(client().post(
             "api/v1/auth/email/otp/verify",
             body: Request(email: email, code: code, device: .current)
+        ))
+    }
+
+    func requestWhatsAppCode(phone: String, locale: String) async throws -> AccountAPI.WhatsAppChallenge {
+        struct Request: Encodable {
+            let identifier: String
+            let locale: String
+        }
+        return try await client().post("api/v1/auth/request-otp",
+                                       body: Request(identifier: phone, locale: locale))
+    }
+
+    func verifyWhatsAppCode(phone: String, code: String) async throws -> AccountAPI.Session {
+        struct Request: Encodable {
+            let identifier: String
+            let code: String
+            let device: DeviceDescriptor
+        }
+        return try await adopt(client().post(
+            "api/v1/auth/verify-otp",
+            body: Request(identifier: phone, code: code, device: .current)
         ))
     }
 

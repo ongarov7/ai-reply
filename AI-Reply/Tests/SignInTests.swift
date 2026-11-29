@@ -24,6 +24,27 @@ final class SignInTests: XCTestCase {
         }
     }
 
+    func testWhatsAppPhoneKeepsTheInternationalCountryCode() {
+        XCTAssertEqual(WhatsAppPhoneNumber.normalized("+7 (701) 123-45-67"), "+77011234567")
+        XCTAssertEqual(WhatsAppPhoneNumber.normalized(" 00998 90 123.45.67 "), "+998901234567")
+        for invalid in ["7011234567", "8 701 123 45 67", "+", "+0123456789", "+7000",
+                        "+7701123456712345", "+7+7011234567", "+7a7011234567", "+٧٧٠١١٢٣٤٥٦٧"] {
+            XCTAssertNil(WhatsAppPhoneNumber.normalized(invalid), invalid)
+        }
+    }
+
+    func testWhatsAppConfigAndChallengeDecodeAdditively() throws {
+        let decoder = JSONDecoder()
+        let enabled = try decoder.decode(AccountAPI.Features.self, from: Data(#"{"whatsapp_otp":true}"#.utf8))
+        XCTAssertEqual(enabled.whatsappOTP, true)
+        let legacy = try decoder.decode(AccountAPI.Features.self, from: Data("{}".utf8))
+        XCTAssertNil(legacy.whatsappOTP)
+
+        let challenge = try decoder.decode(AccountAPI.WhatsAppChallenge.self,
+                                           from: Data(#"{"expires_in":300,"resend_after":60}"#.utf8))
+        XCTAssertEqual(challenge.resendAfter, 60)
+    }
+
     // MARK: Code entry
 
     func testCodeFieldKeepsFourAsciiDigits() {

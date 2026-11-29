@@ -311,6 +311,7 @@ func (s *Server) handleConfig(w http.ResponseWriter, r *http.Request) {
 			"product_events": s.cfg.Analytics.ProductEventsEnabled,
 			// Sign-in methods this server accepts right now.
 			"email_otp":      s.auth.EmailDelivery() != "off",
+			"whatsapp_otp":   s.auth.WhatsAppEnabled(),
 			"google_sign_in": s.auth.GoogleEnabled(),
 			"apple_sign_in":  s.auth.AppleEnabled(),
 			// POST /api/v1/installations and the notification preferences;

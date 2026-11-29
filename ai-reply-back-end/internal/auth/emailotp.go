@@ -3,12 +3,12 @@ package auth
 import (
 	"context"
 	"errors"
-	"github.com/aireply/ai-reply-back-end/internal/logging"
 	"strings"
 	"time"
 
 	"github.com/aireply/ai-reply-back-end/internal/domain"
 	"github.com/aireply/ai-reply-back-end/internal/email"
+	"github.com/aireply/ai-reply-back-end/internal/logging"
 	"github.com/aireply/ai-reply-back-end/internal/repository"
 )
 
@@ -56,9 +56,8 @@ func (s *Service) VerifyEmailOTP(ctx context.Context, rawEmail, code string, inf
 
 // RequestLinkEmailOTP — поштасы жоқ тіркелгіге (мысалы, телефонмен ашылған) пошта қосу коды.
 //
-// This is how accounts opened with a phone number keep a way back in once
-// the apps stop offering phone sign-in: the user proves an address once while
-// still signed in, and from then on signs in with it.
+// Accounts opened with a phone number can add e-mail as a sign-in method
+// by proving the address while signed in.
 func (s *Service) RequestLinkEmailOTP(ctx context.Context, user domain.User, rawEmail, locale string) (EmailChallenge, error) {
 	if user.Email != "" {
 		return EmailChallenge{}, domain.ErrConflict
@@ -98,21 +97,7 @@ func (s *Service) requestEmailOTP(ctx context.Context, rawEmail, locale, purpose
 	now := s.clock.Now()
 	cooldown := s.cfg.OTPResendCooldown
 
-	// The resend wait is the server's rule; the app's countdown only mirrors it.
-	latest, err := s.repo.LatestOTP(ctx, domain.IdentityEmail, address)
-	switch {
-	case err == nil && latest.ConsumedReason != domain.OTPReasonDeliveryFailed:
-		if wait := latest.CreatedAt.Add(cooldown).Sub(now); wait > 0 {
-			return EmailChallenge{}, domain.RetryAfter(domain.ErrOTPCooldown, wait)
-		}
-	case err != nil && !errors.Is(err, domain.ErrNotFound):
-		return EmailChallenge{}, err
-	}
-	if err := s.checkEmailQuota(ctx, address, now); err != nil {
-		return EmailChallenge{}, err
-	}
-	// An address locked by wrong guesses gets no new code until the window passes.
-	if err := s.checkEmailFailures(ctx, address, now); err != nil {
+	if err := s.checkOTPRequest(ctx, domain.IdentityEmail, address, now, cooldown); err != nil {
 		return EmailChallenge{}, err
 	}
 
@@ -126,7 +111,7 @@ func (s *Service) requestEmailOTP(ctx context.Context, rawEmail, locale, purpose
 		Value:       address,
 		Purpose:     purpose,
 		Channel:     channel,
-		CodeHash:    hashEmailOTP(s.otpKey, purpose, address, code),
+		CodeHash:    hashOTP(s.emailOTPKey, domain.IdentityEmail, purpose, address, code),
 		MaxAttempts: s.cfg.OTPMaxAttempts,
 		ExpiresAt:   now.Add(s.cfg.OTPTTL),
 	}, now, now.Add(-cooldown))
@@ -167,66 +152,6 @@ func (s *Service) requestEmailOTP(ctx context.Context, rawEmail, locale, purpose
 		CodeLength:  otpDigits,
 		DemoMode:    channel == channelStub,
 	}, nil
-}
-
-// checkEmailQuota — бір поштаға сағаттық және тәуліктік шек.
-//
-// Counted from the codes table, so the limits survive a restart and hold no
-// matter how many IPs the requests come from. With four digits and five
-// attempts per code, these limits are what keep guessing impractical.
-func (s *Service) checkEmailQuota(ctx context.Context, address string, now time.Time) error {
-	issued, err := s.repo.OTPIssuedSince(ctx, domain.IdentityEmail, address, now.Add(-24*time.Hour))
-	if err != nil {
-		return err
-	}
-	if limit := s.cfg.OTPRequestsPerDay; limit > 0 && len(issued) >= limit {
-		oldest := issued[len(issued)-limit]
-		return domain.RetryAfter(domain.ErrRateLimited, oldest.Add(24*time.Hour).Sub(now))
-	}
-	hourAgo := now.Add(-time.Hour)
-	var lastHour []time.Time
-	for _, at := range issued {
-		if at.After(hourAgo) {
-			lastHour = append(lastHour, at)
-		}
-	}
-	if limit := s.cfg.OTPRequestsPerHour; limit > 0 && len(lastHour) >= limit {
-		oldest := lastHour[len(lastHour)-limit]
-		return domain.RetryAfter(domain.ErrRateLimited, oldest.Add(time.Hour).Sub(now))
-	}
-	return nil
-}
-
-// checkEmailFailures — бір поштаға тәулігіне қате код енгізу шегі (OTP_MAX_FAILED_PER_DAY).
-//
-// The attempt limit stops guessing one code; this stops guessing across many:
-// four digits and a fresh code every half a minute would otherwise add up.
-// Counted from the codes table, like the issue caps, so it holds across IPs
-// and restarts. The wait lasts until enough of the oldest failures leave the
-// 24-hour window.
-func (s *Service) checkEmailFailures(ctx context.Context, address string, now time.Time) error {
-	limit := s.cfg.OTPMaxFailedPerDay
-	if limit <= 0 {
-		return nil
-	}
-	failures, err := s.repo.OTPFailuresSince(ctx, domain.IdentityEmail, address, now.Add(-24*time.Hour))
-	if err != nil {
-		return err
-	}
-	total := 0
-	for _, f := range failures {
-		total += f.Failed
-	}
-	for _, f := range failures {
-		if total < limit {
-			break
-		}
-		total -= f.Failed
-		if total < limit {
-			return domain.RetryAfter(domain.ErrRateLimited, f.CreatedAt.Add(24*time.Hour).Sub(now))
-		}
-	}
-	return nil
 }
 
 // emailCode — жаңа код және оның жеткізілу тәсілі (silent — жоғарыдағы requestEmailOTP-ты қараңыз).
@@ -272,70 +197,11 @@ func (s *Service) consumeEmailOTP(ctx context.Context, rawEmail, code, purpose s
 		return "", domain.ErrInvalidOTP
 	}
 
-	record, err := s.repo.LatestOTP(ctx, domain.IdentityEmail, address)
-	if errors.Is(err, domain.ErrNotFound) {
-		return "", domain.ErrInvalidOTP
-	}
-	if err != nil {
-		return "", err
-	}
-	if record.Purpose != purpose {
-		return "", domain.ErrInvalidOTP
-	}
-	if record.ConsumedAt != nil {
-		return "", closedOTPError(record)
-	}
-	now := s.clock.Now()
-	if !now.Before(record.ExpiresAt) {
-		_ = s.repo.CloseOTP(ctx, record.ID, domain.OTPReasonExpired, now)
-		return "", domain.ErrOTPExpired
-	}
-	if err := s.checkEmailFailures(ctx, address, now); err != nil {
-		return "", err
-	}
-
-	attempts, err := s.repo.RegisterOTPAttempt(ctx, record.ID, now)
-	if errors.Is(err, domain.ErrNotFound) {
-		// Closed or used up by a parallel request since it was read.
-		if fresh, lookupErr := s.repo.OTPByID(ctx, record.ID); lookupErr == nil && fresh.ConsumedAt != nil {
-			return "", closedOTPError(fresh)
-		}
-		return "", domain.ErrOTPAttemptsExceeded
-	}
-	if err != nil {
-		return "", err
-	}
-
-	if !CompareCode(record.CodeHash, hashEmailOTP(s.otpKey, purpose, address, code)) {
-		remaining := record.MaxAttempts - attempts
-		if remaining <= 0 {
-			_ = s.repo.CloseOTP(ctx, record.ID, domain.OTPReasonAttempts, now)
-			return "", domain.ErrOTPAttemptsExceeded
-		}
-		return "", &domain.OTPAttemptError{Remaining: remaining}
-	}
-	if err := s.repo.CloseOTP(ctx, record.ID, domain.OTPReasonVerified, now); err != nil {
-		if errors.Is(err, domain.ErrNotFound) {
-			return "", domain.ErrOTPAlreadyUsed
-		}
+	if err := s.consumeOTP(ctx, domain.IdentityEmail, address, purpose, "",
+		hashOTP(s.emailOTPKey, domain.IdentityEmail, purpose, address, code)); err != nil {
 		return "", err
 	}
 	return address, nil
-}
-
-// closedOTPError — жабылған кодқа сәйкес қате.
-func closedOTPError(record repository.OTPRecord) error {
-	switch record.ConsumedReason {
-	case domain.OTPReasonVerified:
-		return domain.ErrOTPAlreadyUsed
-	case domain.OTPReasonAttempts:
-		return domain.ErrOTPAttemptsExceeded
-	case domain.OTPReasonExpired:
-		return domain.ErrOTPExpired
-	default:
-		// Replaced by a newer code, or never delivered: nothing valid to try.
-		return domain.ErrInvalidOTP
-	}
 }
 
 // accountHoldingEmail — поштаны иеленген тіркелгі: алдымен кіру тәсілі, содан кейін users.email.

@@ -410,6 +410,11 @@ func seedTestAdmin(store *repository.Store, cfg config.Config) error {
 
 func newHarness(t *testing.T, opts ...harnessOption) *harness {
 	t.Helper()
+	return newHarnessWithPhoneSender(t, nil, opts...)
+}
+
+func newHarnessWithPhoneSender(t *testing.T, sender auth.Sender, opts ...harnessOption) *harness {
+	t.Helper()
 
 	dir := t.TempDir()
 	dbPath := filepath.Join(dir, "test.db")
@@ -499,7 +504,10 @@ func newHarness(t *testing.T, opts ...harnessOption) *harness {
 	userSvc := users.New(store).WithLogger(log).WithClock(clock)
 	creditSvc := credits.New(store, log).WithClock(clock).WithTTL(0).
 		WithStaleAfter(credits.StaleAfter(cfg.OpenAI.Timeout))
-	authSvc := auth.New(store, cfg.Auth, auth.StubSender{Log: log}, subSvc, log).WithClock(clock).
+	if sender == nil {
+		sender = auth.NewSender(cfg.Auth, log)
+	}
+	authSvc := auth.New(store, cfg.Auth, sender, subSvc, log).WithClock(clock).
 		WithWelcome(creditSvc)
 	provider := &fakeProvider{reply: "Сәлеметсіз бе! Бағаны нақтылап, бірер минуттан соң жазамын."}
 	limitSvc := limits.New(store, limits.Limits{

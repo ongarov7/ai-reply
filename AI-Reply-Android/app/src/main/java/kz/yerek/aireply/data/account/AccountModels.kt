@@ -55,13 +55,10 @@ data class AccountUser(
     /** How this account can sign in: `email`, `google`, `apple`, `phone`. Absent on older servers. */
     @SerialName("auth_providers") val authProviders: List<String>? = null
 ) {
-    /** What the user recognises themselves by: the e-mail, else the old phone number. */
+    /** What the user recognises themselves by: the e-mail, else the phone number. */
     val identifier: String get() = email?.takeIf(String::isNotEmpty) ?: phone.orEmpty()
 
-    /**
-     * An account opened with a phone number and nothing else. Phone sign-in is
-     * gone, so without an e-mail it could not be reached again after signing out.
-     */
+    /** Whether Settings can offer adding an e-mail as another way into this account. */
     val needsEmail: Boolean get() = email.isNullOrEmpty()
 
     val isActive: Boolean get() = status == "active"
@@ -218,6 +215,11 @@ data class EmailChallengeDto(
 )
 
 @Serializable
+internal data class WhatsAppChallengeDto(
+    @SerialName("resend_after") val resendAfter: Int = 32
+)
+
+@Serializable
 data class LegalConsentDto(
     @SerialName("terms_version") val termsVersion: String,
     @SerialName("privacy_version") val privacyVersion: String,
@@ -266,6 +268,8 @@ data class LegalConfigDto(
 @Serializable
 data class ServerFeaturesDto(
     @SerialName("email_otp") val emailOtp: Boolean = true,
+    /** The server can send and verify phone sign-in codes through WhatsApp. */
+    @SerialName("whatsapp_otp") val whatsAppOtp: Boolean = false,
     @SerialName("google_sign_in") val googleSignIn: Boolean = true,
     @SerialName("apple_sign_in") val appleSignIn: Boolean = true,
     /** `profile` on `/ai/reply` (description, role, tone, business). */

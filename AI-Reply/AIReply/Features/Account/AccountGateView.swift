@@ -27,7 +27,9 @@ struct AccountGateView<Content: View>: View {
                 case .signedOut:
                     SignInView { isNewUser in isCompletingRegistration = isNewUser }
                 case .enteringEmail:
-                    EmailSignInView()
+                    SignInAddressView(method: .email)
+                case .enteringWhatsApp:
+                    SignInAddressView(method: .whatsApp)
                 case let .awaitingCode(challenge):
                     VerifyCodeView(challenge: challenge) { isNewUser in
                         isCompletingRegistration = isNewUser

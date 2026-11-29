@@ -241,8 +241,8 @@ enum DebugScreen: String {
     /// The first-run onboarding, whatever was completed: from its first step,
     /// or from the one `-AIReplyDebugStep` names.
     case onboarding
-    /// The sign-in flow's three screens, for review in each language.
-    case signIn, email, code
+    /// Sign-in screens, for review in each language.
+    case signIn, email, code, whatsapp, whatsappCode
     /// Home with sample numbers: free, purchased and pass replies.
     case balance
     /// «Докупить ответы» over a sample catalogue (no App Store, no server).
@@ -313,9 +313,13 @@ private struct DebugScreenHost: View {
         case .onboarding:
             DebugOnboardingHost()
         case .signIn:    SignInView { _ in }
-        case .email:     EmailSignInView()
+        case .email:     SignInAddressView(method: .email)
         case .code:
-            VerifyCodeView(challenge: .init(email: "aigerim@example.kz",
+            VerifyCodeView(challenge: .init(destination: .email("aigerim@example.kz"),
+                                            resendAvailableAt: Date().addingTimeInterval(32))) { _ in }
+        case .whatsapp:  SignInAddressView(method: .whatsApp)
+        case .whatsappCode:
+            VerifyCodeView(challenge: .init(destination: .whatsApp("+77011234567"),
                                             resendAvailableAt: Date().addingTimeInterval(32))) { _ in }
         case .balance:   DebugBalanceHost()
         case .purchase:  DebugPurchaseHost()

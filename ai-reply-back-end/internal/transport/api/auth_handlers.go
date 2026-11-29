@@ -42,11 +42,12 @@ type requestOTPRequest struct {
 }
 
 type requestOTPResponse struct {
-	Kind      string `json:"kind"`
-	Masked    string `json:"masked_identifier"`
-	Channel   string `json:"channel"`
-	ExpiresIn int    `json:"expires_in"`
-	DemoMode  bool   `json:"demo_mode"`
+	Kind        string `json:"kind"`
+	Masked      string `json:"masked_identifier"`
+	Channel     string `json:"channel"`
+	ExpiresIn   int    `json:"expires_in"`
+	ResendAfter int    `json:"resend_after"`
+	DemoMode    bool   `json:"demo_mode"`
 }
 
 // handleRequestOTP — кодты сұрау.
@@ -62,11 +63,12 @@ func (s *Server) handleRequestOTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.JSON(w, http.StatusOK, requestOTPResponse{
-		Kind:      challenge.Kind,
-		Masked:    challenge.Masked,
-		Channel:   challenge.Channel,
-		ExpiresIn: challenge.ExpiresIn,
-		DemoMode:  challenge.DemoMode,
+		Kind:        challenge.Kind,
+		Masked:      challenge.Masked,
+		Channel:     challenge.Channel,
+		ExpiresIn:   challenge.ExpiresIn,
+		ResendAfter: challenge.ResendAfter,
+		DemoMode:    challenge.DemoMode,
 	})
 }
 

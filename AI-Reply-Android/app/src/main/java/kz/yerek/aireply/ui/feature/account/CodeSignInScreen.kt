@@ -28,6 +28,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import kz.yerek.aireply.R
 import kz.yerek.aireply.data.account.EmailAddress
+import kz.yerek.aireply.data.account.PhoneNumber
 import kz.yerek.aireply.ui.LocalServices
 import kz.yerek.aireply.ui.design.AuthColumn
 import kz.yerek.aireply.ui.design.PrimaryButton
@@ -35,52 +36,63 @@ import kz.yerek.aireply.ui.design.Radius
 import kz.yerek.aireply.ui.design.SecondaryButton
 import kz.yerek.aireply.ui.design.Spacing
 
-/**
- * Step one of e-mail sign-in: the address.
- *
- * Пошта мекенжайы: оған 4 таңбалы код жіберіледі.
- */
+/** Step one of code sign-in: enter the e-mail address or WhatsApp number. */
 @Composable
-fun EmailSignInScreen() {
+fun CodeSignInScreen(delivery: AccountController.CodeDelivery) {
     val services = LocalServices.current
     val account = services.account
     val state by account.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val focus = remember { FocusRequester() }
 
-    var email by rememberSaveable { mutableStateOf(state.pendingEmail) }
-    val plausible = EmailAddress.isPlausible(email)
+    val useWhatsApp = delivery == AccountController.CodeDelivery.WhatsApp
+    val title = if (useWhatsApp) R.string.account_whatsapp_title else R.string.account_email_title
+    val subtitle = if (useWhatsApp) R.string.account_whatsapp_subtitle else R.string.account_email_subtitle
+    val label = if (useWhatsApp) R.string.account_phone_placeholder else R.string.account_email_placeholder
+    var identifier by rememberSaveable(delivery) {
+        mutableStateOf(if (useWhatsApp) state.pendingPhone else state.pendingEmail)
+    }
+    val plausible = if (useWhatsApp) {
+        PhoneNumber.normalized(identifier) != null
+    } else {
+        EmailAddress.isPlausible(identifier)
+    }
 
-    BackHandler(enabled = !state.busy) { account.cancelEmailSignIn() }
+    BackHandler(enabled = !state.busy) { account.cancelCodeSignIn() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
 
     fun submit() {
         if (!plausible || state.busy) return
-        scope.launch { account.requestEmailCode(email, services.settings.effectiveAppLanguage.code) }
+        scope.launch { account.requestSignInCode(identifier, services.settings.effectiveAppLanguage.code) }
     }
 
     AuthColumn {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
             Text(
-                stringResource(R.string.account_email_title),
+                stringResource(title),
                 style = MaterialTheme.typography.headlineSmall
             )
             Text(
-                stringResource(R.string.account_email_subtitle),
+                stringResource(subtitle),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
         OutlinedTextField(
-            value = email,
-            onValueChange = { email = it.trimStart() },
-            label = { Text(stringResource(R.string.account_email_placeholder)) },
+            value = identifier,
+            onValueChange = { identifier = it.trimStart() },
+            label = { Text(stringResource(label)) },
+            placeholder = if (useWhatsApp) {
+                { Text("+7 701 123 45 67") }
+            } else {
+                null
+            },
             enabled = !state.busy,
             singleLine = true,
             isError = state.errorMessage != null,
             keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Email,
+                keyboardType = if (useWhatsApp) KeyboardType.Phone else KeyboardType.Email,
                 imeAction = ImeAction.Go,
                 autoCorrectEnabled = false
             ),
@@ -110,7 +122,7 @@ fun EmailSignInScreen() {
                 text = stringResource(R.string.common_back),
                 enabled = !state.busy,
                 modifier = Modifier.fillMaxWidth(),
-                onClick = account::cancelEmailSignIn
+                onClick = account::cancelCodeSignIn
             )
         }
     }

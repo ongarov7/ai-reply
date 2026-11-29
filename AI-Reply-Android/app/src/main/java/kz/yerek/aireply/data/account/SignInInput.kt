@@ -26,11 +26,23 @@ object EmailAddress {
     }
 }
 
-/**
- * The e-mail code: exactly four ASCII digits.
- *
- * Код — тек 4 ASCII цифр.
- */
+/** International input normalized to E.164. The server checks supported countries and number ranges. */
+object PhoneNumber {
+    fun normalized(raw: String): String? {
+        val compact = raw.filterNot { it.isWhitespace() || it in "().-" }
+        val digits = when {
+            compact.startsWith('+') -> compact.drop(1)
+            compact.startsWith("00") -> compact.drop(2)
+            else -> return null
+        }
+        if (digits.length !in 7..15 || digits.first() !in '1'..'9' || digits.any { it !in '0'..'9' }) {
+            return null
+        }
+        return "+$digits"
+    }
+}
+
+/** A sign-in code contains exactly four ASCII digits. */
 object OtpCode {
 
     const val LENGTH = 4

@@ -61,6 +61,8 @@ func billingSandboxConfig(primary config.Config) (config.Config, error) {
 	sandbox.Auth.Issuer += "-sandbox"
 	sandbox.Auth.DemoMode, sandbox.Auth.LegacyEnabled = false, false
 	sandbox.Auth.LegacySecret = ""
+	sandbox.Auth.OTPChannel = "stub"
+	sandbox.Auth.GreenAPI = config.GreenAPI{}
 	sandbox.Admin.CookieName += "_sandbox"
 	sandbox.Payments.Mode, sandbox.Payments.DemoCheckout = "off", false
 	sandbox.Push.Enabled, sandbox.Push.WorkerEnabled, sandbox.Push.EmailsEnabled = false, false, false

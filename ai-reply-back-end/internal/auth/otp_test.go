@@ -66,18 +66,18 @@ func TestIsOTPCode(t *testing.T) {
 
 func TestHashEmailOTPBindsPurposeAddressAndKey(t *testing.T) {
 	key := deriveKey("test-access-secret-that-is-long-enough-000", "ai-reply/email-otp/v1")
-	base := hashEmailOTP(key, domain.OTPPurposeLogin, "user@example.com", "0384")
-	if base != hashEmailOTP(key, domain.OTPPurposeLogin, "user@example.com", "0384") {
+	base := hashOTP(key, domain.IdentityEmail, domain.OTPPurposeLogin, "user@example.com", "0384")
+	if base != hashOTP(key, domain.IdentityEmail, domain.OTPPurposeLogin, "user@example.com", "0384") {
 		t.Fatal("hash must be deterministic")
 	}
 	if !strings.HasPrefix(base, "h1:") || strings.Contains(base, "0384") {
 		t.Fatalf("hash %q", base)
 	}
 	others := []string{
-		hashEmailOTP(key, domain.OTPPurposeLinkEmail, "user@example.com", "0384"),
-		hashEmailOTP(key, domain.OTPPurposeLogin, "other@example.com", "0384"),
-		hashEmailOTP(key, domain.OTPPurposeLogin, "user@example.com", "0385"),
-		hashEmailOTP(deriveKey("another-secret-that-is-long-enough-000000", "ai-reply/email-otp/v1"),
+		hashOTP(key, domain.IdentityEmail, domain.OTPPurposeLinkEmail, "user@example.com", "0384"),
+		hashOTP(key, domain.IdentityEmail, domain.OTPPurposeLogin, "other@example.com", "0384"),
+		hashOTP(key, domain.IdentityEmail, domain.OTPPurposeLogin, "user@example.com", "0385"),
+		hashOTP(deriveKey("another-secret-that-is-long-enough-000000", "ai-reply/email-otp/v1"), domain.IdentityEmail,
 			domain.OTPPurposeLogin, "user@example.com", "0384"),
 	}
 	for _, other := range others {

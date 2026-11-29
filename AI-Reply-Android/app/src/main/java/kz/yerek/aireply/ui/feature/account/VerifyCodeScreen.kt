@@ -46,7 +46,7 @@ import kz.yerek.aireply.ui.design.Radius
 import kz.yerek.aireply.ui.design.Spacing
 
 /**
- * Step two of e-mail sign-in: the 4-digit code.
+ * Step two of code sign-in: the 4-digit code.
  *
  * Растау коды: 4 цифр. Қайта жіберу — сервер рұқсат еткенде ғана.
  *
@@ -63,10 +63,11 @@ fun VerifyCodeScreen(
     val scope = rememberCoroutineScope()
     val focus = remember { FocusRequester() }
 
-    var code by rememberSaveable(phase.email) { mutableStateOf("") }
+    var code by rememberSaveable(phase.delivery, phase.identifier) { mutableStateOf("") }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val secondsLeft = ResendCountdown.secondsRemaining(phase.resendAvailableAt, now)
     val fieldDescription = stringResource(R.string.account_code_field)
+    val useWhatsApp = phase.delivery == AccountController.CodeDelivery.WhatsApp
 
     // Ticks only while a countdown is showing.
     LaunchedEffect(phase.resendAvailableAt) {
@@ -77,12 +78,12 @@ fun VerifyCodeScreen(
         }
     }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-    BackHandler(enabled = !state.busy) { account.editEmail() }
+    BackHandler(enabled = !state.busy) { account.editCodeIdentifier() }
 
     fun submit(value: String) {
         if (value.length != OtpCode.LENGTH || state.busy) return
         scope.launch {
-            when (val outcome = account.verifyEmailCode(value)) {
+            when (val outcome = account.verifySignInCode(value)) {
                 is AccountController.SignInOutcome.SignedIn -> onVerified(outcome.isNewUser)
                 is AccountController.SignInOutcome.Failed -> if (outcome.clearCode) code = ""
                 AccountController.SignInOutcome.Cancelled -> Unit
@@ -97,7 +98,10 @@ fun VerifyCodeScreen(
                 style = MaterialTheme.typography.headlineSmall
             )
             Text(
-                stringResource(R.string.account_code_sent_to, phase.email),
+                stringResource(
+                    if (useWhatsApp) R.string.account_whatsapp_code_sent_to else R.string.account_code_sent_to,
+                    phase.identifier
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -150,8 +154,9 @@ fun VerifyCodeScreen(
             TextButton(
                 enabled = secondsLeft == 0 && !state.busy,
                 onClick = {
-                    code = ""
-                    scope.launch { account.resendEmailCode(services.settings.effectiveAppLanguage.code) }
+                    scope.launch {
+                        if (account.resendSignInCode(services.settings.effectiveAppLanguage.code)) code = ""
+                    }
                 }
             ) {
                 Text(
@@ -162,8 +167,13 @@ fun VerifyCodeScreen(
                     }
                 )
             }
-            TextButton(enabled = !state.busy, onClick = account::editEmail) {
-                Text(stringResource(R.string.account_code_change_email))
+            TextButton(enabled = !state.busy, onClick = account::editCodeIdentifier) {
+                val changeIdentifier = if (useWhatsApp) {
+                    R.string.account_code_change_phone
+                } else {
+                    R.string.account_code_change_email
+                }
+                Text(stringResource(changeIdentifier))
             }
         }
     }

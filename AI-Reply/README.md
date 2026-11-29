@@ -595,12 +595,13 @@ xcodebuild -project AIReply.xcodeproj -scheme AIReply \
   -destination 'generic/platform=iOS' -allowProvisioningUpdates build
 ```
 
-### Sign-in (Apple, Google, e-mail)
+### Sign-in (Apple, Google, e-mail, WhatsApp)
 
-The account screen offers **Continue with Apple**, **Continue with Google** and
-**Continue with Email** (a 4-digit code sent by the server through Resend).
-Phone-number sign-in was removed. The server verifies every token and code;
-the app only forwards them. Setup, in full: `ai-reply-back-end/docs/AUTH.md`.
+The account screen offers **Continue with Apple**, **Continue with Google**,
+**Continue with Email** (a 4-digit code through Resend), and **Continue with WhatsApp**
+when the server advertises `features.whatsapp_otp`. WhatsApp sign-in uses an
+international phone number and the 4-digit code sent by the backend. Setup is
+documented in `ai-reply-back-end/docs/AUTH.md`.
 
 * **Apple** — needs a paid Apple Developer team. Debug and Release both sign
   with `Config/AIReply.entitlements` (Sign in with Apple and push); Debug hides
@@ -621,7 +622,8 @@ the app only forwards them. Setup, in full: `ai-reply-back-end/docs/AUTH.md`.
   (on by default). The value is shared with the keyboard through the App Group
   and applies when Full Access is on.
 
-Debug screenshots: launch with `-AIReplyDebugScreen signIn`, `email` or `code`.
+For debug screenshots, launch with `-AIReplyDebugScreen signIn`, `email`,
+`code`, `whatsapp` or `whatsappCode`.
 
 Install:
 

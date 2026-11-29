@@ -113,14 +113,15 @@ type Auth struct {
 	OTPMaxAttempts int
 	// Бір идентификаторға сағатына сұрауға болатын код саны.
 	OTPRequestsPerHour int
-	OTPChannel         string // stub | sms | whatsapp | email
+	OTPChannel         string // stub | whatsapp
+	GreenAPI           GreenAPI
 	LegacySecret       string // ескі мобильді build-тердің install-token қолтаңбасы
 	LegacyEnabled      bool
-	// Бір поштаға жаңа кодты қайта сұрауға болатын ең аз аралық (сервер тексереді).
+	// Бір идентификаторға жаңа кодты қайта сұрауға болатын ең аз аралық (сервер тексереді).
 	OTPResendCooldown time.Duration
-	// Бір поштаға тәулігіне сұрауға болатын код саны.
+	// Бір идентификаторға тәулігіне сұрауға болатын код саны.
 	OTPRequestsPerDay int
-	// Бір поштаның тәулік ішіндегі қате код енгізу шегі (барлық кодтарының әрекеттері қосылады).
+	// Бір идентификатордың тәулік ішіндегі қате код енгізу шегі (барлық кодтарының әрекеттері қосылады).
 	OTPMaxFailedPerDay int
 	// ReviewEmail, ReviewCode — App Review / Play review тексерушісінің кіруі
 	// (REVIEW_LOGIN_EMAIL, REVIEW_LOGIN_CODE). Тек осы поштаға код хатсыз
@@ -466,6 +467,9 @@ func Load(envFile string) (Config, error) {
 			OTPMaxAttempts:     num("OTP_MAX_ATTEMPTS", 5),
 			OTPRequestsPerHour: num("RATE_OTP_REQUEST_PER_ADDRESS_PER_HOUR", 5), // бір поштаға; IP шегі бөлек
 			OTPChannel:         str("OTP_CHANNEL", "stub"),
+			GreenAPI: GreenAPI{
+				URL: str("GREEN_API_URL", ""), InstanceID: str("GREEN_API_INSTANCE_ID", ""), Token: str("GREEN_API_TOKEN", ""),
+			},
 			LegacySecret:       str("AUTH_SIGNING_SECRET", ""),
 			LegacyEnabled:      boolean("LEGACY_API_ENABLED", false),
 			OTPResendCooldown:  dur("OTP_RESEND_COOLDOWN", 32*time.Second),
@@ -688,6 +692,9 @@ func (c Config) Validate() []string {
 		}
 	}
 	problems = append(problems, c.Auth.validateReviewLogin()...)
+	if c.Auth.OTPChannel == "whatsapp" {
+		problems = append(problems, c.Auth.GreenAPI.validate()...)
+	}
 	for _, store := range []struct{ name, value, prefix string }{
 		{"APP_STORE_URL", c.App.AppStoreURL, "https://apps.apple.com/"},
 		{"PLAY_STORE_URL", c.App.PlayStoreURL, "https://play.google.com/"},

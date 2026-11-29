@@ -1,17 +1,13 @@
-# Вход в AI Reply: почта, Google, Apple
+# Вход в AI Reply: WhatsApp, почта, Google, Apple
 
 | Платформа | Способы входа |
 |---|---|
-| iOS | Continue with Apple · Continue with Google · Continue with Email |
-| Android | Continue with Google · Continue with Email |
+| iOS | Continue with WhatsApp · Continue with Apple · Continue with Google · Continue with Email |
+| Android | Continue with WhatsApp · Continue with Google · Continue with Email |
 
-Вход по номеру телефона (WhatsApp / SMS) из обоих приложений удалён. Всё, что
-не касается входа (ответы для WhatsApp и других мессенджеров, клавиатура),
-не менялось. Старые эндпоинты `/api/v1/auth/request-otp` и `/verify-otp`
-работают для уже установленных сборок.
-
-Источник правды — сервер: он сам проверяет код из письма и ID-токены Google и
-Apple. Приложения ничего не решают о подлинности, они только передают данные.
+Клиенты показывают вход через WhatsApp, когда `/api/v1/config` возвращает
+`features.whatsapp_otp: true`. Сервер проверяет одноразовые коды из WhatsApp и
+почты, а также ID-токены Google и Apple, после чего выдаёт сессию.
 
 ## 1. Данные
 
@@ -21,7 +17,7 @@ Apple. Приложения ничего не решают о подлиннос
 
 - `users` — аккаунт. Новое поле `email_verified_at`.
 - `auth_identities` — способы входа аккаунта: `(kind, value)` с `UNIQUE`,
-  где `kind` ∈ `email`, `google`, `apple`, `phone` (старые аккаунты), а
+  где `kind` ∈ `email`, `google`, `apple`, `phone`, а
   `value` — нормализованный адрес или `sub` провайдера. Новые поля:
   `provider_email`, `provider_email_verified`, `updated_at`.
 - `otp_codes` — коды. Новые поля: `purpose` (`login` / `link_email`),
@@ -112,8 +108,9 @@ python3 scripts/configure-review-login-env.py --env .env --clear
    пользователь входит кодом на почту.
 4. Иначе создаётся новый аккаунт; без подтверждённой провайдером почты — отказ.
 
-Аккаунты «только телефон» получают в настройках пункт «Добавить почту для
-входа» (`/api/v1/me/email/otp/*`), чтобы не потерять доступ после выхода.
+Аккаунты с входом по номеру могут добавить почту в настройках
+(`/api/v1/me/email/otp/*`). Вход через WhatsApp находит существующий аккаунт
+по подтверждённому номеру; новый номер создаёт отдельный аккаунт.
 
 ## 4. Настройка Resend (ai-reply.kz)
 
@@ -194,3 +191,16 @@ curl -s -X POST https://ai-reply.kz/api/v1/auth/email/otp/request \
 
 Письмо должно прийти от `AI Reply <noreply@ai-reply.kz>`; повторный запрос в
 течение 32 с — `429 OTP_RESEND_COOLDOWN`.
+
+## 8. Код в WhatsApp через GREEN-API
+
+В `.env` сервера задаются `OTP_CHANNEL=whatsapp`, `GREEN_API_URL`,
+`GREEN_API_INSTANCE_ID` и `GREEN_API_TOKEN`. Инстанс должен быть авторизован в
+GREEN-API. Бэкенд вызывает `sendMessage` и передаёт номер без `+` с суффиксом
+`@c.us` и текст на языке клиента (`kk`, `ru`, `en`, `uz`). Клиент получает
+сведения о сроке действия и повторной отправке. При успешной проверке сервер
+выдаёт обычную сессию. Переход на WhatsApp использует существующие `auth_identities`
+и `otp_codes`, поэтому отдельная SQL-миграция для него не требуется.
+
+После запуска проверьте `features.whatsapp_otp` в `/api/v1/config`. Запросите
+код на тестовый номер с WhatsApp, проверьте получение и вход на iOS и Android.

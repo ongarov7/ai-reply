@@ -301,7 +301,7 @@ func buildApplication(ctx context.Context, cfg config.Config, log *slog.Logger, 
 	if err := configureAppleRevocation(userSvc, cfg.OAuth); err != nil {
 		return nil, err
 	}
-	sender := auth.NewSender(cfg.Auth.OTPChannel, log)
+	sender := auth.NewSender(cfg.Auth, log)
 	// Welcome bonus, admin credits and the ledger; a reservation still open
 	// after StaleAfter(OPENAI_TIMEOUT) is refunded by the 15-minute sweep.
 	creditSvc := credits.New(store, log).WithStaleAfter(credits.StaleAfter(cfg.OpenAI.Timeout))

@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+
+	"github.com/aireply/ai-reply-back-end/config"
 )
 
 // Destination — кодты қайда жіберу керек.
@@ -15,10 +17,6 @@ type Destination struct {
 }
 
 // Sender — OTP жеткізу арнасы.
-//
-// The demo ships with a stub. Plugging in a real provider (SMS aggregator,
-// WhatsApp Business API, transactional email) means writing one implementation
-// of this interface and registering it in NewSender — no other file changes.
 type Sender interface {
 	Channel() string
 	Send(ctx context.Context, dst Destination, code string) error
@@ -53,14 +51,13 @@ func (u UnavailableSender) Send(context.Context, Destination, string) error {
 }
 
 // NewSender — арна атауы бойынша жеткізушіні таңдайды.
-//
-// sms/whatsapp/email нұсқалары әдейі «қолжетімсіз» күйінде: нақты интеграция
-// қосылғанда осы жерге бір жол қосылады.
-func NewSender(channel string, log *slog.Logger) Sender {
-	switch channel {
-	case "stub", "":
+func NewSender(cfg config.Auth, log *slog.Logger) Sender {
+	switch cfg.OTPChannel {
+	case "", channelStub:
 		return StubSender{Log: log}
+	case channelWhatsApp:
+		return newWhatsAppSender(cfg.GreenAPI)
 	default:
-		return UnavailableSender{Name: channel}
+		return UnavailableSender{Name: cfg.OTPChannel}
 	}
 }

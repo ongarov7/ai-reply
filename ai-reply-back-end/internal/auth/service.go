@@ -37,8 +37,9 @@ type Service struct {
 	log    *slog.Logger
 	clock  traits.Clock
 	random io.Reader
-	// otpKey — поштаға жіберілген кодтардың HMAC кілті (JWT құпиясынан туындатылған).
-	otpKey []byte
+	// Separate HMAC keys for each OTP delivery channel.
+	emailOTPKey []byte
+	phoneOTPKey []byte
 	// mail — хат жеткізушісі (Resend); nil болса, тек демо режимде жұмыс істейді.
 	mail email.Sender
 	// google, apple — токен тексерушілері; nil болса, провайдер өшірулі.
@@ -54,7 +55,8 @@ type Service struct {
 func New(repo *repository.Store, cfg config.Auth, sender Sender, prov Provisioner, log *slog.Logger) *Service {
 	return &Service{
 		repo: repo, cfg: cfg, send: sender, prov: prov, log: log, clock: traits.SystemClock{},
-		random: rand.Reader, otpKey: deriveKey(cfg.AccessSecret, "ai-reply/email-otp/v1"),
+		random: rand.Reader, emailOTPKey: deriveKey(cfg.AccessSecret, "ai-reply/email-otp/v1"),
+		phoneOTPKey: deriveKey(cfg.AccessSecret, "ai-reply/phone-otp/v1"),
 	}
 }
 
@@ -88,6 +90,11 @@ func (s *Service) EmailDelivery() string {
 	}
 }
 
+// WhatsAppEnabled reports whether this server offers real WhatsApp delivery.
+func (s *Service) WhatsAppEnabled() bool {
+	return !s.cfg.DemoMode && s.send != nil && s.send.Channel() == channelWhatsApp
+}
+
 // GoogleEnabled — Google арқылы кіру бапталған ба.
 func (s *Service) GoogleEnabled() bool { return s.google != nil }
 
@@ -96,11 +103,12 @@ func (s *Service) AppleEnabled() bool { return s.apple != nil }
 
 // Challenge — OTP сұранысының нәтижесі.
 type Challenge struct {
-	Kind      string
-	Masked    string
-	Channel   string
-	ExpiresIn int
-	DemoMode  bool
+	Kind        string
+	Masked      string
+	Channel     string
+	ExpiresIn   int
+	ResendAfter int
+	DemoMode    bool
 }
 
 // DeviceInfo — кіру кезінде клиент беретін метадерек.
@@ -146,61 +154,9 @@ func (s *Service) RequestOTP(ctx context.Context, rawIdentifier, locale string) 
 			channel = "stub"
 		}
 		return Challenge{Kind: identity.Kind, Masked: challenge.MaskedEmail, Channel: channel,
-			ExpiresIn: challenge.ExpiresIn, DemoMode: challenge.DemoMode}, nil
+			ExpiresIn: challenge.ExpiresIn, ResendAfter: challenge.ResendAfter, DemoMode: challenge.DemoMode}, nil
 	}
-	// The apps no longer offer phone sign-in and no SMS provider is wired in:
-	// outside demo mode the stub would answer "sent" for a code nobody gets.
-	if !s.cfg.DemoMode && s.send.Channel() == "stub" {
-		return Challenge{}, domain.ErrAuthProviderUnavailable
-	}
-
-	// Бір идентификаторға сағатына шектеу (brute-force және шығын қорғанысы).
-	since := s.clock.Now().Add(-time.Hour)
-	count, err := s.repo.OTPRequestsSince(ctx, identity.Kind, identity.Value, since)
-	if err != nil {
-		return Challenge{}, err
-	}
-	if count >= s.cfg.OTPRequestsPerHour {
-		return Challenge{}, domain.ErrRateLimited
-	}
-
-	code := s.cfg.DemoOTP
-	if !s.cfg.DemoMode {
-		if code, err = NewOTPCode(s.random); err != nil {
-			return Challenge{}, err
-		}
-	}
-
-	if !s.cfg.DemoMode {
-		// Нақты жеткізу болмаса — «жіберілді» деп алдамаймыз.
-		dst := Destination{Kind: identity.Kind, Value: identity.Value, Country: identity.Country, Locale: locale}
-		if err := s.send.Send(ctx, dst, code); err != nil {
-			return Challenge{}, err
-		}
-	}
-
-	expires := s.clock.Now().Add(s.cfg.OTPTTL)
-	if _, err := s.repo.CreateOTP(ctx, repository.OTPRecord{
-		Kind:        identity.Kind,
-		Value:       identity.Value,
-		Channel:     s.send.Channel(),
-		CodeHash:    HashCode(s.cfg.AccessSecret, identity.Kind, identity.Value, code),
-		MaxAttempts: s.cfg.OTPMaxAttempts,
-		ExpiresAt:   expires,
-	}); err != nil {
-		return Challenge{}, err
-	}
-
-	s.log.Info("otp requested", "kind", identity.Kind, "country", identity.Country,
-		"channel", s.send.Channel(), "demo", s.cfg.DemoMode)
-
-	return Challenge{
-		Kind:      identity.Kind,
-		Masked:    identity.Masked,
-		Channel:   s.send.Channel(),
-		ExpiresIn: int(s.cfg.OTPTTL.Seconds()),
-		DemoMode:  s.cfg.DemoMode,
-	}, nil
+	return s.requestPhoneOTP(ctx, identity, locale)
 }
 
 // VerifyOTP — кодты тексеріп, сессия ашады. Жаңа қолданушы осы жерде жасалады.
@@ -212,68 +168,7 @@ func (s *Service) VerifyOTP(ctx context.Context, rawIdentifier, code string, inf
 	if identity.Kind == domain.IdentityEmail {
 		return s.VerifyEmailOTP(ctx, identity.Value, code, info)
 	}
-	if strings.TrimSpace(code) == "" {
-		return Session{}, domain.ErrInvalidOTP
-	}
-
-	record, err := s.repo.ActiveOTP(ctx, identity.Kind, identity.Value)
-	if errors.Is(err, domain.ErrNotFound) {
-		return Session{}, domain.ErrInvalidOTP
-	}
-	if err != nil {
-		return Session{}, err
-	}
-	now := s.clock.Now()
-	if now.After(record.ExpiresAt) {
-		_ = s.repo.ConsumeOTP(ctx, record.ID)
-		return Session{}, domain.ErrOTPExpired
-	}
-	if record.Attempts >= record.MaxAttempts {
-		_ = s.repo.ConsumeOTP(ctx, record.ID)
-		return Session{}, domain.ErrRateLimited
-	}
-	if !CompareCode(record.CodeHash, HashCode(s.cfg.AccessSecret, identity.Kind, identity.Value, code)) {
-		attempts, _ := s.repo.IncrementOTPAttempt(ctx, record.ID)
-		if attempts >= record.MaxAttempts {
-			_ = s.repo.ConsumeOTP(ctx, record.ID)
-		}
-		return Session{}, domain.ErrInvalidOTP
-	}
-	if err := s.repo.ConsumeOTP(ctx, record.ID); err != nil {
-		return Session{}, err
-	}
-
-	user, isNew, err := s.findOrCreatePhoneUser(ctx, identity, info)
-	if err != nil {
-		return Session{}, err
-	}
-	return s.openSession(ctx, user, isNew, info)
-}
-
-// findOrCreatePhoneUser — телефонмен кірген қолданушы (ескі build-тер үшін сақталған ағын).
-func (s *Service) findOrCreatePhoneUser(ctx context.Context, identity Identity, info DeviceInfo) (domain.User, bool, error) {
-	user, err := s.repo.UserByIdentity(ctx, identity.Kind, identity.Value)
-	switch {
-	case err == nil:
-		s.touchUser(ctx, user, info)
-		return user, false, nil
-	case !errors.Is(err, domain.ErrNotFound):
-		return domain.User{}, false, err
-	}
-
-	fresh := s.newUser(info, "")
-	fresh.Phone = identity.Value
-	created, err := s.repo.CreateUser(ctx, fresh)
-	if err != nil {
-		return domain.User{}, false, err
-	}
-	if err := s.repo.SaveIdentity(ctx, created.ID, identity.Kind, identity.Value, identity.Country); err != nil {
-		return domain.User{}, false, err
-	}
-	if err := s.provision(ctx, created, info); err != nil {
-		return domain.User{}, false, err
-	}
-	return created, true, nil
+	return s.verifyPhoneOTP(ctx, identity, code, info)
 }
 
 // newUser — жаңа тіркелгінің бастапқы мәндері (клиент жіберген метадерек бойынша).

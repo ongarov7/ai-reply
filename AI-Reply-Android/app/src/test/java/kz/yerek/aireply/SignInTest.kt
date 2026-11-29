@@ -5,17 +5,19 @@ import kz.yerek.aireply.data.account.ApiException
 import kz.yerek.aireply.data.account.EmailAddress
 import kz.yerek.aireply.data.account.GoogleSignInClient
 import kz.yerek.aireply.data.account.OtpCode
+import kz.yerek.aireply.data.account.PhoneNumber
 import kz.yerek.aireply.data.account.ResendCountdown
 import kz.yerek.aireply.data.account.SignInNonce
 import kz.yerek.aireply.ui.feature.account.AccountController
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
 /**
- * E-mail and Google sign-in: the rules the screens rely on.
+ * Code and Google sign-in: the rules the screens rely on.
  *
  * Кіру ережелері — желісіз тексеріледі. Сервер бәрібір өзі тексереді;
  * бұл тек экранның шешімдері.
@@ -40,6 +42,14 @@ class SignInTest {
         ).forEach {
             assertFalse(it, EmailAddress.isPlausible(it))
         }
+    }
+
+    @Test
+    fun `international phone keeps the country code and removes punctuation`() {
+        assertEquals("+77011234567", PhoneNumber.normalized("  +7 (701) 123-45-67 "))
+        assertEquals("+998901234567", PhoneNumber.normalized("00 998 90 123 45 67"))
+        listOf("87011234567", "+077011234567", "+7 701 123 ext 45", "++77011234567", "+٧٧٠١١٢٣٤٥٦٧",
+            "+7701", "+1234567890123456").forEach { assertNull(it, PhoneNumber.normalized(it)) }
     }
 
     // -------------------------------------------------------------- code

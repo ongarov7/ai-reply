@@ -14,11 +14,21 @@ final class AccountModel {
 
     /// Where the user is in the sign-in flow.
     enum Phase: Equatable {
-        /// Apple, Google and e-mail buttons.
         case signedOut
         case enteringEmail
-        case awaitingCode(EmailCodeChallenge)
+        case enteringWhatsApp
+        case awaitingCode(SignInCodeChallenge)
         case signedIn
+    }
+
+    enum SignInCodeDestination: Equatable {
+        case email(String)
+        case whatsApp(String)
+    }
+
+    struct SignInCodeChallenge: Equatable {
+        let destination: SignInCodeDestination
+        let resendAvailableAt: Date
     }
 
     /// A code on its way to an address.
@@ -92,6 +102,7 @@ final class AccountModel {
     private(set) var isBusy = false
     /// The address typed last, so going back from the code screen keeps it.
     private(set) var pendingEmail = ""
+    private(set) var pendingPhone = ""
     /// A key the view localizes. Never a raw server string.
     private(set) var errorKey: String?
     /// Something to tell the user once, whichever screen is up - the account
@@ -151,6 +162,8 @@ final class AccountModel {
     /// Apple is offered when this build is entitled to it and the server can
     /// verify Apple tokens.
     var offersApple: Bool { AppleSignIn.isEnabledInThisBuild && (features?.appleSignIn ?? true) }
+
+    var offersWhatsApp: Bool { features?.whatsappOTP == true }
 
     /// Google needs this build's client id and a server that verifies Google
     /// tokens. DEBUG builds show it regardless, so the screen can be reviewed
@@ -303,77 +316,80 @@ final class AccountModel {
         AccountUsageCache.store(usage)
     }
 
-    // MARK: Sign-in: e-mail
+    // MARK: Sign-in: e-mail and WhatsApp
 
     func startEmailSignIn() {
         errorKey = nil
         phase = .enteringEmail
     }
 
-    /// Back from the e-mail screen to the three sign-in buttons.
-    func cancelEmailSignIn() {
+    func startWhatsAppSignIn() {
+        errorKey = nil
+        phase = .enteringWhatsApp
+    }
+
+    func cancelCodeSignIn() {
         errorKey = nil
         phase = AccountCredentials.isSignedIn ? .signedIn : .signedOut
     }
 
-    /// Back from the code screen to the address, which stays filled in.
-    func editEmail() {
-        errorKey = nil
-        phase = .enteringEmail
-    }
-
-    /// Asks the server to e-mail a code, then shows the code screen.
-    func requestEmailCode(email rawEmail: String, locale: String) async {
-        let email = EmailAddress.normalized(rawEmail)
-        pendingEmail = email
-        isBusy = true
-        errorKey = nil
-        defer { isBusy = false }
-
-        do {
-            let challenge = try await service.requestEmailCode(email: email, locale: locale)
-            phase = .awaitingCode(EmailCodeChallenge(
-                email: email, resendAvailableAt: Date().addingTimeInterval(TimeInterval(challenge.resendAfter))))
-        } catch APIError.resendCooldown(let retryAfter) {
-            // A code went to this address moments ago and is still valid:
-            // go to the code screen and count down the server's wait.
-            phase = .awaitingCode(EmailCodeChallenge(
-                email: email, resendAvailableAt: Date().addingTimeInterval(TimeInterval(retryAfter ?? 32))))
-        } catch {
-            errorKey = Self.message(for: error)
-        }
-    }
-
-    /// A new code for the address on the code screen. The previous code stops
-    /// working the moment the server issues this one.
-    func resendEmailCode(locale: String) async {
+    func editSignInDestination() {
         guard case let .awaitingCode(challenge) = phase else { return }
-        isBusy = true
-        errorKey = nil
-        defer { isBusy = false }
-
-        do {
-            let fresh = try await service.requestEmailCode(email: challenge.email, locale: locale)
-            phase = .awaitingCode(EmailCodeChallenge(
-                email: challenge.email, resendAvailableAt: Date().addingTimeInterval(TimeInterval(fresh.resendAfter))))
-        } catch APIError.resendCooldown(let retryAfter) {
-            // The server's clock wins; the countdown follows it.
-            phase = .awaitingCode(EmailCodeChallenge(
-                email: challenge.email,
-                resendAvailableAt: Date().addingTimeInterval(TimeInterval(retryAfter ?? 32))))
-        } catch {
-            errorKey = Self.message(for: error)
+        switch challenge.destination {
+        case .email: startEmailSignIn()
+        case .whatsApp: startWhatsAppSignIn()
         }
     }
 
-    func verifyEmailCode(_ code: String) async -> SignInOutcome {
-        guard case let .awaitingCode(challenge) = phase else { return .cancelled }
+    func requestSignInCode(to destination: SignInCodeDestination, locale: String) async {
+        guard !isBusy else { return }
+        isBusy = true
+        errorKey = nil
+        defer { isBusy = false }
+
+        let resendAfter: Int
+        do {
+            switch destination {
+            case let .email(email):
+                pendingEmail = email
+                resendAfter = try await service.requestEmailCode(email: email, locale: locale).resendAfter
+            case let .whatsApp(phone):
+                pendingPhone = phone
+                resendAfter = try await service.requestWhatsAppCode(phone: phone, locale: locale).resendAfter ?? 32
+            }
+        } catch APIError.resendCooldown(let retryAfter) {
+            resendAfter = retryAfter ?? 32
+        } catch {
+            if case .whatsApp = destination, (error as? APIError) == .invalidRequest {
+                errorKey = "account.error.invalidPhone"
+            } else {
+                errorKey = Self.message(for: error)
+            }
+            return
+        }
+        phase = .awaitingCode(SignInCodeChallenge(
+            destination: destination, resendAvailableAt: Date().addingTimeInterval(TimeInterval(max(0, resendAfter)))))
+    }
+
+    func resendSignInCode(locale: String) async {
+        guard case let .awaitingCode(challenge) = phase else { return }
+        await requestSignInCode(to: challenge.destination, locale: locale)
+    }
+
+    func verifySignInCode(_ code: String) async -> SignInOutcome {
+        guard !isBusy, case let .awaitingCode(challenge) = phase else { return .cancelled }
         isBusy = true
         errorKey = nil
         defer { isBusy = false }
 
         do {
-            let session = try await service.verifyEmailCode(email: challenge.email, code: code)
+            let session: AccountAPI.Session
+            switch challenge.destination {
+            case let .email(email):
+                session = try await service.verifyEmailCode(email: email, code: code)
+            case let .whatsApp(phone):
+                session = try await service.verifyWhatsAppCode(phone: phone, code: code)
+            }
             return completeSignIn(session)
         } catch {
             errorKey = Self.message(for: error)
@@ -449,6 +465,7 @@ final class AccountModel {
         applyLegalConsent(session.legalConsent, recordBefore: LegalConsentStore.load())
         phase = .signedIn
         pendingEmail = ""
+        pendingPhone = ""
         hasUnansweredDeletion = false
         Task {
             // Best effort: a failed device registration must not block sign-in.

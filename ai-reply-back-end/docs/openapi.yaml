@@ -117,8 +117,8 @@ paths:
         "503": { description: AUTH_PROVIDER_UNAVAILABLE }
   /api/v1/auth/request-otp:
     post:
-      summary: "Устаревший вход по identifier (старые сборки)"
-      deprecated: true
+      summary: Запросить код для входа через WhatsApp
+      description: Номер телефона приводится к E.164. Старые сборки могут передать email.
       requestBody:
         required: true
         content:
@@ -130,13 +130,30 @@ paths:
                 identifier: { type: string, example: "+7 701 123 45 67" }
                 locale: { type: string, enum: [kk, ru, en, uz] }
       responses:
-        "200": { description: Запрос принят, код отправлен доступным каналом }
+        "200":
+          description: Провайдер подтвердил постановку сообщения в очередь
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [kind, masked_identifier, channel, expires_in, resend_after, demo_mode]
+                properties:
+                  kind: { type: string, enum: [phone, email] }
+                  masked_identifier: { type: string }
+                  channel: { type: string, enum: [whatsapp, email, stub] }
+                  expires_in: { type: integer }
+                  resend_after: { type: integer }
+                  demo_mode: { type: boolean }
         "400": { description: INVALID_REQUEST — номер не поддерживается }
-        "429": { description: RATE_LIMITED }
+        "429":
+          description: "OTP_RESEND_COOLDOWN / RATE_LIMITED"
+          headers:
+            Retry-After: { schema: { type: integer }, description: Ожидание в секундах }
+        "503": { description: AUTH_PROVIDER_UNAVAILABLE }
   /api/v1/auth/verify-otp:
     post:
-      summary: "Устаревшая проверка кода по identifier (старые сборки)"
-      deprecated: true
+      summary: Проверить код для входа через WhatsApp
+      description: Старые сборки могут передать email.
       requestBody:
         required: true
         content:
@@ -146,19 +163,12 @@ paths:
               required: [identifier, code]
               properties:
                 identifier: { type: string }
-                code: { type: string, example: "4827" }
-                device:
-                  type: object
-                  properties:
-                    device_id: { type: string }
-                    platform: { type: string, enum: [ios, android, web] }
-                    app_version: { type: string }
-                    os_version: { type: string }
-                    locale: { type: string }
-                    timezone: { type: string }
+                code: { type: string, pattern: '^[0-9]{4}$', example: "0482" }
+                device: { $ref: "#/components/schemas/Device" }
       responses:
         "200": { description: access_token, refresh_token, user, usage }
-        "400": { description: INVALID_OTP / OTP_EXPIRED }
+        "400": { description: INVALID_REQUEST / INVALID_OTP / OTP_EXPIRED / OTP_ALREADY_USED }
+        "429": { description: OTP_ATTEMPTS_EXCEEDED / RATE_LIMITED }
   /api/v1/auth/refresh:
     post:
       summary: Обновить пару токенов (с ротацией)
@@ -1178,6 +1188,7 @@ components:
           type: object
           properties:
             email_otp: { type: boolean, description: "Resend настроен (или демо-режим)" }
+            whatsapp_otp: { type: boolean, description: "Вход через WhatsApp настроен" }
             google_sign_in: { type: boolean }
             apple_sign_in: { type: boolean }
             compose: { type: boolean, description: "POST /api/v1/ai/compose доступен" }

@@ -44,6 +44,8 @@ func billingPrimaryFixture(t *testing.T) config.Config {
 
 func TestBillingSandboxDerivesIsolatedValidatedConfiguration(t *testing.T) {
 	primary := billingPrimaryFixture(t)
+	primary.Auth.OTPChannel = "whatsapp"
+	primary.Auth.GreenAPI = config.GreenAPI{URL: "https://test.example", InstanceID: "123456", Token: "test_token"}
 	if problems := primary.Validate(); len(problems) > 0 {
 		t.Fatalf("invalid fixture: %v", problems)
 	}
@@ -65,6 +67,9 @@ func TestBillingSandboxDerivesIsolatedValidatedConfiguration(t *testing.T) {
 	}
 	if sandbox.Auth.DemoMode || sandbox.Auth.LegacyEnabled || sandbox.Auth.LegacySecret != "" || sandbox.App.SimulatorEnabled || sandbox.Payments.DemoCheckout || sandbox.Payments.Mode != "off" {
 		t.Fatal("sandbox exposed a demo or legacy payment/auth path")
+	}
+	if sandbox.Auth.OTPChannel != "stub" || sandbox.Auth.GreenAPI != (config.GreenAPI{}) {
+		t.Fatal("sandbox inherited production WhatsApp credentials")
 	}
 	if !sandbox.IAP.AppleEnabled || !sandbox.IAP.AppleAcceptSandbox || sandbox.IAP.Google() || sandbox.IAP.GoogleVoidedPoll != 0 {
 		t.Fatal("sandbox store verification not isolated")

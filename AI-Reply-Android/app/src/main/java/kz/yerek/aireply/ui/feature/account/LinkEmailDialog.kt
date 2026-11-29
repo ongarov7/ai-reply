@@ -45,9 +45,8 @@ import kz.yerek.aireply.ui.design.Spacing
  *
  * Телефонмен ашылған тіркелгіге пошта қосу: кейін сол поштамен кіруге болады.
  *
- * Phone sign-in is no longer offered, so an account that only has a number
- * would be unreachable after signing out. Proving an address once, while still
- * signed in, keeps the account — its plan, quota and history — usable.
+ * Verifying an address while signed in lets the user access the same account
+ * and its plan, quota and history by e-mail.
  */
 @Composable
 fun LinkEmailDialog(onDismiss: () -> Unit) {

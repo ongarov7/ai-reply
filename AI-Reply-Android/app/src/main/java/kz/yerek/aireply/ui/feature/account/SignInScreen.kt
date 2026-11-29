@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -46,9 +47,7 @@ import kz.yerek.aireply.ui.design.Radius
 import kz.yerek.aireply.ui.design.Spacing
 
 /**
- * The first sign-in screen: Google or e-mail. Android has no Apple option.
- *
- * Кіру: Google немесе пошта. Құпиясөз жоқ.
+ * The first sign-in screen offers the available sign-in methods.
  *
  * @param onSignedIn called with `true` when the account was created just now.
  */
@@ -77,6 +76,14 @@ fun SignInScreen(onSignedIn: (isNewUser: Boolean) -> Unit) {
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            if (account.offersWhatsApp) {
+                SignInMethodButton(
+                    text = stringResource(R.string.account_continue_with_whatsapp),
+                    enabled = !state.busy,
+                    icon = { Icon(Icons.Outlined.Phone, contentDescription = null, modifier = Modifier.size(20.dp)) },
+                    onClick = { account.startCodeSignIn(AccountController.CodeDelivery.WhatsApp) }
+                )
+            }
             if (account.offersGoogle) {
                 SignInMethodButton(
                     text = stringResource(R.string.account_continue_with_google),
@@ -95,7 +102,7 @@ fun SignInScreen(onSignedIn: (isNewUser: Boolean) -> Unit) {
                 text = stringResource(R.string.account_continue_with_email),
                 enabled = !state.busy,
                 icon = { Icon(Icons.Outlined.Email, contentDescription = null, modifier = Modifier.size(20.dp)) },
-                onClick = account::startEmailSignIn
+                onClick = { account.startCodeSignIn(AccountController.CodeDelivery.Email) }
             )
         }
 

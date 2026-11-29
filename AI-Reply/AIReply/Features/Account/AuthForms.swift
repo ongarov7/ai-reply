@@ -24,7 +24,25 @@ enum EmailAddress {
     }
 }
 
-/// The e-mail code: exactly four ASCII digits.
+/// Formats an international number for the server's country and mobile-number checks.
+enum WhatsAppPhoneNumber {
+    static func normalized(_ raw: String) -> String? {
+        let compact = raw.filter { !$0.isWhitespace && !"().-".contains($0) }
+        let digits: Substring
+        if compact.hasPrefix("+") {
+            digits = compact.dropFirst()
+        } else if compact.hasPrefix("00") {
+            digits = compact.dropFirst(2)
+        } else {
+            return nil
+        }
+        guard (7...15).contains(digits.count), digits.first != "0",
+              digits.allSatisfy({ ("0"..."9").contains($0) }) else { return nil }
+        return "+" + String(digits)
+    }
+}
+
+/// A sign-in code: exactly four ASCII digits.
 ///
 /// Код — тек 4 ASCII цифр.
 enum OTPCode {
@@ -95,6 +113,7 @@ struct OTPCodeField: View {
     @Binding var code: String
     var isFocused: FocusState<Bool>.Binding
     let hasError: Bool
+    var hint: LocalizedStringKey = "account.code.hint"
     let onComplete: () -> Void
 
     var body: some View {
@@ -124,7 +143,7 @@ struct OTPCodeField: View {
                 if clean.count == OTPCode.length { onComplete() }
             }
             .accessibilityLabel(Text("account.code.field"))
-            .accessibilityHint(Text("account.code.hint"))
+            .accessibilityHint(Text(hint))
             .accessibilityIdentifier("auth.code")
     }
 
@@ -173,11 +192,11 @@ struct AuthErrorLabel: View {
 // MARK: - Provider buttons
 
 enum AuthButton {
-    /// One height for the Apple, Google and e-mail buttons.
+    /// One height for the sign-in buttons.
     static let height: CGFloat = 50
 }
 
-/// Label for the Google and e-mail buttons.
+/// Label for the custom sign-in buttons.
 struct AuthButtonLabel: View {
     let title: LocalizedStringKey
     let systemImage: String

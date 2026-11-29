@@ -25,7 +25,7 @@ import kz.yerek.aireply.BuildConfig
 import kz.yerek.aireply.MainActivity
 import kz.yerek.aireply.ui.LocalServices
 import kz.yerek.aireply.ui.feature.account.AccountController
-import kz.yerek.aireply.ui.feature.account.EmailSignInScreen
+import kz.yerek.aireply.ui.feature.account.CodeSignInScreen
 import kz.yerek.aireply.ui.feature.account.RegistrationStepScreen
 import kz.yerek.aireply.ui.feature.account.LegalConsentScreen
 import kz.yerek.aireply.ui.feature.account.PurchaseScreen
@@ -128,8 +128,9 @@ fun AppNavHost(debugScreen: String? = null) {
                 SignInScreen(onSignedIn = ::signedIn)
                 return
             }
-            accountState.phase is AccountController.Phase.EnteringEmail -> {
-                EmailSignInScreen()
+            accountState.phase is AccountController.Phase.EnteringIdentifier -> {
+                val phase = accountState.phase as AccountController.Phase.EnteringIdentifier
+                CodeSignInScreen(delivery = phase.delivery)
                 return
             }
             accountState.phase is AccountController.Phase.AwaitingCode -> {

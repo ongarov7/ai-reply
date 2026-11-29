@@ -185,13 +185,15 @@ The launcher and in-app mark share the owner's approved artwork in
 image; density PNGs cover legacy launchers. Themed icons and notification icons
 use a monochrome speech-bubble motif so system tinting stays legible.
 
-### Sign-in (Google, e-mail)
+### Sign-in (WhatsApp, Google, e-mail)
 
-The account screen offers **Continue with Google** (Credential Manager,
-`GetSignInWithGoogleOption` with a fresh nonce) and **Continue with Email** (a
-4-digit code sent by the server through Resend). Phone-number sign-in was
-removed. The server verifies the Google ID token and the code; the app only
-forwards them. Setup, in full: `../ai-reply-back-end/docs/AUTH.md`.
+The account screen offers **Continue with WhatsApp** when the server advertises
+`features.whatsapp_otp`. Enter a phone number with its country code to receive
+a four-digit code in WhatsApp. The screen also offers **Continue with Google**
+through Credential Manager and **Continue with Email** for a code sent through
+Resend. The server verifies all codes and Google ID tokens. WhatsApp sign-in
+uses the existing phone account when the number has already been registered.
+See `../ai-reply-back-end/docs/AUTH.md` for setup.
 
 Google uses this public **Web application** OAuth client in project
 `ai-reply-4bf8f` (`307300959376`) by default:

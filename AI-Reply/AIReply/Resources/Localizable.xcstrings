@@ -1335,6 +1335,35 @@
         }
       }
     },
+    "account.code.changePhone" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change number"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нөмірді өзгерту"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Изменить номер"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raqamni oʻzgartirish"
+          }
+        }
+      }
+    },
     "account.code.confirm" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1505,6 +1534,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "4 xonali kod %@ manziliga yuborildi. Kiruvchi xatlarda boʻlmasa, «Spam» jildini tekshiring."
+          }
+        }
+      }
+    },
+    "account.code.sentToWhatsApp %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We sent a 4-digit code to %@ in WhatsApp."
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "4 таңбалы код WhatsApp арқылы %@ нөміріне жіберілді."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мы отправили код из 4 цифр в WhatsApp на номер %@."
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "4 xonali kod WhatsApp orqali %@ raqamiga yuborildi."
           }
         }
       }
@@ -1708,6 +1766,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hisobni oʻchirib boʻlmadi. Ulanishni tekshirib, qayta urinib koʻring."
+          }
+        }
+      }
+    },
+    "account.continueWithWhatsApp" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue with WhatsApp"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhatsApp арқылы жалғастыру"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Продолжить через WhatsApp"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhatsApp orqali davom etish"
           }
         }
       }
@@ -2060,6 +2147,35 @@
         }
       }
     },
+    "account.error.invalidPhone" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a supported mobile number with its country code."
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Қолдау көрсетілетін ұялы телефон нөмірін ел кодымен енгізіңіз."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Введите поддерживаемый номер мобильного телефона с кодом страны."
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qoʻllab-quvvatlanadigan mobil telefon raqamini mamlakat kodi bilan kiriting."
+          }
+        }
+      }
+    },
     "account.error.limitReached" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2375,6 +2491,122 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kirish"
+          }
+        }
+      }
+    },
+    "account.whatsapp.codeHint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter the 4 digits from the WhatsApp message."
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhatsApp хабарламасындағы 4 цифрды енгізіңіз."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Введите 4 цифры из сообщения WhatsApp."
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhatsApp xabaridagi 4 ta raqamni kiriting."
+          }
+        }
+      }
+    },
+    "account.whatsapp.phoneNumber" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mobile phone number"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ұялы телефон нөмірі"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Номер мобильного телефона"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mobil telefon raqami"
+          }
+        }
+      }
+    },
+    "account.whatsapp.subtitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter your mobile number with its country code. We’ll send a 4-digit code in WhatsApp."
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ұялы телефон нөміріңізді ел кодымен енгізіңіз. WhatsApp арқылы 4 таңбалы код жібереміз."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Введите номер телефона с кодом страны. Мы отправим код из 4 цифр в WhatsApp."
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mobil telefon raqamingizni mamlakat kodi bilan kiriting. WhatsApp orqali 4 xonali kod yuboramiz."
+          }
+        }
+      }
+    },
+    "account.whatsapp.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your WhatsApp number"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhatsApp нөміріңіз"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваш номер WhatsApp"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhatsApp raqamingiz"
           }
         }
       }

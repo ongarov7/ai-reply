@@ -151,6 +151,16 @@ func (s *Store) IssueOTP(ctx context.Context, rec OTPRecord, now, quietSince tim
 	return rec, nil
 }
 
+// MarkOTPDelivered makes a queued code eligible for verification. A superseded
+// or expired code is never reactivated by a late delivery result.
+func (s *Store) MarkOTPDelivered(ctx context.Context, id, pendingChannel, channel string, now time.Time) error {
+	res, err := s.db.Writer().ExecContext(ctx, `
+		UPDATE otp_codes SET channel = ?, updated_at = ?
+		WHERE id = ? AND channel = ? AND consumed_at IS NULL AND expires_at > ?`,
+		channel, ms(now), id, pendingChannel, ms(now))
+	return affected(res, err)
+}
+
 // RegisterOTPAttempt — әрекетті атомарлы түрде санап, жаңа санды қайтарады.
 //
 // The increment and the limit check are one statement, so parallel guesses

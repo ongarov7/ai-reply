@@ -175,7 +175,7 @@ func (s *Server) Register(mux *http.ServeMux) {
 	mux.Handle("POST /api/v1/auth/google", generic(http.HandlerFunc(s.handleGoogleSignIn)))
 	mux.Handle("POST /api/v1/auth/apple", generic(http.HandlerFunc(s.handleAppleSignIn)))
 
-	// Бұрынғы идентификатор ағыны: шыққан build-тер (телефон және пошта) үшін сақталған.
+	// WhatsApp phone sign-in and compatibility for older e-mail clients.
 	mux.Handle("POST /api/v1/auth/request-otp", otpRequest(http.HandlerFunc(s.handleRequestOTP)))
 	mux.Handle("POST /api/v1/auth/verify-otp", otpVerify(http.HandlerFunc(s.handleVerifyOTP)))
 	mux.Handle("POST /api/v1/auth/refresh", refreshLimit(http.HandlerFunc(s.handleRefresh)))

@@ -81,14 +81,10 @@ func HashCode(secret, kind, value, code string) string {
 	return base64.RawStdEncoding.EncodeToString(sum[:])
 }
 
-// hashEmailOTP — поштаға жіберілген кодтың HMAC-SHA256 белгісі.
-//
-// The purpose and the address are part of the MAC, so a code issued to link
-// an e-mail can never sign someone in, and a stored hash is useless for any
-// other mailbox. The "h1:" prefix versions the format.
-func hashEmailOTP(key []byte, purpose, address, code string) string {
+// hashOTP binds a code to its purpose and identity. The prefix versions the format.
+func hashOTP(key []byte, kind, purpose, value, code string) string {
 	mac := hmac.New(sha256.New, key)
-	mac.Write([]byte("email-otp|" + purpose + "|" + address + "|" + code))
+	mac.Write([]byte(kind + "-otp|" + purpose + "|" + value + "|" + code))
 	return "h1:" + base64.RawStdEncoding.EncodeToString(mac.Sum(nil))
 }
 

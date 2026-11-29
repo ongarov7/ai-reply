@@ -57,16 +57,14 @@ track, а тестерам говорят закрыть приложение и
 | `EMAIL_DELIVERY_FAILED` | 503 | Resend не принял письмо | — |
 | `EMAIL_ALREADY_IN_USE` | 409 | адрес принадлежит другому аккаунту | — |
 | `INVALID_ID_TOKEN` | 401 | Google/Apple токен не прошёл проверку (это **не** истёкшая сессия: refresh не нужен) | — |
-| `AUTH_PROVIDER_UNAVAILABLE` | 503 | ключи Google/Apple недоступны или провайдер не настроен | — |
+| `AUTH_PROVIDER_UNAVAILABLE` | 503 | провайдер входа не настроен, недоступен или не принял запрос на отправку | — |
 
 ## Аутентификация
 
-Способы входа: iOS — Apple, Google, почта; Android — Google, почта. Вход по
-номеру телефона (WhatsApp/SMS) из приложений удалён; старые эндпоинты оставлены
-только для уже установленных сборок (см. ниже). SMS-провайдера нет: без
-`AUTH_DEMO_MODE=true` запрос кода на телефон отвечает `503 AUTH_PROVIDER_UNAVAILABLE`
-(сервер не делает вид, что код отправлен). Демо-режим разрешён только при
-`APP_ENV=development` или `test`. Каждый успешный вход отвечает
+На iOS доступны Apple, Google, почта и WhatsApp. На Android доступны Google,
+почта и WhatsApp. Клиенты показывают WhatsApp при `features.whatsapp_otp: true`.
+Демо-режим разрешён только при `APP_ENV=development` или `test`.
+Каждый успешный вход отвечает
 одной и той же сессией: `access_token`, `refresh_token`, `expires_in`,
 `device_id`, `is_new_user`, `user` (с `auth_providers`), `profile`,
 `subscription`, `usage`, `legal_consent`.
@@ -158,11 +156,21 @@ track, а тестерам говорят закрыть приложение и
   пользователь входит по коду на эту почту и больше ничего не теряет.
 - Без подтверждённой почты новый аккаунт не создаётся (`INVALID_ID_TOKEN`).
 
-### POST /api/v1/auth/request-otp · POST /api/v1/auth/verify-otp (устаревшие)
+### POST /api/v1/auth/request-otp · POST /api/v1/auth/verify-otp
 
-Прежний вход по `identifier` (телефон или почта) для уже установленных сборок.
-Почтовый `identifier` идёт тем же путём, что `/auth/email/otp/*` (Resend, 4 цифры,
-HMAC, лимиты). Новые сборки их не вызывают.
+Для входа по номеру через WhatsApp `request-otp` принимает
+`{ "identifier": "+77011234567", "locale": "ru" }` и возвращает `kind: "phone"`,
+`masked_identifier`, `channel: "whatsapp"`, `expires_in`, `resend_after` и
+`demo_mode`. Сервер нормализует номер в E.164 и отправляет четырёхзначный код
+через GREEN-API. `verify-otp` принимает `identifier`, `code` (строка с четырьмя
+цифрами, например `"0384"`) и `device`, возвращает сессию. Действуют TTL, лимиты
+отправки и попыток, а также одноразовое погашение кода. При слишком раннем
+повторном запросе сервер возвращает `429 OTP_RESEND_COOLDOWN` и `Retry-After`.
+Успешный ответ означает, что GREEN-API принял сообщение в очередь. Если
+провайдер отключён или отправку не принял, сервер возвращает `503 AUTH_PROVIDER_UNAVAILABLE`.
+
+Для совместимости с установленными сборками `identifier` также может быть
+адресом почты. Такой запрос обрабатывается тем же способом, что `/auth/email/otp/*`.
 
 ### POST /api/v1/auth/refresh
 `{ "refresh_token": "…" }` → новая пара. Старый refresh сразу отзывается;
@@ -200,7 +208,7 @@ HMAC, лимиты). Новые сборки их не вызывают.
 ### GET /api/v1/config
 
 ```json
-{ "features": { "email_otp": true, "google_sign_in": true, "apple_sign_in": true, "compose": true,
+{ "features": { "email_otp": true, "whatsapp_otp": true, "google_sign_in": true, "apple_sign_in": true, "compose": true,
                 "reply_preferences": true, "sender_profile": true, "instruction_polish": true,
                 "voice_transcription": true,
                 "product_events": true, "installations": true, "push_notifications": true,
@@ -216,6 +224,7 @@ HMAC, лимиты). Новые сборки их не вызывают.
   "…": "…" }
 ```
 
+- `features.whatsapp_otp` — показывать вход по номеру через WhatsApp.
 - `features.purchases` — купить тариф можно прямо сейчас (переключатель в админке +
   проверенная интеграция оплаты). Релизные сборки кнопку покупки не показывают вовсе
   (StoreKit / Play Billing пока нет); debug-сборки — только у тарифа с `purchasable: true`.

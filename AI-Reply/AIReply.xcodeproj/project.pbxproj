@@ -138,7 +138,7 @@
 		57F13181CF26203F625242F1 /* ProfileStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 421B1E6627C5793107C83F6D /* ProfileStore.swift */; };
 		583D24FA749A4FAB24A4D46D /* PurchaseAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34246C107090D8557B511D5D /* PurchaseAPI.swift */; };
 		5A2938DABF7DA91571AA92F5 /* PasteHelpView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 086F89A39D11A6CDA0F5A24D /* PasteHelpView.swift */; };
-		5A57CF3701F28B2791955293 /* EmailSignInView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B000B03D0345194AC6A9FB30 /* EmailSignInView.swift */; };
+		5A57CF3701F28B2791955293 /* SignInAddressView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B000B03D0345194AC6A9FB30 /* SignInAddressView.swift */; };
 		5CB4BA59F415CA97B0902331 /* ru.words in Resources */ = {isa = PBXBuildFile; fileRef = EBD0E6B84D952BE4047702F9 /* ru.words */; };
 		5CCFBBE2AB7B6155EF81033A /* ReplyDraftHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 026C7E7137E670D5E649E656 /* ReplyDraftHistory.swift */; };
 		5CEB960AF9D1A704FB7E984A /* paste-permission-uz.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = 63E79A54A8815FA23BA6488B /* paste-permission-uz.mp4 */; };
@@ -628,7 +628,7 @@
 		AE4A424E566C435571650943 /* AppGroup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppGroup.swift; sourceTree = "<group>"; };
 		AFB9D3462AAC519897E51C30 /* AppUpdateViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppUpdateViews.swift; sourceTree = "<group>"; };
 		AFBBAB59F0ADF2BB235D1915 /* ReplyLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReplyLog.swift; sourceTree = "<group>"; };
-		B000B03D0345194AC6A9FB30 /* EmailSignInView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmailSignInView.swift; sourceTree = "<group>"; };
+		B000B03D0345194AC6A9FB30 /* SignInAddressView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignInAddressView.swift; sourceTree = "<group>"; };
 		B38FF628692BC39D57CC6FA8 /* WatchVoiceStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchVoiceStoreTests.swift; sourceTree = "<group>"; };
 		B3EB80F941E05498FE3A9CFE /* DebugReplyMock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugReplyMock.swift; sourceTree = "<group>"; };
 		B3FACEA734D775769F194C18 /* ClipboardReadTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardReadTests.swift; sourceTree = "<group>"; };
@@ -750,7 +750,7 @@
 				1E657CDCD4760C991C0C52C2 /* AppleSignIn.swift */,
 				25B6D11648F847C6143A3502 /* AuthForms.swift */,
 				995232408FD8B150F3AE7DE4 /* BalanceSummary.swift */,
-				B000B03D0345194AC6A9FB30 /* EmailSignInView.swift */,
+				B000B03D0345194AC6A9FB30 /* SignInAddressView.swift */,
 				C2087B9C9CDF8E175EF71939 /* GoogleSignInProvider.swift */,
 				D8AA87FD8BA0F24478951D55 /* LinkEmailView.swift */,
 				6A4811318A7E7431F855F7CB /* RegistrationStepView.swift */,
@@ -1857,7 +1857,7 @@
 				FB68C3381390555C81D77917 /* DesignSystem.swift in Sources */,
 				6B97325ED5F8F23B452D4ECF /* DictationSheet.swift in Sources */,
 				7A1431A5B351CF4DE6AF148B /* EditDistance.swift in Sources */,
-				5A57CF3701F28B2791955293 /* EmailSignInView.swift in Sources */,
+				5A57CF3701F28B2791955293 /* SignInAddressView.swift in Sources */,
 				FCACAE13DCF1F0A275C35CA1 /* EmojiCatalog.swift in Sources */,
 				E3F20AABE72E2D3CCA4F4B5A /* EmojiPageLayout.swift in Sources */,
 				FF2AEDE04A685DDED7727F16 /* ExhaustedSheet.swift in Sources */,

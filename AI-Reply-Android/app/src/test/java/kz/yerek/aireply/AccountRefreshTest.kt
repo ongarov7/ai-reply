@@ -24,6 +24,7 @@ import kz.yerek.aireply.support.FakeServer
 import kz.yerek.aireply.support.RecordedRequest
 import kz.yerek.aireply.support.sessionOn
 import kz.yerek.aireply.ui.feature.account.AccountController
+import kz.yerek.aireply.ui.feature.account.AccountController.CodeDelivery
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -60,12 +61,16 @@ class AccountRefreshTest {
     private val loadedUsers = mutableListOf<String>()
     private val signedOut = mutableListOf<Boolean>()
 
-    private fun controller(google: GoogleSignInClient? = null) = AccountController(
+    private fun controller(
+        google: GoogleSignInClient? = null,
+        clock: () -> Long = System::currentTimeMillis
+    ) = AccountController(
         service = service,
         credentials = credentials,
         usageCache = AccountUsageCache(settings),
         legalConsentStore = legal,
         google = google,
+        clock = clock,
         observer = object : AccountObserver {
             override fun onAccountLoaded(userId: String) {
                 loadedUsers += userId
@@ -226,6 +231,69 @@ class AccountRefreshTest {
     }
 
     @Test
+    fun `whatsapp uses a phone challenge and the existing account session`() = runBlocking {
+        credentials.clear()
+        var now = 1_000_000L
+        val account = controller(clock = { now })
+        assertFalse(account.offersWhatsApp)
+        answer = { FakeResponse(200, """{"features":{}}""") }
+        account.loadServerConfig()
+        assertFalse(account.offersWhatsApp)
+
+        val requestPath = "/api/v1/auth/request-otp"
+        val verifyPath = "/api/v1/auth/verify-otp"
+        answer = { request ->
+            when (request.path) {
+                "/api/v1/config" -> FakeResponse(200, """{"features":{"whatsapp_otp":true}}""")
+                requestPath -> if (server.count(requestPath) == 2) {
+                    FakeResponse(429, FakeServer.envelope("OTP_RESEND_COOLDOWN"), mapOf("Retry-After" to "15"))
+                } else {
+                    FakeResponse(200, """{"kind":"phone","channel":"whatsapp","resend_after":24}""")
+                }
+                verifyPath -> FakeResponse(200, sessionBody("u2").replace(
+                    """"email":"u2@mail.kz"""", """"phone":"+77011234567""""
+                ))
+                else -> FakeResponse(404)
+            }
+        }
+        account.loadServerConfig()
+        assertTrue(account.offersWhatsApp)
+        account.startCodeSignIn(CodeDelivery.WhatsApp)
+        account.requestSignInCode("8 701 123 45 67", "kk")
+        assertEquals(R.string.account_error_invalid_phone, account.state.value.errorMessage)
+        assertEquals(0, server.count(requestPath))
+        account.requestSignInCode("+7 (701) 123-45-67", "kk")
+
+        val phase = account.state.value.phase as AccountController.Phase.AwaitingCode
+        assertEquals(CodeDelivery.WhatsApp, phase.delivery)
+        assertEquals("+77011234567", phase.identifier)
+        assertEquals(1_024_000L, phase.resendAvailableAt)
+        assertEquals(
+            """{"identifier":"+77011234567","locale":"kk"}""",
+            server.requests.single { it.path == requestPath }.body
+        )
+        assertFalse(account.resendSignInCode("kk"))
+        assertEquals(1, server.count(requestPath))
+
+        now = phase.resendAvailableAt
+        assertFalse(account.resendSignInCode("kk"))
+        assertEquals(1_039_000L, (account.state.value.phase as AccountController.Phase.AwaitingCode).resendAvailableAt)
+        account.editCodeIdentifier()
+        assertEquals(AccountController.Phase.EnteringIdentifier(CodeDelivery.WhatsApp), account.state.value.phase)
+        assertEquals("+77011234567", account.state.value.pendingPhone)
+        now = 1_039_000L
+        account.requestSignInCode(account.state.value.pendingPhone, "kk")
+
+        assertEquals(AccountController.SignInOutcome.SignedIn(isNewUser = false), account.verifySignInCode("0384"))
+        val verify = server.requests.single { it.path == verifyPath }
+        assertTrue(verify.body.contains(""""identifier":"+77011234567","code":"0384","device":{"""))
+        assertTrue(verify.body.contains(""""platform":"android""""))
+        assertEquals("+77011234567", account.state.value.user?.phone)
+        assertEquals("refresh-2", credentials.refreshToken)
+        assertEquals("", account.state.value.pendingPhone)
+    }
+
+    @Test
     fun `a late refusal for the old account does not sign out the one that came after`() = runBlocking {
         val arrived = CountDownLatch(1)
         val release = CountDownLatch(1)
@@ -252,9 +320,9 @@ class AccountRefreshTest {
         val refreshing = CoroutineScope(Job()).launch { account.refresh() }
         withContext(Dispatchers.IO) { assertTrue(arrived.await(5, TimeUnit.SECONDS)) }
         account.signOut()
-        account.startEmailSignIn()
-        account.requestEmailCode("u2@mail.kz", "ru")
-        account.verifyEmailCode("1234")
+        account.startCodeSignIn(CodeDelivery.Email)
+        account.requestSignInCode("u2@mail.kz", "ru")
+        account.verifySignInCode("1234")
         assertEquals("u2", account.state.value.user?.id)
 
         release.countDown()
@@ -305,9 +373,9 @@ class AccountRefreshTest {
         account.loadServerConfig()
         assertTrue(account.state.value.hasAcceptedLegal)
 
-        account.startEmailSignIn()
-        account.requestEmailCode("u2@mail.kz", "ru")
-        account.verifyEmailCode("1234")
+        account.startCodeSignIn(CodeDelivery.Email)
+        account.requestSignInCode("u2@mail.kz", "ru")
+        account.verifySignInCode("1234")
 
         assertTrue(account.state.value.isSignedIn)
         assertFalse("the first account's consent is not this one's", account.state.value.hasAcceptedLegal)
