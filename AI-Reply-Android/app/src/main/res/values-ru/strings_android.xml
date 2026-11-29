@@ -210,6 +210,16 @@
     <string name="legal_consent_ai_disclosure">«%1$s»: скопированное или выделенное сообщение, инструкция, выбранный шаблон, профиль (описание, роль, тон, сведения о бизнесе, язык ответа и грамматический род) и контекст рабочего времени — при нажатии.\n\n«%2$s»: инструкция и грамматический род — при нажатии.\n\nУмная коррекция: инструкция в поле AI Reply во время набора, если функция включена.\n\nГолосовой ввод: запись, сделанная в клавиатуре, — для преобразования в текст. Сообщения, записи и профиль могут содержать персональные данные о вас и других людях.</string>
     <string name="legal_consent_ai_checkbox">Я явно соглашаюсь на передачу перечисленных выше данных в OpenAI для AI-обработки.</string>
     <string name="kb_err_quota_monthly">Ответы на этот месяц закончились. Они обновятся в следующем месяце.</string>
+    <string name="kb_err_pro_device_limit">Безлимит Pro уже работает на другом устройстве. Чтобы перенести его сюда, напишите в поддержку.</string>
+    <string name="kb_err_pro_device_revoked">Безлимит Pro на этом устройстве отключён. Напишите в поддержку, чтобы вернуть его.</string>
+    <string name="kb_err_pro_device_identity">Не удалось подтвердить устройство для Pro. Обновите приложение или напишите в поддержку.</string>
+    <string name="kb_err_pro_other_platform">Безлимит Pro куплен для %1$s и здесь не действует. Для этого устройства можно купить ответы или тариф.</string>
+    <string name="kb_pro_platform_ios">iPhone</string>
+    <string name="kb_pro_platform_android">Android</string>
+    <string name="kb_pro_platform_desktop">компьютера</string>
+    <string name="kb_pro_platform_mac">Mac</string>
+    <string name="kb_pro_platform_other">другого устройства</string>
+    <string name="kb_pro_platform_and">и</string>
     <string name="kb_limit_title">Лимит ответов исчерпан</string>
     <string name="kb_limit_body">Откройте AI\u00A0Reply, чтобы докупить ответы или выбрать тариф.</string>
     <string name="kb_limit_open">Открыть AI\u00A0Reply</string>

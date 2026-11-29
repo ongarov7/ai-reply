@@ -41,9 +41,14 @@ import kz.yerek.aireply.ui.design.Spacing
  */
 object ExhaustedRules {
 
-    /** The plan's day or month, and everything beyond it, is spent: the sheet, never a red error. */
+    /**
+     * The plan's day or month, and everything beyond it, is spent: the sheet,
+     * never a red error. So is unlimited Pro bought for another platform:
+     * replies here are bought here.
+     */
     fun isLimit(error: AIReplyError): Boolean =
-        error == AIReplyError.QuotaExhausted || error == AIReplyError.MonthlyQuotaExhausted
+        error == AIReplyError.QuotaExhausted || error == AIReplyError.MonthlyQuotaExhausted ||
+            error is AIReplyError.ProOtherPlatform
 
     /**
      * «Докупить ответы» only when the server sells replies on Android

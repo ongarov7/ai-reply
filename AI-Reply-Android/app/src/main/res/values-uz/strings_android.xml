@@ -200,6 +200,16 @@
     <string name="legal_consent_ai_disclosure">«%1$s»: bosilganda nusxalangan yoki belgilangan xabar, koʻrsatma, tanlangan shablon, profil (tavsif, rol, ohang, biznes maʼlumotlari, javob tili va grammatik jins) va ish vaqti konteksti.\n\n«%2$s»: bosilganda koʻrsatma va grammatik jins.\n\nAqlli tuzatish: yoqilgan boʻlsa, AI Reply maydonidagi koʻrsatma yozish paytida.\n\nOvozli kiritish: klaviaturada qilingan yozuv matnga aylantirish uchun. Xabarlar, yozuvlar va profilda siz va boshqa odamlar haqidagi shaxsiy maʼlumotlar boʻlishi mumkin.</string>
     <string name="legal_consent_ai_checkbox">Yuqorida koʻrsatilgan maʼlumotlarni AI qayta ishlashi uchun OpenAI’ga yuborishga aniq roziman.</string>
     <string name="kb_err_quota_monthly">Bu oygi javoblar tugadi. Keyingi oyda yangilanadi.</string>
+    <string name="kb_err_pro_device_limit">Cheksiz Pro boshqa qurilmada ishlatilmoqda. Uni bu yerga oʻtkazish uchun qoʻllab-quvvatlash xizmatiga yozing.</string>
+    <string name="kb_err_pro_device_revoked">Bu qurilmada cheksiz Pro oʻchirilgan. Uni qaytarish uchun qoʻllab-quvvatlash xizmatiga yozing.</string>
+    <string name="kb_err_pro_device_identity">Qurilmani Pro uchun tasdiqlab boʻlmadi. Ilovani yangilang yoki qoʻllab-quvvatlash xizmatiga yozing.</string>
+    <string name="kb_err_pro_other_platform">Cheksiz Pro tarifingiz %1$s uchun, bu yerda ishlamaydi. Bu qurilma uchun javoblar yoki tarif sotib olish mumkin.</string>
+    <string name="kb_pro_platform_ios">iPhone</string>
+    <string name="kb_pro_platform_android">Android</string>
+    <string name="kb_pro_platform_desktop">kompyuter</string>
+    <string name="kb_pro_platform_mac">Mac</string>
+    <string name="kb_pro_platform_other">boshqa qurilma</string>
+    <string name="kb_pro_platform_and">va</string>
     <string name="kb_limit_title">Javoblar limiti tugadi</string>
     <string name="kb_limit_body">Qoʻshimcha javoblar sotib olish yoki tarif tanlash uchun AI\u00A0Reply ilovasini oching.</string>
     <string name="kb_limit_open">AI\u00A0Replyni ochish</string>

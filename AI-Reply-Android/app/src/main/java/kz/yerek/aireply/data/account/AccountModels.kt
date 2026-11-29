@@ -446,5 +446,7 @@ data class ErrorDetailsDto(
     /** The limit that field has, when it was refused for length. */
     @SerialName("max_characters") val maxCharacters: Int? = null,
     /** A limit refusal: more replies can be bought on this platform (`features.iap_android`). */
-    @SerialName("can_buy") val canBuy: Boolean? = null
+    @SerialName("can_buy") val canBuy: Boolean? = null,
+    /** With reason `pro_other_platform`: where the account's unlimited Pro works instead. */
+    @SerialName("pro_platforms") val proPlatforms: List<String>? = null
 )

@@ -74,7 +74,31 @@ sealed interface AIReplyError {
 
     /** Create mode: the description is longer than the server's limit. */
     data class InstructionTooLong(val limit: Int) : AIReplyError
+
+    /**
+     * Unlimited Pro already works on another device of this kind (phone or
+     * computer); it serves one device, and moving it takes support.
+     */
+    data object ProDeviceLimit : AIReplyError
+
+    /** This device's place for unlimited Pro was released or revoked. */
+    data object ProDeviceRevoked : AIReplyError
+
+    /** The server could not confirm this installation for unlimited Pro. */
+    data object ProDeviceIdentity : AIReplyError
+
+    /**
+     * The account's unlimited Pro was bought for another platform (`ios`,
+     * `android`, `desktop`, `macos`): here it gives no replies, a pack or a
+     * plan bought for this device does.
+     */
+    data class ProOtherPlatform(val platforms: List<String>) : AIReplyError
 }
+
+/** Unlimited Pro does not work on this device: another one holds it, it was revoked here, or it is for another platform. */
+val AIReplyError.isProAccess: Boolean
+    get() = this == AIReplyError.ProDeviceLimit || this == AIReplyError.ProDeviceRevoked ||
+        this == AIReplyError.ProDeviceIdentity || this is AIReplyError.ProOtherPlatform
 
 /**
  * Thrown across suspend boundaries; the payload is what the UI actually reads.

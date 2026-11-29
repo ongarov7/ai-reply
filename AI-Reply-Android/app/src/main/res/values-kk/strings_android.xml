@@ -210,6 +210,16 @@
     <string name="legal_consent_ai_disclosure">«%1$s»: басқан кезде көшірілген не белгіленген хабарлама, нұсқау, таңдалған үлгі, профиль (сипаттама, рөл, үн, бизнес деректері, жауап тілі және грамматикалық тек) және жұмыс уақытының мәнмәтіні.\n\n«%2$s»: басқан кезде нұсқау мен грамматикалық тек.\n\nАқылды түзету: қосулы болса, AI Reply өрісіндегі нұсқау теру кезінде.\n\nДауыспен енгізу: пернетақтада жасалған жазба мәтінге айналдыру үшін. Хабарлама, жазба және профильде сіздің және басқа адамдардың жеке деректері болуы мүмкін.</string>
     <string name="legal_consent_ai_checkbox">Жоғарыда аталған деректерді AI өңдеу үшін OpenAI-ға жіберуге нақты келісемін.</string>
     <string name="kb_err_quota_monthly">Осы айдағы жауаптар бітті. Келесі айда жаңарады.</string>
+    <string name="kb_err_pro_device_limit">Pro шексіз жоспары басқа құрылғыда қолданылуда. Оны осында ауыстыру үшін қолдау қызметіне жазыңыз.</string>
+    <string name="kb_err_pro_device_revoked">Бұл құрылғыда Pro шексіз жоспары өшірілген. Қайтару үшін қолдау қызметіне жазыңыз.</string>
+    <string name="kb_err_pro_device_identity">Құрылғыны Pro үшін растау мүмкін болмады. Қолданбаны жаңартыңыз немесе қолдау қызметіне жазыңыз.</string>
+    <string name="kb_err_pro_other_platform">Pro шексіз жоспарыңыз %1$s үшін, мұнда жұмыс істемейді. Бұл құрылғыға жауаптар немесе тариф сатып алуға болады.</string>
+    <string name="kb_pro_platform_ios">iPhone</string>
+    <string name="kb_pro_platform_android">Android</string>
+    <string name="kb_pro_platform_desktop">компьютер</string>
+    <string name="kb_pro_platform_mac">Mac</string>
+    <string name="kb_pro_platform_other">басқа құрылғы</string>
+    <string name="kb_pro_platform_and">және</string>
     <string name="kb_limit_title">Жауаптар лимиті таусылды</string>
     <string name="kb_limit_body">Қосымша жауап сатып алу немесе тариф таңдау үшін AI\u00A0Reply қолданбасын ашыңыз.</string>
     <string name="kb_limit_open">AI\u00A0Reply-ды ашу</string>

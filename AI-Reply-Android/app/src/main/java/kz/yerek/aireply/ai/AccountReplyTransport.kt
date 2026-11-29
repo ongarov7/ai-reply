@@ -285,9 +285,15 @@ class AccountReplyTransport(
             is ApiError.Cancelled -> AIReplyError.Cancelled
             is ApiError.Unauthorized, is ApiError.AccountDisabled -> AIReplyError.AuthenticationFailed
             is ApiError.ConsentRequired -> AIReplyError.ConsentRequired
-            is ApiError.MonthlyLimitReached -> AIReplyError.MonthlyQuotaExhausted
-            is ApiError.DailyLimitReached, is ApiError.SubscriptionExpired,
+            is ApiError.MonthlyLimitReached ->
+                error.proPlatforms?.let { AIReplyError.ProOtherPlatform(it) } ?: AIReplyError.MonthlyQuotaExhausted
+            is ApiError.DailyLimitReached ->
+                error.proPlatforms?.let { AIReplyError.ProOtherPlatform(it) } ?: AIReplyError.QuotaExhausted
+            is ApiError.SubscriptionExpired,
             is ApiError.PaymentRequired -> AIReplyError.QuotaExhausted
+            is ApiError.ProDeviceLimit -> AIReplyError.ProDeviceLimit
+            is ApiError.ProDeviceRevoked -> AIReplyError.ProDeviceRevoked
+            is ApiError.ProDeviceIdentity -> AIReplyError.ProDeviceIdentity
             is ApiError.RateLimited -> AIReplyError.RateLimited
             // The same action is still being written: waiting a moment is the fix.
             // A key that already paid for its replay: a new tap is a new action.

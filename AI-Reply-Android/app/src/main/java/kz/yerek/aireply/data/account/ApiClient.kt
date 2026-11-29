@@ -69,11 +69,29 @@ sealed interface ApiError {
         val limit: Int,
         val usedToday: Int,
         val resetsAt: String?,
-        val canBuy: Boolean = false
+        val canBuy: Boolean = false,
+        /** The account's unlimited Pro was bought for another platform: where it works (null otherwise). */
+        val proPlatforms: List<String>? = null
     ) : ApiError
 
     /** This month's quota is spent; it comes back with the next month, not tomorrow. */
-    data class MonthlyLimitReached(val resetsAt: String?, val canBuy: Boolean = false) : ApiError
+    data class MonthlyLimitReached(
+        val resetsAt: String?,
+        val canBuy: Boolean = false,
+        val proPlatforms: List<String>? = null
+    ) : ApiError
+
+    /**
+     * PRO_DEVICE_LIMIT_REACHED: unlimited Pro already works on another device
+     * of this kind. A 409 (or 403) about Pro on this device, never the session.
+     */
+    data object ProDeviceLimit : ApiError
+
+    /** PRO_DEVICE_REVOKED: this device's place for unlimited Pro was released or revoked. */
+    data object ProDeviceRevoked : ApiError
+
+    /** PRO_DEVICE_IDENTITY_REQUIRED: Pro could not confirm this installation. */
+    data object ProDeviceIdentity : ApiError
 
     /**
      * 409 for an `Idempotency-Key`: the same action is still being written
@@ -328,15 +346,22 @@ class ApiClient(
                 "INVALID_ID_TOKEN" -> return ApiError.InvalidIdToken
                 "AUTH_PROVIDER_UNAVAILABLE" -> return ApiError.AuthProviderUnavailable
                 "RATE_LIMITED" -> return ApiError.RateLimited(retryAfter)
+                // About Pro on this device, never the session: a 403 here
+                // must not sign anybody out.
+                "PRO_DEVICE_LIMIT_REACHED" -> return ApiError.ProDeviceLimit
+                "PRO_DEVICE_REVOKED" -> return ApiError.ProDeviceRevoked
+                "PRO_DEVICE_IDENTITY_REQUIRED" -> return ApiError.ProDeviceIdentity
                 "DAILY_LIMIT_REACHED" -> return ApiError.DailyLimitReached(
                     limit = details?.dailyLimit ?: 0,
                     usedToday = details?.usedToday ?: 0,
                     resetsAt = details?.resetsAt,
-                    canBuy = details?.canBuy == true
+                    canBuy = details?.canBuy == true,
+                    proPlatforms = proPlatforms(details)
                 )
                 "MONTHLY_LIMIT_REACHED" -> return ApiError.MonthlyLimitReached(
                     resetsAt = details?.resetsAt,
-                    canBuy = details?.canBuy == true
+                    canBuy = details?.canBuy == true,
+                    proPlatforms = proPlatforms(details)
                 )
                 "IAP_UNAVAILABLE" -> return ApiError.PurchasesUnavailable
                 "PURCHASE_INVALID" -> return ApiError.PurchaseInvalid(details?.reason)
@@ -378,6 +403,10 @@ class ApiClient(
                 else -> ApiError.Server
             }
         }
+
+        /** A limit refused because unlimited Pro was bought for another platform: where it works. */
+        private fun proPlatforms(details: ErrorDetailsDto?): List<String>? =
+            if (details?.reason == "pro_other_platform") details.proPlatforms.orEmpty() else null
 
         fun mapTransportError(throwable: Throwable): ApiError = when (throwable) {
             is CancellationException -> ApiError.Cancelled

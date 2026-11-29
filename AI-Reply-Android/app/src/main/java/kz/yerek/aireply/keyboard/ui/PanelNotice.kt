@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.sp
 import kz.yerek.aireply.R
 import kz.yerek.aireply.ai.AIReplyError
 import kz.yerek.aireply.ai.AppStrings
+import kz.yerek.aireply.ai.isProAccess
 import kz.yerek.aireply.keyboard.KeyboardTheme
 import kz.yerek.aireply.keyboard.input.ClipboardMiss
 import kz.yerek.aireply.keyboard.layout.PanelFit
@@ -59,9 +60,12 @@ internal val AIReplyError.isClipboardNotice: Boolean
 internal val AIReplyError.isLimit: Boolean
     get() = this == AIReplyError.QuotaExhausted || this == AIReplyError.MonthlyQuotaExhausted
 
-/** A failed request worth repeating as it is: the primary button says Try again. */
+/**
+ * A failed request worth repeating as it is: the primary button says Try again.
+ * Not a Pro refusal: the same request is refused the same way.
+ */
 internal val AIReplyError.offersRetry: Boolean
-    get() = !isClipboardNotice && !isLimit && this != AIReplyError.Cancelled
+    get() = !isClipboardNotice && !isLimit && !isProAccess && this != AIReplyError.Cancelled
 
 /**
  * What the notice says for [error], or null for none. A clip the copying app
