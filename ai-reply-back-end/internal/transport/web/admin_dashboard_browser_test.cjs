@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 function dashboardHarness(prefix = '') {
-  const requests = [], timers = new Map(), listeners = new Map();
+  const requests = [], timers = new Map(), listeners = new Map(), components = new Map();
   let timerID = 0, root;
   const context = vm.createContext({ console, URL, URLSearchParams, Intl, AbortController,
     setTimeout(fn, delay) { const id = ++timerID; timers.set(id, { fn, delay }); return id; },
@@ -13,14 +13,20 @@ function dashboardHarness(prefix = '') {
   });
   vm.runInContext(fs.readFileSync(path.join(__dirname, 'static/vendor/vue.global.prod.js'), 'utf8'), context);
   const runtime = context.Vue;
-  const boot = { base_path: prefix, locale: 'en', admin: {}, i18n: { en: {} } };
+  const boot = { base_path: prefix, locale: 'en', admin: {}, i18n: { en: {
+    'admin.billing.reference_price': 'reference price',
+    'admin.billing.store_configured_price': 'configured StoreKit price',
+    'admin.billing.month': 'per month'
+  } } };
   const document = { hidden: false,
     getElementById() { return { textContent: JSON.stringify(boot), classList: { remove() {} } }; },
     addEventListener(name, fn) { listeners.set(name, fn); },
     removeEventListener(name) { listeners.delete(name); }
   };
   Object.assign(context, { document,
-    window: { Vue: { ...runtime, createApp(value) { root = value; return { config: { globalProperties: {} }, component() {}, mount() {} }; } },
+    window: { Vue: { ...runtime, createApp(value) { root = value; return {
+      config: { globalProperties: {} }, component(name, value) { components.set(name, value); }, mount() {}
+    }; } },
       addEventListener() {}, scrollTo() {} },
     location: { pathname: prefix + '/admin', search: '' }, history: { pushState() {} },
     fetch(url, options) {
@@ -40,8 +46,9 @@ function dashboardHarness(prefix = '') {
   const model = component.data();
   for (const [key, fn] of Object.entries(component.methods)) model[key] = fn.bind(model);
   for (const [key, fn] of Object.entries(component.computed)) Object.defineProperty(model, key, { get: () => fn.call(model) });
-  const render = runtime.compile(component.template, { decodeEntities: value => value, onError(error) { throw error; } });
-  return { model, component, requests, timers, listeners, document, render };
+  const compile = template => runtime.compile(template, { decodeEntities: value => value, onError(error) { throw error; } });
+  compile(component.template);
+  return { model, component, requests, timers, listeners, document, components, compile };
 }
 
 const summary = (key = '30d', count = 8) => ({
@@ -84,6 +91,24 @@ test('dashboard refresh keeps known data, one timer and separate receipt currenc
   assert.equal(h.model.data.stats.purchases_range, 9);
   assert.equal([...h.timers.values()].filter(timer => timer.delay === 30000).length, 1);
   assert(h.model.amount(130000, 'KZT', 1000).includes('130'));
+});
+
+test('current prices distinguish the iOS reference from the actual configuration and other platforms', () => {
+  const h = dashboardHarness();
+  const offerPrices = h.components.get('offer-prices');
+  const render = h.compile(offerPrices.template);
+  const tree = render({ ...offerPrices.methods, offers: [
+    { platform: 'ios', price_minor: 99000, store_price_minor: 99900, currency: 'KZT', billing_period: 'month' },
+    { platform: 'android', price_minor: 399000, currency: 'KZT', billing_period: 'month' }
+  ] });
+  function text(node) {
+    if (node == null) return '';
+    if (typeof node === 'string') return node;
+    if (Array.isArray(node)) return node.map(text).join('');
+    return text(node.children);
+  }
+  assert.match(text(tree), /iOS · KZT\s*990 per month\s*\(reference price; configured StoreKit price KZT\s*999\)/);
+  assert.match(text(tree), /Android · KZT\s*3,990 per month/);
 });
 
 test('a changed range replaces an unfinished response and unmount stops updates', async () => {

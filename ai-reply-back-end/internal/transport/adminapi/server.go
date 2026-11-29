@@ -212,6 +212,11 @@ func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err)
 		return
 	}
+	offerPrices, err := s.currentOfferPrices(r.Context())
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
 	httpx.JSON(w, http.StatusOK, map[string]any{
 		"range": map[string]string{
 			"key":  dashboard.Range.Key,
@@ -219,6 +224,7 @@ func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
 			"to":   dashboard.Range.To.In(s.cfg.App.Location()).Format("2006-01-02"),
 		},
 		"purchase_breakdown": purchaseBreakdownDTO(dashboard.PurchaseBreakdown, adminFrom(r.Context()).Locale),
+		"offer_prices":       offerPrices,
 		"stats": map[string]any{
 			"total_users": dashboard.Stats.TotalUsers, "new_today": dashboard.Stats.NewUsersToday,
 			"new_month": dashboard.Stats.NewUsersMonth, "active_30d": dashboard.Stats.ActiveUsers30d,

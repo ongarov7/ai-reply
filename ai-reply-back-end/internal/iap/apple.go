@@ -36,6 +36,17 @@ func (s *Service) appleEnvironment(env string) bool {
 	return false
 }
 
+func (s *Service) applePlatform(bundleID string) string {
+	switch {
+	case bundleID != "" && bundleID == s.cfg.AppleBundleID:
+		return domain.PlatformIOS
+	case bundleID != "" && bundleID == s.cfg.AppleMacOSBundleID:
+		return domain.PlatformMacOS
+	default:
+		return ""
+	}
+}
+
 // sandboxAccount — production серверінде Sandbox сатып алуы рұқсат етілген аккаунт (App Review).
 func (s *Service) sandboxAccount(env string, user domain.User) bool {
 	if env != appstore.EnvironmentSandbox || user.Email == "" {
@@ -94,7 +105,7 @@ func (s *Service) VerifyApple(ctx context.Context, user domain.User, signed stri
 		return Result{}, domain.ErrStoreUnavailable
 	}
 	switch {
-	case tx.BundleID != s.cfg.AppleBundleID:
+	case s.applePlatform(tx.BundleID) == "":
 		return refuse(domain.PurchaseReasonBundle)
 	case !s.appleEnvironment(tx.Environment) && !s.sandboxAccount(tx.Environment, user):
 		return refuse(domain.PurchaseReasonEnvironment)
@@ -210,7 +221,7 @@ func (s *Service) HandleAppleNotification(ctx context.Context, signedPayload str
 }
 
 func (s *Service) appleNotification(ctx context.Context, n appstore.Notification) (outcome, transactionID string, err error) {
-	if n.Data.BundleID != "" && n.Data.BundleID != s.cfg.AppleBundleID {
+	if n.Data.BundleID != "" && s.applePlatform(n.Data.BundleID) == "" {
 		return OutcomeIgnored, "", nil
 	}
 	switch n.NotificationType {
@@ -230,7 +241,7 @@ func (s *Service) appleNotification(ctx context.Context, n appstore.Notification
 		_ = s.appleRejected(err, "")
 		return outcomeInvalidTxn, "", nil
 	}
-	if tx.BundleID != s.cfg.AppleBundleID {
+	if s.applePlatform(tx.BundleID) == "" || (n.Data.BundleID != "" && n.Data.BundleID != tx.BundleID) {
 		return OutcomeIgnored, tx.TransactionID, nil
 	}
 	if n.Data.Environment != "" && n.Data.Environment != tx.Environment {
@@ -331,7 +342,8 @@ func (s *Service) applyAppleSubscription(ctx context.Context, user domain.User, 
 	}
 	res, err := s.repo.ApplyAppleSubscription(ctx, repository.AppleSubscription{
 		UserID: user.ID, OriginalTransactionID: tx.OriginalTransactionID, TransactionID: tx.TransactionID, ProductID: tx.ProductID,
-		PlanID: product.PlanID, Environment: tx.Environment, PurchasedAt: time.UnixMilli(tx.PurchaseDate), ExpiresAt: expires,
+		Platform: s.applePlatform(tx.BundleID),
+		PlanID:   product.PlanID, Environment: tx.Environment, PurchasedAt: time.UnixMilli(tx.PurchaseDate), ExpiresAt: expires,
 		SignedAt: time.UnixMilli(tx.SignedDate), RevokedAt: revoked, AutoRenew: autoRenew, PriceMilliunits: tx.Price, Currency: tx.Currency, Restore: restore, MayShorten: mayShorten,
 		PaidExpiresAt: time.UnixMilli(tx.ExpiresDate), Upgraded: tx.IsUpgraded,
 	}, s.clock.Now())

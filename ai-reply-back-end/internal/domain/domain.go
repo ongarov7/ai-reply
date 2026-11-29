@@ -316,7 +316,14 @@ type Entitlement struct {
 	UsedMonth          int
 	ResetsAt           time.Time
 	// Balance — тарифтен тыс бөліктер (pass, бонус, кредиттер).
-	Balance CreditBalance
+	Balance           CreditBalance
+	StoreUnlimited    []StoreUnlimitedAccess
+	UnscopedUnlimited bool
+}
+
+type StoreUnlimitedAccess struct {
+	Platform       string
+	SubscriptionID string
 }
 
 // RemainingTotal — барлық бөлік бойынша қалғаны: тариф + pass + бонус + кредиттер.

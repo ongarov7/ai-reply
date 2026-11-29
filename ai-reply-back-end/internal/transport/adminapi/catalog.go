@@ -50,6 +50,11 @@ func (s *Server) handleBillingCatalog(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, err)
 		return
 	}
+	offerPrices, err := s.publishedOfferPrices(r.Context(), published)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
 	draft, err := s.catalog.Draft(r.Context())
 	if err != nil && !errors.Is(err, domain.ErrNotFound) {
 		httpx.Fail(w, err)
@@ -69,7 +74,7 @@ func (s *Server) handleBillingCatalog(w http.ResponseWriter, r *http.Request) {
 	if draft.ID != 0 {
 		pending = draft
 	}
-	httpx.JSON(w, http.StatusOK, map[string]any{"published": published, "draft": pending, "history": history, "audit": audit, "store_price_source": "StoreKit", "store_sync": "manual_app_store_connect", "store_checkout_prices_verified": false, "bank_enabled": s.bank.Enabled()})
+	httpx.JSON(w, http.StatusOK, map[string]any{"published": published, "draft": pending, "history": history, "audit": audit, "offer_prices": offerPrices, "store_price_source": "StoreKit", "store_sync": "manual_app_store_connect", "store_checkout_prices_verified": false, "bank_enabled": s.bank.Enabled()})
 }
 func (s *Server) handleBillingDraft(w http.ResponseWriter, r *http.Request) {
 	var body struct {

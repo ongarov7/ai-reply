@@ -14,14 +14,14 @@ import (
 )
 
 const proAuthorizationColumns = `a.id,a.user_id,a.device_id,a.category,a.platform,a.display_name,
- a.first_authorized_at,MAX(a.last_seen_at,COALESCE(d.last_seen_at,0)),a.revoked_at,a.revoked_reason`
+ a.first_authorized_at,MAX(a.last_seen_at,COALESCE(d.last_seen_at,0)),a.revoked_at,a.revoked_reason,a.slot_key`
 
 func scanProAuthorization(row interface{ Scan(...any) error }) (domain.ProDeviceAuthorization, error) {
 	var a domain.ProDeviceAuthorization
 	var first, last int64
 	var revoked sql.NullInt64
 	err := row.Scan(&a.ID, &a.UserID, &a.DeviceID, &a.Category, &a.Platform, &a.DisplayName,
-		&first, &last, &revoked, &a.RevokedReason)
+		&first, &last, &revoked, &a.RevokedReason, &a.SlotKey)
 	if errors.Is(err, sql.ErrNoRows) {
 		return a, domain.ErrNotFound
 	}
@@ -51,10 +51,22 @@ func proCategory(platform string) string {
 // ClaimProDevice serializes with other device changes through BEGIN IMMEDIATE.
 // No notification delivery or other network operation occurs in this transaction.
 func (s *Store) ClaimProDevice(ctx context.Context, userID, deviceID, category, platform, displayName string, now time.Time) (domain.ProDeviceAuthorization, bool, error) {
+	return s.ClaimProDeviceSlot(ctx, userID, deviceID, category, platform, "", displayName, now)
+}
+
+// ClaimProDeviceSlot reuses the current owner for a compatible legacy slot.
+// Mobile store slots are isolated by platform. A Mac subscription is bound
+// separately to its registered device for the life of its original transaction.
+func (s *Store) ClaimProDeviceSlot(ctx context.Context, userID, deviceID, category, platform, slotKey, displayName string, now time.Time) (domain.ProDeviceAuthorization, bool, error) {
 	var out domain.ProDeviceAuthorization
 	created := false
 	if platform != strings.ToLower(strings.TrimSpace(platform)) || proCategory(platform) != category || category == "" {
 		return out, false, domain.ErrProDeviceIdentity
+	}
+	var macSubscription string
+	if platform == domain.PlatformMacOS && slotKey != "" {
+		macSubscription = strings.TrimPrefix(slotKey, "macos:")
+		slotKey = "macos-device:" + deviceID
 	}
 	err := s.db.Tx(ctx, func(tx *sql.Tx) error {
 		var storedPlatform string
@@ -70,6 +82,33 @@ func (s *Store) ClaimProDevice(ctx context.Context, userID, deviceID, category, 
 		if err != nil {
 			return err
 		}
+		if macSubscription != "" {
+			var owner sql.NullString
+			err := tx.QueryRowContext(ctx, `SELECT a.device_id FROM apple_subscriptions s
+ JOIN plans p ON p.id=s.plan_id
+ LEFT JOIN pro_mac_subscription_devices m ON m.original_transaction_id=s.original_transaction_id
+ LEFT JOIN pro_device_authorizations a ON a.id=m.authorization_id
+ WHERE s.original_transaction_id=? AND s.user_id=? AND s.platform='macos' AND s.revoked_at IS NULL
+ AND s.expires_at>? AND p.entitlement_kind='unlimited' AND p.is_free=0`,
+				macSubscription, userID, ms(now)).Scan(&owner)
+			if errors.Is(err, sql.ErrNoRows) {
+				return domain.ErrProPlatformMismatch
+			}
+			if err != nil {
+				return err
+			}
+			if owner.Valid && owner.String != deviceID {
+				return domain.ErrProDeviceLimit
+			}
+		}
+		bindMac := func(authorizationID string) error {
+			if macSubscription == "" {
+				return nil
+			}
+			_, err := tx.ExecContext(ctx, `INSERT INTO pro_mac_subscription_devices(original_transaction_id,authorization_id)
+ VALUES(?,?) ON CONFLICT(original_transaction_id) DO NOTHING`, macSubscription, authorizationID)
+			return err
+		}
 		out, err = scanProAuthorization(tx.QueryRowContext(ctx, `SELECT `+proAuthorizationColumns+`
  FROM pro_device_authorizations a JOIN devices d ON d.id=a.device_id WHERE a.user_id=? AND a.device_id=?`, userID, deviceID))
 		if err == nil {
@@ -79,18 +118,39 @@ func (s *Store) ClaimProDevice(ctx context.Context, userID, deviceID, category, 
 			if out.Category != category || out.Platform != platform {
 				return domain.ErrProDeviceIdentity
 			}
-			return nil
+			if slotKey == "" || out.SlotKey == slotKey {
+				return bindMac(out.ID)
+			}
 		}
-		if !errors.Is(err, domain.ErrNotFound) {
+		if err != nil && !errors.Is(err, domain.ErrNotFound) {
 			return err
 		}
+		var occupied bool
+		if err := tx.QueryRowContext(ctx, `SELECT EXISTS(
+ SELECT 1 FROM pro_device_authorizations a
+ WHERE a.user_id=? AND a.category=? AND a.device_id<>? AND a.revoked_at IS NULL
+   AND (?='' OR a.slot_key=? OR (a.slot_key='' AND
+       (a.platform=? OR (a.platform IN ('ios','ipados') AND ? IN ('ios','ipados'))))))`,
+			userID, category, deviceID, slotKey, slotKey, platform, platform).Scan(&occupied); err != nil {
+			return err
+		}
+		if occupied {
+			return domain.ErrProDeviceLimit
+		}
+		if out.ID != "" {
+			if _, err := tx.ExecContext(ctx, `UPDATE pro_device_authorizations SET slot_key=? WHERE id=?`, slotKey, out.ID); err != nil {
+				return err
+			}
+			out.SlotKey = slotKey
+			return bindMac(out.ID)
+		}
 		out = domain.ProDeviceAuthorization{ID: traits.NewID(), UserID: userID, DeviceID: deviceID,
-			Category: category, Platform: platform, DisplayName: proMetadata(displayName, 80),
+			Category: category, Platform: platform, SlotKey: slotKey, DisplayName: proMetadata(displayName, 80),
 			FirstAuthorizedAt: now, LastSeenAt: now}
 		res, err := tx.ExecContext(ctx, `INSERT INTO pro_device_authorizations
- (id,user_id,device_id,category,platform,display_name,first_authorized_at,last_seen_at)
- VALUES(?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING`, out.ID, userID, deviceID, category, platform,
-			out.DisplayName, ms(now), ms(now))
+ (id,user_id,device_id,category,platform,slot_key,display_name,first_authorized_at,last_seen_at)
+ VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING`, out.ID, userID, deviceID, category, platform,
+			slotKey, out.DisplayName, ms(now), ms(now))
 		if err != nil {
 			return err
 		}
@@ -102,6 +162,9 @@ func (s *Store) ClaimProDevice(ctx context.Context, userID, deviceID, category, 
 			return domain.ErrProDeviceLimit
 		}
 		created = true
+		if err := bindMac(out.ID); err != nil {
+			return err
+		}
 		return insertProDeviceEvent(ctx, tx, domain.ProDeviceEvent{UserID: userID, DeviceID: deviceID,
 			Category: category, Platform: platform, Kind: "authorized", Mode: "enforce", CreatedAt: now})
 	})
@@ -109,6 +172,17 @@ func (s *Store) ClaimProDevice(ctx context.Context, userID, deviceID, category, 
 		return domain.ProDeviceAuthorization{}, false, err
 	}
 	return out, created, nil
+}
+
+func (s *Store) OwnsActiveMacSubscription(ctx context.Context, userID, authorizationID string, now time.Time) (bool, error) {
+	var owns bool
+	err := s.db.Reader().QueryRowContext(ctx, `SELECT EXISTS(
+ SELECT 1 FROM pro_mac_subscription_devices m JOIN apple_subscriptions s ON s.original_transaction_id=m.original_transaction_id
+ JOIN plans p ON p.id=s.plan_id JOIN pro_device_authorizations a ON a.id=m.authorization_id
+ WHERE m.authorization_id=? AND a.user_id=? AND a.revoked_at IS NULL AND s.user_id=a.user_id AND s.platform='macos'
+ AND s.revoked_at IS NULL AND s.expires_at>? AND p.entitlement_kind='unlimited' AND p.is_free=0)`,
+		authorizationID, userID, ms(now)).Scan(&owns)
+	return owns, err
 }
 
 // proMetadata keeps display/audit text bounded and single-line. Identifiers and
@@ -221,6 +295,9 @@ func (s *Store) RevokeProDevice(ctx context.Context, userID, authorizationID, ac
 			return nil
 		}
 		if _, err := tx.ExecContext(ctx, `UPDATE pro_device_authorizations SET revoked_at=?,revoked_reason=? WHERE id=? AND revoked_at IS NULL`, ms(now), reason, authorizationID); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `DELETE FROM pro_mac_subscription_devices WHERE authorization_id=?`, authorizationID); err != nil {
 			return err
 		}
 		if _, err := tx.ExecContext(ctx, `UPDATE devices SET revoked_at=?,push_token=NULL,push_enabled=0 WHERE id=? AND user_id=?`, ms(now), a.DeviceID, userID); err != nil {

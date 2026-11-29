@@ -7,6 +7,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -20,10 +21,17 @@ import (
 
 type identityKey struct{}
 
+type sessionIdentity struct{ installation, platform string }
+
 // WithSessionIdentity accepts only the identity from a verified JWT, never an
 // AI request header/body. The keyboard inherits its host application's session.
-func WithSessionIdentity(ctx context.Context, identity string) context.Context {
-	return context.WithValue(ctx, identityKey{}, identity)
+func WithSessionIdentity(ctx context.Context, identity, platform string) context.Context {
+	return context.WithValue(ctx, identityKey{}, sessionIdentity{identity, platform})
+}
+
+func sessionFrom(ctx context.Context) sessionIdentity {
+	identity, _ := ctx.Value(identityKey{}).(sessionIdentity)
+	return identity
 }
 
 type Notifications interface {
@@ -63,8 +71,30 @@ func (s *Service) strict() bool { return s.cfg.Enabled && !s.cfg.ShadowMode && s
 // Released clients bind their signed device ID without an installation claim.
 // This explicit compatibility policy never downgrades a nonempty signed claim.
 func (s *Service) legacySession(ctx context.Context) bool {
-	identity, _ := ctx.Value(identityKey{}).(string)
-	return s.strict() && s.cfg.LegacySessions && identity == ""
+	return s.strict() && s.cfg.LegacySessions && sessionFrom(ctx).installation == ""
+}
+
+func storeSlots(ent domain.Entitlement, platform string) (slots []string, ambiguous bool) {
+	if platform == "ipados" {
+		platform = domain.PlatformIOS
+	}
+	for _, purchase := range ent.StoreUnlimited {
+		switch purchase.Platform {
+		case domain.PlatformIOS, domain.PlatformAndroid:
+			if purchase.Platform == platform {
+				slots = append(slots, platform)
+			}
+		case domain.PlatformMacOS:
+			if purchase.SubscriptionID == "" {
+				ambiguous = true
+			} else if purchase.Platform == platform {
+				slots = append(slots, platform+":"+purchase.SubscriptionID)
+			}
+		default:
+			ambiguous = true
+		}
+	}
+	return slots, ambiguous
 }
 
 // Authorize uses only the entitlement already resolved by the subscription
@@ -77,6 +107,11 @@ func (s *Service) Authorize(ctx context.Context, user domain.User, deviceID stri
 	if s.strict() {
 		mode = "enforce"
 	}
+	if s.cfg.StorePlatformScope && ent.UnscopedUnlimited {
+		s.log.Warn("unlimited access without a verified store platform requires review", "user_id", user.ID)
+	}
+	scoped := s.cfg.StorePlatformScope && s.strict() && len(ent.StoreUnlimited) > 0 && !ent.UnscopedUnlimited
+	session := sessionFrom(ctx)
 	legacy := s.legacySession(ctx)
 	if legacy {
 		canonicalID, err := s.repo.CanonicalProDeviceID(ctx, user.ID, deviceID)
@@ -102,11 +137,20 @@ func (s *Service) Authorize(ctx context.Context, user domain.User, deviceID stri
 	if device.RevokedAt != nil {
 		return s.reject(ctx, user, deviceID, category, device.Platform, domain.ErrProDeviceRevoked, mode)
 	}
+	slots, ambiguous := storeSlots(ent, device.Platform)
+	if scoped && ambiguous {
+		// Leave unidentified historical records on their existing device policy.
+		s.log.Warn("unidentified store subscription platform requires review", "user_id", user.ID)
+		scoped = false
+	}
+	if scoped && !strings.EqualFold(session.platform, device.Platform) {
+		return s.reject(ctx, user, deviceID, category, device.Platform, domain.ErrProDeviceIdentity, mode)
+	}
 	// Full strict sessions require both their signed installation identity and
 	// current registration ownership. Legacy compatibility instead relies on
 	// the existing signed device and explicitly registered recovery aliases.
 	if !legacy {
-		identity, _ := ctx.Value(identityKey{}).(string)
+		identity := session.installation
 		raw, bindErr := s.repo.ProDeviceRawInstallationID(ctx, user.ID, deviceID)
 		if bindErr != nil && !errors.Is(bindErr, domain.ErrNotFound) {
 			return s.failure(bindErr, mode)
@@ -137,30 +181,55 @@ func (s *Service) Authorize(ctx context.Context, user domain.User, deviceID stri
 		if previous.Category != category || previous.Platform != device.Platform {
 			return s.reject(ctx, user, deviceID, category, device.Platform, domain.ErrProDeviceIdentity, mode)
 		}
-		// The read is authoritative for this request. A concurrent revocation
-		// takes effect for all subsequent requests; it cannot recall provider work
-		// already admitted. Last-seen writes happen at most every 15 minutes.
-		if s.clock.Now().Sub(previous.LastSeenAt) >= 15*time.Minute {
-			if err := s.repo.TouchProDevice(ctx, user.ID, deviceID, s.clock.Now()); err != nil {
+		ownsSlot := !scoped || slices.Contains(slots, previous.SlotKey)
+		if scoped && device.Platform == domain.PlatformMacOS && len(slots) != 0 {
+			ownsSlot, err = s.repo.OwnsActiveMacSubscription(ctx, user.ID, previous.ID, s.clock.Now())
+			if err != nil {
 				return s.failure(err, mode)
 			}
 		}
-		return nil
-	}
-	if !errors.Is(err, domain.ErrNotFound) {
-		return s.failure(err, mode)
-	}
-	_, created, err := s.repo.ClaimProDevice(ctx, user.ID, deviceID, category, device.Platform, traits.Clamp(device.Model, 64), s.clock.Now())
-	if err != nil {
-		if errors.Is(err, domain.ErrProDeviceLimit) || errors.Is(err, domain.ErrProDeviceRevoked) || errors.Is(err, domain.ErrProDeviceIdentity) {
-			return s.reject(ctx, user, deviceID, category, device.Platform, err, mode)
+		if ownsSlot {
+			// The read is authoritative for this request. A concurrent revocation
+			// takes effect for subsequent requests only.
+			if s.clock.Now().Sub(previous.LastSeenAt) >= 15*time.Minute {
+				if err := s.repo.TouchProDevice(ctx, user.ID, deviceID, s.clock.Now()); err != nil {
+					return s.failure(err, mode)
+				}
+			}
+			return nil
 		}
+	} else if !errors.Is(err, domain.ErrNotFound) {
 		return s.failure(err, mode)
 	}
-	if created {
-		s.log.Info("pro device authorized", "user_id", user.ID, "device_category", category, "platform", device.Platform)
+	if scoped && len(slots) == 0 {
+		return domain.ErrProPlatformMismatch
 	}
-	return nil
+	if !scoped {
+		slots = []string{""}
+	}
+	for _, slot := range slots {
+		_, created, err := s.repo.ClaimProDeviceSlot(ctx, user.ID, deviceID, category, device.Platform, slot, traits.Clamp(device.Model, 64), s.clock.Now())
+		switch {
+		case err == nil:
+			if created {
+				s.log.Info("pro device authorized", "user_id", user.ID, "device_category", category, "platform", device.Platform)
+			}
+			return nil
+		case errors.Is(err, domain.ErrProDeviceLimit):
+			continue
+		case errors.Is(err, domain.ErrProPlatformMismatch):
+			return err
+		case errors.Is(err, domain.ErrProDeviceRevoked), errors.Is(err, domain.ErrProDeviceIdentity):
+			return s.reject(ctx, user, deviceID, category, device.Platform, err, mode)
+		default:
+			return s.failure(err, mode)
+		}
+	}
+	limitErr := s.reject(ctx, user, deviceID, category, device.Platform, domain.ErrProDeviceLimit, mode)
+	if e, ok := limitErr.(*Error); ok {
+		e.StoreScoped = scoped
+	}
+	return limitErr
 }
 
 func (s *Service) failure(err error, mode string) error {
@@ -246,7 +315,7 @@ func (s *Service) Revoke(ctx context.Context, userID, authorizationID, callerDev
 		}
 		callerDeviceID = canonicalID
 	} else {
-		identity, _ := ctx.Value(identityKey{}).(string)
+		identity := sessionFrom(ctx).installation
 		raw, err := s.repo.ProDeviceRawInstallationID(ctx, userID, callerDeviceID)
 		if err != nil || identity == "" || !hmac.Equal([]byte(identity), []byte(auth.InstallationIdentity(s.identitySecret, raw))) {
 			return domain.ErrProDeviceManagementForbidden
@@ -281,10 +350,14 @@ type Error struct {
 	Cause            error
 	Category, Locale string
 	LegacySession    bool
+	StoreScoped      bool
 }
 
 func (e *Error) Error() string { return e.Cause.Error() }
 func (e *Error) Unwrap() error { return e.Cause }
+func (e *Error) Is(target error) bool {
+	return e.StoreScoped && target == domain.ErrProStoreDeviceLimit
+}
 func (e *Error) HTTPStatus() int {
 	if e.LegacySession {
 		// Released apps interpret unknown 403 responses as an expired session.

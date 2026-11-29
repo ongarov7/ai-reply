@@ -467,6 +467,29 @@
     methods: { t: t }
   };
 
+  var OfferPrices = {
+    props: { offers: { type: Array, required: true } },
+    methods: {
+      t: t,
+      label: function (platform) { return { ios: "iOS", android: "Android", web: "Web" }[platform] || platform; },
+      amount: function (value, currency) {
+        return new Intl.NumberFormat(state.locale === "kk" ? "kk-KZ" : state.locale,
+          { style: "currency", currency: currency, minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(value / 100);
+      },
+      period: function (period) {
+        return period === "month" ? t("admin.billing.month") : period === "year" ? t("admin.billing.year") : "";
+      }
+    },
+    template: `<div v-if="offers.length">
+      <div v-for="offer in offers" :key="offer.platform">
+        <span class="muted">{{ label(offer.platform) }} · </span>{{ amount(offer.price_minor, offer.currency) }} {{ period(offer.billing_period) }}
+        <small v-if="offer.store_price_minor" class="muted">
+          ({{ t('admin.billing.reference_price') }}; {{ t('admin.billing.store_configured_price') }} {{ amount(offer.store_price_minor, offer.currency) }})
+        </small>
+      </div>
+    </div><span v-else>—</span>`
+  };
+
   /* -------------------------------------------------------------- views */
   var Dashboard = {
     components: { LineChart: LineChart, BarChart: BarChart, DonutChart: DonutChart },
@@ -707,7 +730,8 @@
                 <tbody>
                   <tr v-for="p in breakdown" :key="p.product_code" :class="{'dashboard-selected': product === p.product_code}">
                     <td><b>{{ p.name }}</b><div class="dashboard-product-meta"><span v-if="p.kind" class="badge badge-muted">{{ productKind(p.kind) }}</span><span class="mono small">{{ p.product_code }}</span></div></td>
-                    <td class="nowrap">{{ p.catalog_price_minor > 0 ? amount(p.catalog_price_minor, p.catalog_currency, 100) : '—' }}</td>
+                    <td><offer-prices v-if="data.offer_prices && data.offer_prices[p.product_code]" :offers="data.offer_prices[p.product_code]"/>
+                      <span v-else>{{ p.catalog_price_minor > 0 ? amount(p.catalog_price_minor, p.catalog_currency, 100) : '—' }}</span></td>
                     <td><b class="dashboard-sales-count">{{ nf(p.purchases) }}</b></td><td>{{ nf(p.buyers) }}</td>
                     <td>{{ p.units > 0 ? nf(p.units) : '—' }}</td>
                     <td class="nowrap"><div v-for="a in (p.amounts || [])" :key="a.currency">{{ amount(a.amount_milliunits, a.currency, 1000) }}</div>
@@ -1254,7 +1278,7 @@
 
   var Plans = {
     data: function () {
-      return { loading: true, plans: [], purchases: null, editing: null, tab: "kk", saving: false };
+      return { loading: true, plans: [], offerPrices: {}, purchases: null, editing: null, tab: "kk", saving: false };
     },
     mounted: function () { this.load(); },
     methods: {
@@ -1263,7 +1287,7 @@
         this.loading = true;
         try {
           var data = await api("/plans");
-          this.plans = data.plans; this.purchases = data.purchases || null;
+          this.plans = data.plans; this.offerPrices = data.offer_prices || {}; this.purchases = data.purchases || null;
         }
         catch (e) { toast("danger", t("common.error")); }
         this.loading = false;
@@ -1317,7 +1341,8 @@
                   <td>{{ p.name[$root.state.locale] || p.name.en }}</td>
                   <td><b>{{ p.daily_message_limit }}</b></td>
                   <td>{{ p.monthly_message_limit || '∞' }}</td>
-                  <td>{{ p.price_text }}</td>
+                  <td><offer-prices v-if="!p.is_free && offerPrices[p.code]" :offers="offerPrices[p.code]"/>
+                    <span v-else>{{ p.price_text }}</span></td>
                   <td>{{ p.subscribers }}</td>
                   <td><span :class="'badge ' + (p.is_active ? 'badge-ok' : 'badge-muted')">
                     {{ p.is_active ? t('common.active') : t('common.disabled') }}</span></td>
@@ -3736,7 +3761,7 @@
   // IAPProducts — әкімші баптайтын тауарлар: дүкендегі Product ID және не береді (бағасы дүкенде).
   var IAPProducts = {
     data: function () {
-      return { loading: true, products: [], iap: null, editing: null, tab: "ru", saving: false, kinds: IAP_KINDS.filter(function(k) { return k !== "subscription"; }) };
+      return { loading: true, products: [], offerPrices: null, iap: null, editing: null, tab: "ru", saving: false, kinds: IAP_KINDS.filter(function(k) { return k !== "subscription"; }) };
     },
     mounted: function () { this.load(); },
     methods: Object.assign({}, helpers, iapHelpers, {
@@ -3744,9 +3769,12 @@
         this.loading = true;
         try {
           var data = await api("/iap/products");
-          this.products = data.products || []; this.iap = data.iap || null;
+          this.products = data.products || []; this.offerPrices = data.offer_prices || null; this.iap = data.iap || null;
         } catch (e) { toast("danger", errorText(e)); }
         this.loading = false;
+      },
+      offers(p, platform) {
+        return ((this.offerPrices && this.offerPrices[p.code]) || []).filter(offer => offer.platform === platform);
       },
       blank() {
         return { id: "", code: "", kind: "pack", units: 50, duration_hours: 0, apple_product_id: "", google_product_id: "",
@@ -3831,13 +3859,13 @@
                   <td>{{ iapKind(p.kind) }}</td>
                   <td><b>{{ nf(p.units) }}</b></td>
                   <td>{{ p.kind === 'pass' ? tf('admin.iap.hours', { n: p.duration_hours }) : '—' }}</td>
-                  <td class="mono">{{ p.apple_product_id || '—' }}</td>
-                  <td class="mono">{{ p.google_product_id || '—' }}</td>
+                  <td><div class="mono">{{ p.apple_product_id || '—' }}</div><offer-prices v-if="offers(p, 'ios').length" :offers="offers(p, 'ios')"/></td>
+                  <td><div class="mono">{{ p.google_product_id || '—' }}</div><offer-prices v-if="offers(p, 'android').length" :offers="offers(p, 'android')"/></td>
                   <td class="nowrap"><span v-if="p.archived" class="badge badge-muted">{{ t('admin.iap.archived') }}</span>
                     <span v-else :class="'badge ' + (p.is_active ? 'badge-ok' : 'badge-muted')">
                       {{ p.is_active ? t('common.active') : t('common.disabled') }}</span>
-                    <span v-if="p.offered_ios" class="badge badge-brand">iOS</span>
-                    <span v-if="p.offered_android" class="badge badge-brand">Android</span></td>
+                    <span v-if="offerPrices ? offers(p, 'ios').length : p.offered_ios" class="badge badge-brand">iOS</span>
+                    <span v-if="offerPrices ? offers(p, 'android').length : p.offered_android" class="badge badge-brand">Android</span></td>
                   <td>{{ nf(p.sales) }}</td>
                   <td style="text-align:right; white-space:nowrap"><template v-if="!p.archived">
                     <button class="btn btn-sm" v-if="!['free','base_monthly','base_yearly','pro_monthly','pro_yearly','pack30','pack500'].includes(p.code)" @click="edit(p)">{{ t('common.edit') }}</button><a v-else class="btn btn-sm" :href="appPath('/admin/billing')">{{ t('admin.billing.title') }}</a>
@@ -4027,7 +4055,12 @@
 
   /* --------------------------------------------------------------- shell */
   var BillingCatalog = {
-    data: function () { return { loading: true, saving: false, published: null, draft: null, products: [], history: [], audit: [], dirty: false, reviewing: false, bankEnabled: false, orders: [] }; },
+    data: function () { return { loading: true, saving: false, published: null, draft: null, products: [], offerPrices: {}, showUnavailable: false, history: [], audit: [], dirty: false, reviewing: false, bankEnabled: false, orders: [] }; },
+    computed: {
+      visibleProducts: function () {
+        return this.products.filter(p => this.showUnavailable || p.kind === "welcome" || (this.offerPrices[p.code] || []).length > 0);
+      }
+    },
     mounted: function () { this.load(); },
     methods: {
       t: t,
@@ -4037,7 +4070,7 @@
       price: function (p, event) { p.price_minor = Math.round(Number(event.target.value) * 100); this.modified(); },
       async load() {
         this.loading = true;
-        try { var d = await api('/billing/catalog'); this.published = d.published; this.draft = d.draft; this.products = JSON.parse(JSON.stringify((d.draft || d.published).products)); this.history = d.history || []; this.audit = d.audit || []; this.bankEnabled = d.bank_enabled; if(this.bankEnabled) this.orders = (await api("/billing/orders")).orders || []; this.dirty = false; this.reviewing = false; }
+        try { var d = await api('/billing/catalog'); this.published = d.published; this.draft = d.draft; this.products = JSON.parse(JSON.stringify((d.draft || d.published).products)); this.offerPrices = d.offer_prices || {}; this.history = d.history || []; this.audit = d.audit || []; this.bankEnabled = d.bank_enabled; if(this.bankEnabled) this.orders = (await api("/billing/orders")).orders || []; this.dirty = false; this.reviewing = false; }
         catch (e) { toast('danger', t('common.error')); }
         this.loading = false;
       },
@@ -4069,11 +4102,13 @@
       <div v-if="!loading && published">
         <div class="card"><div class="card-head"><h2>{{ t('admin.billing.title') }}</h2><span class="badge badge-ok">{{ t('admin.billing.live_version') }} {{ published.id }}</span></div>
           <div class="card-body"><p>{{ t('admin.billing.workflow') }}</p><p class="muted">{{ t('admin.billing.store_hint') }}</p><p class="muted">{{ t('admin.billing.google_hint') }}</p>
+            <label class="checkline"><input type="checkbox" v-model="showUnavailable"> {{ t('admin.billing.show_unavailable') }}</label>
             <div class="right"><button class="btn" @click="load" :disabled="saving">{{ t('admin.billing.reload') }}</button><button class="btn btn-primary" @click="save" :disabled="saving">{{ t('admin.billing.save_draft') }}</button><button class="btn" v-if="draft && !dirty" @click="reviewing = !reviewing">{{ t('admin.billing.review') }}</button></div>
           </div>
-          <div class="table-wrap"><table><thead><tr><th>{{ t('admin.iap.product') }}</th><th>{{ t('admin.plans.price') }} · ₸</th><th>{{ t('admin.billing.allowance') }}</th><th>App Store Product ID</th><th>Google Play Product ID</th><th>{{ t('admin.billing.availability') }}</th></tr></thead>
-            <tbody><tr v-for="p in products" :key="p.code"><td><b>{{ p.name[$root.state.locale] || p.name.en }}</b><div class="mono muted">{{ p.code }}</div><input :aria-label="t('admin.plans.name')" v-model="p.name[$root.state.locale]" @input="modified"></td>
-              <td><input type="number" min="0" max="1000000" step="0.01" :disabled="p.kind === 'welcome'" :value="p.price_minor / 100" @input="price(p, $event)" :aria-label="t('admin.plans.price')"><div class="muted">{{ p.billing_period === 'month' ? t('admin.billing.month') : p.billing_period === 'year' ? t('admin.billing.year') : t('admin.billing.once') }}</div></td>
+          <div class="table-wrap"><table><thead><tr><th>{{ t('admin.iap.product') }}</th><th>{{ t('admin.billing.base_price') }} · ₸</th><th>{{ t('admin.dashboard.catalog_price') }}</th><th>{{ t('admin.billing.allowance') }}</th><th>App Store Product ID</th><th>Google Play Product ID</th><th>{{ t('admin.billing.availability') }}</th></tr></thead>
+            <tbody><tr v-for="p in visibleProducts" :key="p.code"><td><b>{{ p.name[$root.state.locale] || p.name.en }}</b><div class="mono muted">{{ p.code }}</div><input :aria-label="t('admin.plans.name')" v-model="p.name[$root.state.locale]" @input="modified"></td>
+              <td><input type="number" min="0" max="1000000" step="0.01" :disabled="p.kind === 'welcome'" :value="p.price_minor / 100" @input="price(p, $event)" :aria-label="t('admin.billing.base_price')"><div class="muted">{{ p.billing_period === 'month' ? t('admin.billing.month') : p.billing_period === 'year' ? t('admin.billing.year') : t('admin.billing.once') }}</div></td>
+              <td><offer-prices :offers="offerPrices[p.code] || []"/></td>
               <td><span v-if="p.unlimited">{{ t('admin.billing.unlimited') }}</span><input v-else-if="p.monthly_limit > 0" type="number" min="1" max="1000000" v-model.number="p.monthly_limit" @input="modified" :aria-label="t('admin.billing.monthly_bundle')"><input v-else-if="p.kind === 'subscription'" type="number" min="1" max="1000000" v-model.number="p.daily_limit" @input="modified" :aria-label="t('admin.plans.daily')"><input v-else type="number" min="1" max="1000000" v-model.number="p.units" @input="modified" :aria-label="t('admin.credits.units')"><div class="muted">{{ kind(p) }}</div></td>
               <td><input v-if="p.kind !== 'welcome'" v-model.trim="p.apple_product_id" @input="modified" aria-label="App Store Product ID"><span class="badge badge-warn" v-if="p.kind !== 'welcome'">{{ p.apple_product_id ? t('admin.billing.store_unverified') : t('admin.billing.store_missing') }}</span></td>
               <td><input v-if="p.kind !== 'welcome'" v-model.trim="p.google_product_id" @input="modified" aria-label="Google Play Product ID"><span class="badge badge-warn" v-if="p.kind !== 'welcome' && !p.google_product_id">{{ t('admin.billing.store_missing') }}</span></td>
@@ -4217,6 +4252,7 @@
   app.component("diagnostics-page", DiagnosticsPage);
   app.component("user-diagnostics", UserDiagnostics);
   app.component("reminder-settings", ReminderSettings);
+  app.component("offer-prices", OfferPrices);
   app.config.globalProperties.t = t;
   app.config.globalProperties.appPath = appPath;
   app.config.globalProperties.tf = tf;

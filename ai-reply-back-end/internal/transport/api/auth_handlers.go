@@ -164,7 +164,7 @@ func (s *Server) writeSession(w http.ResponseWriter, r *http.Request, session au
 		httpx.Fail(w, err)
 		return
 	}
-	usage := s.usageForDevice(prodevices.WithSessionIdentity(ctx, session.InstallationIdentity), session.User, session.DeviceID, entitlement)
+	usage := s.usageForDevice(prodevices.WithSessionIdentity(ctx, session.InstallationIdentity, session.Platform), session.User, session.DeviceID, entitlement)
 	consent, err := s.currentLegalConsent(r, session.User.ID)
 	if err != nil {
 		httpx.Fail(w, err)

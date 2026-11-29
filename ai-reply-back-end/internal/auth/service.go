@@ -119,6 +119,7 @@ type DeviceInfo struct {
 // Session — шығарылған токендер.
 type Session struct {
 	InstallationIdentity string
+	Platform             string
 	User                 domain.User
 	AccessToken          string
 	RefreshToken         string
@@ -344,15 +345,22 @@ func (s *Service) issueSession(ctx context.Context, user domain.User, info Devic
 		}
 	}
 	identity := InstallationIdentity(s.cfg.AccessSecret, info.InstallationID)
-	device, err := s.repo.UpsertDevice(ctx, domain.Device{
+	registration := domain.Device{
 		ID:         info.DeviceID,
 		UserID:     user.ID,
-		Platform:   info.Platform,
+		Platform:   strings.ToLower(strings.TrimSpace(info.Platform)),
 		AppVersion: info.AppVersion,
 		OSVersion:  info.OSVersion,
 		Model:      info.Model,
 		Locale:     domain.NormalizeLocale(info.Locale),
-	})
+	}
+	upsert := s.repo.UpsertSessionDevice
+	if identity != "" {
+		// A signed installation that copies an existing device ID must
+		// prove the existing binding. Do not issue a new authorization for it.
+		upsert = s.repo.UpsertDevice
+	}
+	device, err := upsert(ctx, registration)
 	if err != nil {
 		return Session{}, err
 	}
@@ -385,6 +393,7 @@ func (s *Service) issueSession(ctx context.Context, user domain.User, info Devic
 		AccessExpiresIn:      expiresIn,
 		RefreshExpiresAt:     expiresAt,
 		DeviceID:             device.ID,
+		Platform:             device.Platform,
 		InstallationIdentity: identity,
 	}, nil
 }
@@ -498,6 +507,7 @@ func (s *Service) Refresh(ctx context.Context, rawToken string, info DeviceInfo)
 		AccessExpiresIn:      expiresIn,
 		RefreshExpiresAt:     next.ExpiresAt,
 		DeviceID:             stored.DeviceID,
+		Platform:             device.Platform,
 		InstallationIdentity: stored.InstallationIdentity,
 	}, nil
 }

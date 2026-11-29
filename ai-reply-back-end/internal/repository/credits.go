@@ -28,10 +28,13 @@ type ReserveInput struct {
 	DailyLimit   int
 	MonthlyLimit int
 	Unlimited    bool
-	// PurchasedOnly restricts an extra Pro device to the shared paid packs.
+	// PurchasedOnly restricts a device to the shared paid packs.
 	// Plan quota, unlimited access, pass, welcome and admin grants are excluded.
 	PurchasedOnly bool
-	Now           time.Time
+	// RequirePackForReplay prevents a replay from reaching the provider after
+	// the platform's shared pack balance has run out.
+	RequirePackForReplay bool
+	Now                  time.Time
 }
 
 // Reservation — брон нәтижесі.
@@ -327,6 +330,10 @@ func claimKey(ctx context.Context, tx *sql.Tx, in ReserveInput, out *Reservation
 	balance, err := reservationCreditBalance(ctx, tx, in)
 	if err != nil {
 		return true, err
+	}
+	if in.RequirePackForReplay && balance.Packs == 0 {
+		// Refuse without committing the replay claim.
+		return true, domain.ErrDailyLimit
 	}
 	*out = Reservation{ID: id, Bucket: bucket, GrantID: grant.String, Replay: true,
 		UsedToday: day, UsedMonth: mon, Balance: balance, ContextUnits: contextUnits}

@@ -93,29 +93,7 @@ func (s *Server) handleIAPProducts(w http.ResponseWriter, r *http.Request) {
 			product.EntitlementKind, product.DailyLimit = plan.EntitlementKind, plan.DailyLimit
 			product.MonthlyLimit = plan.MonthlyLimit
 			product.CreditsNeverExpire = plan.Code == "base_monthly" || platform == domain.PlatformIOS && plan.Code == "base_yearly"
-			if product.Currency == "" {
-				product.Price, product.Currency = plan.Price, plan.Currency
-			}
-			if product.Code == "pro_monthly" && product.StoreProductID == "kz.aireply.pro.monthly" &&
-				product.BillingPeriod == "month" && product.Currency == "KZT" {
-				if price := s.cfg.IAP.AppleProMonthlyKZTPriceMinor; price > 0 && platform == domain.PlatformIOS {
-					product.Price = price
-				}
-				if price := s.cfg.IAP.GoogleProMonthlyKZTPriceMinor; price > 0 && platform == domain.PlatformAndroid &&
-					plan.Code == "pro_monthly" && plan.Unlimited() {
-					product.Price = price
-				}
-			}
-			if product.Code == "pro_yearly" && product.StoreProductID == "kz.aireply.pro.yearly" &&
-				product.BillingPeriod == "year" && product.Currency == "KZT" &&
-				plan.Code == "pro_yearly" && plan.Unlimited() {
-				if price := s.cfg.IAP.AppleProYearlyKZTPriceMinor; price > 0 && platform == domain.PlatformIOS {
-					product.Price = price
-				}
-				if price := s.cfg.IAP.GoogleProYearlyKZTPriceMinor; price > 0 && platform == domain.PlatformAndroid {
-					product.Price = price
-				}
-			}
+			product.Price, product.Currency = iap.ConfiguredPrice(s.cfg.IAP, p, plan, platform)
 		}
 		out = append(out, product)
 	}

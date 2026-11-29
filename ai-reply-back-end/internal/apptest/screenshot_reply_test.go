@@ -304,6 +304,46 @@ func TestScreenshotImageModeNeedsConsentAndAValidImage(t *testing.T) {
 	}
 }
 
+func TestScreenshotImageRefusesBeforeProviderTokenCounting(t *testing.T) {
+	h := newLegacyScreenshotHarness(t)
+	user := h.signIn("shot-image-empty@example.com")
+	date, month := h.todayKeys()
+	h.exec(`INSERT INTO usage_daily (user_id, usage_date, used, updated_at) VALUES (?, ?, 7, 0)`, user.userID, date)
+	h.exec(`INSERT INTO usage_monthly (user_id, usage_month, used, updated_at) VALUES (?, ?, 7, 0)`, user.userID, month)
+	image := map[string]any{"data": screenshotPNG(t, 200, 400)}
+	request := map[string]any{"mode": "image", "image_consent": legal.ScreenshotConsentVersion, "image": image, "max_units": 5}
+
+	res := h.screenshotReply(user.access, request, "shot-image-empty-0001")
+	mustStatus(t, res, http.StatusTooManyRequests, "DAILY_LIMIT_REACHED")
+	h.provider.mu.Lock()
+	defer h.provider.mu.Unlock()
+	if h.provider.counts != 0 || h.provider.calls != 0 {
+		t.Fatalf("empty balance reached the provider: %d count calls, %d generation calls", h.provider.counts, h.provider.calls)
+	}
+}
+
+func TestScreenshotPriceIncreaseRefundsBeforeGeneration(t *testing.T) {
+	h := newLegacyScreenshotHarness(t)
+	user := h.signIn("shot-image-price-increase@example.com")
+	h.provider.mu.Lock()
+	h.provider.countTokens = 6000
+	h.provider.mu.Unlock()
+	image := map[string]any{"data": screenshotPNG(t, 200, 400)}
+	request := map[string]any{"mode": "image", "image_consent": legal.ScreenshotConsentVersion, "image": image}
+	estimate := h.screenshotEstimate(user.access, map[string]any{"mode": "image", "image": map[string]any{"width": 200, "height": 400}})
+	mustStatus(t, estimate, http.StatusOK, "")
+	request["max_units"] = estimate.num("max_units")
+
+	res := h.screenshotReply(user.access, request, "shot-image-price-increase-0001")
+	mustStatus(t, res, http.StatusConflict, "CREDIT_CONFIRMATION_REQUIRED")
+	if res.num("error", "details", "max_units") <= estimate.num("max_units") {
+		t.Fatalf("price increase did not return the updated quote: %s", res.raw)
+	}
+	if h.usedToday(user.userID) != 0 || h.providerCalls() != 0 {
+		t.Fatal("an unapproved price was charged or reached generation")
+	}
+}
+
 func TestScreenshotProPaysOneReplyWithADailyImageCap(t *testing.T) {
 	h := newLegacyScreenshotHarness(t, withEnv("TEST_APPROVED_ENTITLEMENTS", "true"))
 	s := h.signIn("shot-pro@example.com")

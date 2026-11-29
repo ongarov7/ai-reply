@@ -18,6 +18,17 @@ import (
 // gets back and puts into the session. A push token another row already
 // holds is not copied onto the new row.
 func (s *Store) UpsertDevice(ctx context.Context, d domain.Device) (domain.Device, error) {
+	return s.upsertDevice(ctx, d, false)
+}
+
+// UpsertSessionDevice issues a fresh registration when a sign-in presents
+// another platform's device ID. Account ownership alone cannot change the
+// platform or turn that sign-in into the original device.
+func (s *Store) UpsertSessionDevice(ctx context.Context, d domain.Device) (domain.Device, error) {
+	return s.upsertDevice(ctx, d, true)
+}
+
+func (s *Store) upsertDevice(ctx context.Context, d domain.Device, session bool) (domain.Device, error) {
 	now := time.Now().UTC()
 	if d.ID == "" {
 		d.ID = traits.NewID()
@@ -40,6 +51,8 @@ func (s *Store) UpsertDevice(ctx context.Context, d domain.Device) (domain.Devic
                     EXISTS (SELECT 1 FROM pro_device_authorizations WHERE device_id = devices.id)
                     OR EXISTS (SELECT 1 FROM pro_device_installations WHERE device_id = devices.id)
                     OR EXISTS (SELECT 1 FROM pro_device_session_aliases WHERE device_id = devices.id OR canonical_device_id = devices.id)
+                    OR (devices.platform <> '' AND EXISTS (
+                        SELECT 1 FROM refresh_tokens WHERE user_id = devices.user_id AND device_id = devices.id))
                     THEN devices.platform ELSE excluded.platform END,
 				app_version = excluded.app_version,
 				os_version = excluded.os_version,
@@ -49,16 +62,17 @@ func (s *Store) UpsertDevice(ctx context.Context, d domain.Device) (domain.Devic
 				push_enabled = excluded.push_enabled,
 				last_seen_at = excluded.last_seen_at,
 				revoked_at = NULL
-			WHERE devices.user_id = excluded.user_id`,
+			WHERE devices.user_id = excluded.user_id
+			  AND (NOT ? OR devices.platform = '' OR devices.platform = excluded.platform)`,
 			d.ID, d.UserID, d.Platform, d.AppVersion, d.OSVersion, d.Model, d.Locale,
-			nullText(d.PushToken), push, ms(d.CreatedAt), ms(d.LastSeenAt))
+			nullText(d.PushToken), push, ms(d.CreatedAt), ms(d.LastSeenAt), session)
 		if err != nil {
 			return err
 		}
 		if n, err := res.RowsAffected(); err != nil || n > 0 {
 			return err
 		}
-		// The id is another account's device.
+		// Another account or platform owns the existing ID.
 		d.ID, d.CreatedAt = traits.NewID(), now
 		_, err = tx.ExecContext(ctx, `
 			INSERT INTO devices (id, user_id, platform, app_version, os_version, model, locale,

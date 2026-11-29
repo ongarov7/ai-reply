@@ -10,6 +10,7 @@ type ProDevices struct {
 	ShadowMode           bool
 	ClientsReady         bool
 	LegacySessions       bool
+	StorePlatformScope   bool
 	NotificationsEnabled bool
 	MaxMobileDevices     int
 	MaxDesktopDevices    int
@@ -22,6 +23,7 @@ func proDevicesFromEnv() ProDevices {
 		ShadowMode:           boolean("PRO_DEVICE_LIMIT_SHADOW_MODE", true),
 		ClientsReady:         boolean("PRO_DEVICE_LIMIT_CLIENTS_READY", false),
 		LegacySessions:       boolean("PRO_DEVICE_LIMIT_LEGACY_SESSIONS", false),
+		StorePlatformScope:   boolean("PRO_STORE_PLATFORM_SCOPE_ENABLED", false),
 		NotificationsEnabled: boolean("PRO_DEVICE_LIMIT_NOTIFICATIONS_ENABLED", false),
 		MaxMobileDevices:     num("PRO_MAX_MOBILE_DEVICES", 1),
 		MaxDesktopDevices:    num("PRO_MAX_DESKTOP_DEVICES", 1),
@@ -31,8 +33,8 @@ func proDevicesFromEnv() ProDevices {
 
 func (p ProDevices) validate() []string {
 	var problems []string
-	// The database enforces precisely one slot per category. Configuration may
-	// not relax this invariant. A zero value keeps older in-process callers off.
+	// Each legacy category or verified store scope holds one registered device.
+	// A zero value keeps older in-process callers off.
 	if (p.Enabled || p.ShadowMode) && (p.MaxMobileDevices != 1 || p.MaxDesktopDevices != 1) {
 		problems = append(problems, "PRO_MAX_MOBILE_DEVICES and PRO_MAX_DESKTOP_DEVICES must both be 1")
 	}
@@ -41,6 +43,9 @@ func (p ProDevices) validate() []string {
 	}
 	if p.LegacySessions && (!p.Enabled || p.ShadowMode || !p.ClientsReady) {
 		problems = append(problems, "PRO_DEVICE_LIMIT_LEGACY_SESSIONS requires ready strict enforcement")
+	}
+	if p.StorePlatformScope && (!p.Enabled || p.ShadowMode || !p.ClientsReady) {
+		problems = append(problems, "PRO_STORE_PLATFORM_SCOPE_ENABLED requires ready strict device enforcement")
 	}
 	if p.NotificationsEnabled && (!p.Enabled || p.ShadowMode || !p.ClientsReady) {
 		problems = append(problems, "PRO_DEVICE_LIMIT_NOTIFICATIONS_ENABLED requires ready strict enforcement; shadow mode never sends blocked-device notifications")

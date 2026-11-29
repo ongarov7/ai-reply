@@ -169,7 +169,7 @@ func Translate(err error) (int, string, string) {
 		return http.StatusForbidden, CodeAccountDisabled, "This account is disabled."
 	case errors.Is(err, domain.ErrConsentRequired):
 		return http.StatusForbidden, CodeConsentRequired, "Accept the current terms and privacy policy to use AI replies."
-	case errors.Is(err, domain.ErrDailyLimit):
+	case errors.Is(err, domain.ErrDailyLimit), errors.Is(err, domain.ErrProPlatformMismatch):
 		return http.StatusTooManyRequests, CodeDailyLimit, "Daily generation limit reached."
 	case errors.Is(err, domain.ErrMonthlyLimit):
 		return http.StatusTooManyRequests, CodeMonthlyLimit, "Monthly generation limit reached."

@@ -270,36 +270,13 @@ func (s *Service) prepareScreenshot(req *ScreenshotRequest, lim limits.Limits, p
 	return prompt, nil
 }
 
-// screenshotEntitlement — the plan as in generate: an extra Pro device falls
-// back to the account's purchased packs. unlimited is the ACCOUNT's plan: Pro
-// pays one reply for a screenshot reply on any of its devices.
-func (s *Service) screenshotEntitlement(ctx context.Context, user domain.User, deviceID string) (ent domain.Entitlement, unlimited bool, deviceLimit error, err error) {
-	ent, err = s.subs.Entitlement(ctx, user.ID)
-	if err != nil {
-		return domain.Entitlement{}, false, nil, err
-	}
-	unlimited = ent.Unlimited
-	if s.proDevices != nil {
-		if authErr := s.proDevices.Authorize(ctx, user, deviceID, ent); authErr != nil {
-			if !purchasedDeviceFallback(ent, authErr) {
-				return domain.Entitlement{}, false, nil, authErr
-			}
-			deviceLimit = authErr
-			ent = purchasedOnlyEntitlement(ent)
-		}
-	}
-	return ent, unlimited, deviceLimit, nil
-}
-
 // countBackoff — after a failed count the provider is not asked again for a
 // while: a missing endpoint must not slow every reply down.
 const countBackoff = 10 * time.Minute
 
-// screenshotQuote — the price before the call. count asks the provider for
-// the exact input of an image request (the person already tapped Generate);
-// an estimate never sends anything anywhere.
+// screenshotQuote estimates the price locally without sending any content.
 func (s *Service) screenshotQuote(ctx context.Context, prompt Prompt, req ScreenshotRequest, policy screenshot.Policy,
-	lim limits.Limits, ent domain.Entitlement, unlimited, count bool) ScreenshotQuote {
+	lim limits.Limits, ent domain.Entitlement, unlimited bool) ScreenshotQuote {
 	q := ScreenshotQuote{Mode: req.Mode, MaxOutputTokens: lim.MaxOutputTokens, PolicyVersion: screenshot.PolicyVersion,
 		Unlimited: unlimited, AvailableUnits: -1, ImagesLeftToday: -1}
 	if pricing, err := s.repo.PricingFor(ctx, s.provider.Model(), s.clock.Now()); err == nil {
@@ -316,31 +293,38 @@ func (s *Service) screenshotQuote(ctx context.Context, prompt Prompt, req Screen
 		q.ImageTokens = policy.ImageTokens(width, height)
 		q.InputTokens += q.ImageTokens
 	}
-	if counter, ok := s.provider.(TokenCounter); ok && count && req.Mode == screenshot.ModeImage && s.countAvailable() {
-		if n, err := counter.CountInputTokens(ctx, prompt); err == nil {
-			q.InputTokens, q.Counted = n, true
-		} else {
-			s.countFailed()
-			s.log.Warn("input token count failed", "error", err.Error())
-		}
-	}
-	q.MaxUnits = policy.Units(screenshot.Usage{Input: q.InputTokens, Output: lim.MaxOutputTokens}, q.Weight)
-	q.EstimatedUnits = policy.Units(screenshot.Usage{Input: q.InputTokens,
-		Output: policy.TypicalOutputTokens(lim.MaxOutputTokens)}, q.Weight)
-	if unlimited {
-		q.MaxUnits, q.EstimatedUnits = 1, 1
-	} else {
+	if !unlimited {
 		q.AvailableUnits = ent.RemainingTotal()
 	}
+	q.price(policy)
 	return q
 }
 
-func (s *Service) countAvailable() bool {
-	return s.clock.Now().UnixNano() >= s.countRetryAt.Load()
+func (q *ScreenshotQuote) price(policy screenshot.Policy) {
+	if q.Unlimited {
+		q.MaxUnits, q.EstimatedUnits = 1, 1
+		return
+	}
+	q.MaxUnits = policy.Units(screenshot.Usage{Input: q.InputTokens, Output: q.MaxOutputTokens}, q.Weight)
+	q.EstimatedUnits = policy.Units(screenshot.Usage{Input: q.InputTokens,
+		Output: policy.TypicalOutputTokens(q.MaxOutputTokens)}, q.Weight)
 }
 
-func (s *Service) countFailed() {
-	s.countRetryAt.Store(s.clock.Now().Add(countBackoff).UnixNano())
+// Only call after reserving account credits for the local quote or admitting
+// a paid retry.
+func (s *Service) countScreenshotInput(ctx context.Context, prompt Prompt, policy screenshot.Policy, q *ScreenshotQuote) {
+	counter, ok := s.provider.(TokenCounter)
+	if !ok || q.Mode != screenshot.ModeImage || s.clock.Now().UnixNano() < s.countRetryAt.Load() {
+		return
+	}
+	n, err := counter.CountInputTokens(ctx, prompt)
+	if err != nil {
+		s.countRetryAt.Store(s.clock.Now().Add(countBackoff).UnixNano())
+		s.log.Warn("input token count failed", "error", err.Error())
+		return
+	}
+	q.InputTokens, q.Counted = n, true
+	q.price(policy)
 }
 
 // screenshotImagesLeft — image analyses an unlimited plan has left today.
@@ -366,11 +350,12 @@ func (s *Service) ScreenshotEstimate(ctx context.Context, req ScreenshotRequest)
 	if err != nil {
 		return ScreenshotQuote{}, err
 	}
-	ent, unlimited, _, err := s.screenshotEntitlement(ctx, req.User, req.DeviceID)
+	ent, fallbackReason, err := s.generationEntitlement(ctx, req.User, req.DeviceID)
 	if err != nil {
 		return ScreenshotQuote{}, err
 	}
-	quote := s.screenshotQuote(ctx, prompt, req, policy, lim, ent, unlimited, false)
+	unlimited := ent.Unlimited || (fallbackReason != nil && !standardPackPricing(fallbackReason))
+	quote := s.screenshotQuote(ctx, prompt, req, policy, lim, ent, unlimited)
 	if req.Mode == screenshot.ModeImage && unlimited && policy.UnlimitedImagesPerDay > 0 {
 		quote.ImagesLeftToday, _ = s.screenshotImagesLeft(ctx, req.User.ID, s.clock.Now(), policy.UnlimitedImagesPerDay)
 	}
@@ -401,17 +386,20 @@ func (s *Service) ScreenshotReply(ctx context.Context, req ScreenshotRequest) (S
 		prompt.Images = []PromptImage{*req.Image}
 	}
 
-	entitlement, unlimited, deviceLimit, err := s.screenshotEntitlement(ctx, req.User, req.DeviceID)
+	entitlement, fallbackReason, err := s.generationEntitlement(ctx, req.User, req.DeviceID)
 	if err != nil {
 		return ScreenshotResult{}, err
 	}
+	standardPack := standardPackPricing(fallbackReason)
+	unlimited := entitlement.Unlimited || (fallbackReason != nil && !standardPack)
+	platformMismatch := errors.Is(fallbackReason, domain.ErrProPlatformMismatch)
 	if req.Mode == screenshot.ModeImage && unlimited && policy.UnlimitedImagesPerDay > 0 {
 		if left, resets := s.screenshotImagesLeft(ctx, req.User.ID, started, policy.UnlimitedImagesPerDay); left <= 0 {
 			return ScreenshotResult{}, &domain.ScreenshotLimitError{Limit: policy.UnlimitedImagesPerDay, ResetsAt: resets}
 		}
 	}
 
-	quote := s.screenshotQuote(ctx, prompt, req, policy, lim, entitlement, unlimited, true)
+	quote := s.screenshotQuote(ctx, prompt, req, policy, lim, entitlement, unlimited)
 	if quote.MaxUnits > max(req.ApprovedUnits, 1) {
 		return ScreenshotResult{Quote: quote}, &QuoteError{Err: domain.ErrCreditConfirmation, Quote: quote}
 	}
@@ -426,19 +414,21 @@ func (s *Service) ScreenshotReply(ctx context.Context, req ScreenshotRequest) (S
 	reserve := repository.ReserveInput{
 		UserID: req.User.ID, Key: req.IdempotencyKey, Mode: usageMode, Date: date, Month: month,
 		DailyLimit: entitlement.DailyLimit, MonthlyLimit: entitlement.MonthlyLimit, Unlimited: entitlement.Unlimited,
-		Now: started, PurchasedOnly: deviceLimit != nil,
+		Now: started, PurchasedOnly: fallbackReason != nil, RequirePackForReplay: standardPack,
 	}
 	res, err := s.repo.ReserveGeneration(ctx, reserve)
 	if err != nil {
 		if !isQuotaRefusal(err) {
 			return ScreenshotResult{Quote: quote}, err
 		}
-		if deviceLimit != nil {
-			return ScreenshotResult{Quote: quote}, deviceLimit
+		if fallbackReason != nil && !platformMismatch {
+			return ScreenshotResult{Quote: quote}, fallbackReason
 		}
 		entitlement.Balance = entitlement.Balance.Spent()
 		s.record(ctx, c, entitlement, "error", errorCode(err), prompt.Version, Completion{}, 0)
-		s.quotaRefused(ctx, req.User, entitlement, date, month, err)
+		if fallbackReason == nil {
+			s.quotaRefused(ctx, req.User, entitlement, date, month, err)
+		}
 		return ScreenshotResult{Quote: quote, Result: Result{
 			DailyLimit: entitlement.DailyLimit, UsedToday: entitlement.UsedToday,
 			MonthlyLimit: entitlement.MonthlyLimit, UsedMonth: entitlement.UsedMonth,
@@ -446,22 +436,24 @@ func (s *Service) ScreenshotReply(ctx context.Context, req ScreenshotRequest) (S
 		}}, err
 	}
 
-	var extras []repository.Reservation
-	if !res.Replay && quote.MaxUnits > 1 {
-		reserve.Mode = ModeScreenshotExtra
-		extras, err = s.repo.ReserveExtraUnits(ctx, reserve, quote.MaxUnits-1)
-		if err != nil {
-			bctx, cancel := bookkeeping(ctx)
-			s.release(bctx, c, res)
-			cancel()
-			if isQuotaRefusal(err) {
-				// The balance holds the first reply but not the most this one
-				// may cost: nothing is charged, the app shows the price.
-				return ScreenshotResult{Quote: quote}, &QuoteError{Err: domain.ErrInsufficientCredits, Quote: quote}
-			}
-			return ScreenshotResult{Quote: quote}, err
-		}
+	reserve.Mode = ModeScreenshotExtra
+	extras, err := s.reserveScreenshotExtras(ctx, c, res, reserve, quote, nil)
+	if err != nil {
+		return ScreenshotResult{Quote: quote}, err
 	}
+	s.countScreenshotInput(ctx, prompt, policy, &quote)
+	if quote.MaxUnits > max(req.ApprovedUnits, 1) {
+		bctx, cancel := bookkeeping(ctx)
+		s.release(bctx, c, res)
+		s.refundExtras(bctx, c, extras)
+		cancel()
+		return ScreenshotResult{Quote: quote}, &QuoteError{Err: domain.ErrCreditConfirmation, Quote: quote}
+	}
+	extras, err = s.reserveScreenshotExtras(ctx, c, res, reserve, quote, extras)
+	if err != nil {
+		return ScreenshotResult{Quote: quote}, err
+	}
+	c.MaxUnits = quote.MaxUnits
 
 	outcome, providerErr := Complete(ctx, s.provider, prompt, s.repair)
 	latency := int(s.clock.Now().Sub(started).Milliseconds())
@@ -492,7 +484,7 @@ func (s *Service) ScreenshotReply(ctx context.Context, req ScreenshotRequest) (S
 	if unlimited {
 		units = 1
 	}
-	units = min(units, 1+len(extras))
+	units = min(units, quote.MaxUnits, 1+len(extras))
 	refunded := 0
 	if !res.Replay {
 		for i, reservation := range append([]repository.Reservation{res}, extras...) {
@@ -536,10 +528,10 @@ func (s *Service) ScreenshotReply(ctx context.Context, req ScreenshotRequest) (S
 	if err != nil {
 		usage = entitlement
 	}
-	if deviceLimit != nil {
+	if fallbackReason != nil {
 		usage = purchasedOnlyEntitlement(usage)
 	}
-	if s.quota != nil && !res.Replay && !entitlement.Unlimited && deviceLimit == nil {
+	if s.quota != nil && !res.Replay && !entitlement.Unlimited && fallbackReason == nil {
 		s.quota.QuotaUsed(ctx, req.User, usage, date, month)
 	}
 	return ScreenshotResult{
@@ -567,6 +559,25 @@ func (s *Service) ScreenshotReply(ctx context.Context, req ScreenshotRequest) (S
 			ContextApplied:     req.Account.Present(),
 		},
 	}, nil
+}
+
+func (s *Service) reserveScreenshotExtras(ctx context.Context, c call, res repository.Reservation, reserve repository.ReserveInput, quote ScreenshotQuote, held []repository.Reservation) ([]repository.Reservation, error) {
+	additional := quote.MaxUnits - 1 - len(held)
+	if res.Replay || additional <= 0 {
+		return held, nil
+	}
+	extras, err := s.repo.ReserveExtraUnits(ctx, reserve, additional)
+	if err == nil {
+		return append(held, extras...), nil
+	}
+	bctx, cancel := bookkeeping(ctx)
+	defer cancel()
+	s.release(bctx, c, res)
+	s.refundExtras(bctx, c, held)
+	if isQuotaRefusal(err) {
+		return nil, &QuoteError{Err: domain.ErrInsufficientCredits, Quote: quote}
+	}
+	return nil, err
 }
 
 // QuoteOf — the price a refusal carries (confirmation or balance), for the

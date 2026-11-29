@@ -115,11 +115,16 @@ func (s *Server) handleIAPProducts(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err)
 		return
 	}
+	offerPrices, err := s.currentOfferPrices(r.Context())
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
 	out := make([]map[string]any, 0, len(products))
 	for _, p := range products {
 		out = append(out, s.productDTO(p, sales[p.Code]))
 	}
-	httpx.JSON(w, http.StatusOK, map[string]any{"products": out, "iap": s.iapPayload(r)})
+	httpx.JSON(w, http.StatusOK, map[string]any{"products": out, "iap": s.iapPayload(r), "offer_prices": offerPrices})
 }
 
 func (s *Server) handleIAPProductCreate(w http.ResponseWriter, r *http.Request) {

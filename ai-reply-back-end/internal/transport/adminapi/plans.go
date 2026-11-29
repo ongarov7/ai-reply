@@ -67,6 +67,11 @@ func (s *Server) handlePlans(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err)
 		return
 	}
+	offerPrices, err := s.currentOfferPrices(r.Context())
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
 	out := make([]map[string]any, 0, len(list))
 	for _, p := range list {
 		count, err := s.admin.PlanUsage(r.Context(), p.ID)
@@ -86,7 +91,7 @@ func (s *Server) handlePlans(w http.ResponseWriter, r *http.Request) {
 			"listed": p.Listed(), "purchasable": s.purchasable(r, p), "is_default": isDefault,
 		})
 	}
-	httpx.JSON(w, http.StatusOK, map[string]any{"plans": out, "purchases": s.purchasesPayload(r)})
+	httpx.JSON(w, http.StatusOK, map[string]any{"plans": out, "purchases": s.purchasesPayload(r), "offer_prices": offerPrices})
 }
 
 func (s *Server) purchasable(r *http.Request, p domain.Plan) bool {

@@ -14,7 +14,7 @@ import (
 // never a request body. Management responses remain successful on any denial.
 func (s *Server) usageForDevice(ctx context.Context, user domain.User, deviceID string, ent domain.Entitlement) usageDTO {
 	if s.proDevices != nil && ent.Unlimited {
-		if err := s.proDevices.Authorize(ctx, user, deviceID, ent); errors.Is(err, domain.ErrProDeviceLimit) {
+		if err := s.proDevices.Authorize(ctx, user, deviceID, ent); errors.Is(err, domain.ErrProDeviceLimit) || errors.Is(err, domain.ErrProPlatformMismatch) {
 			// Identity, revocation and operational errors do not establish that
 			// this device is eligible for the purchased-pack fallback.
 			ent.Unlimited = false

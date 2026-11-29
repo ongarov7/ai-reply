@@ -11,7 +11,6 @@ import (
 	"github.com/aireply/ai-reply-back-end/internal/database"
 	"github.com/aireply/ai-reply-back-end/internal/domain"
 	"github.com/aireply/ai-reply-back-end/internal/repository"
-	"github.com/aireply/ai-reply-back-end/migrations"
 )
 
 func googleMonthlyFixture(t *testing.T) (*database.DB, func(string, ...any)) {
@@ -59,7 +58,8 @@ func TestGoogleMonthlyMigrationPreservesPaidHistoryAndRebasesDraft(t *testing.T)
 			exec(`INSERT INTO credit_grants(id,user_id,kind,units_total,units_remaining,starts_at,status,iap_purchase_id,created_at,updated_at) VALUES('pack','buyer','pack',500,417,1000,'active','paid',1000,1000),('welcome','buyer','welcome',20,7,1000,'active',NULL,1000,1000)`)
 			sold, _ := json.Marshal(old[3])
 			exec(`INSERT INTO billing_orders(id,user_id,idempotency_key,catalog_version,product_code,snapshot_json,amount_minor,currency,provider,environment,bank_order,status,checkout_token_hash,request_json,created_at,updated_at) VALUES('bank','buyer','before',2,'pro_monthly',?,399000,'KZT','bcc','sandbox','old-bank','succeeded','hash','{}',1000,1000)`, string(sold))
-			if applied, err := database.Migrate(ctx, db, migrations.FS); err != nil || !reflect.DeepEqual(applied, []string{"0044_google_monthly_free_ten.sql"}) {
+			throughGoogleMonthly := catalogMigrationsBefore(t, "0045")
+			if applied, err := database.Migrate(ctx, db, throughGoogleMonthly); err != nil || !reflect.DeepEqual(applied, []string{"0044_google_monthly_free_ten.sql"}) {
 				t.Fatalf("migration: %v %v", applied, err)
 			}
 			s := New(db)
@@ -109,7 +109,7 @@ func TestGoogleMonthlyMigrationPreservesPaidHistoryAndRebasesDraft(t *testing.T)
 			} else if err != nil {
 				t.Fatalf("rebased draft: %v", err)
 			}
-			if applied, err := database.Migrate(ctx, db, migrations.FS); err != nil || len(applied) != 0 {
+			if applied, err := database.Migrate(ctx, db, throughGoogleMonthly); err != nil || len(applied) != 0 {
 				t.Fatalf("migration replay: %v %v", applied, err)
 			}
 		})
@@ -117,11 +117,12 @@ func TestGoogleMonthlyMigrationPreservesPaidHistoryAndRebasesDraft(t *testing.T)
 }
 
 func TestGoogleMonthlyMigrationPreservesCustomWelcomeAndRollsBackFailure(t *testing.T) {
+	throughGoogleMonthly := catalogMigrationsBefore(t, "0045")
 	for _, units := range []string{"0", "77"} {
 		t.Run(units, func(t *testing.T) {
 			db, exec := googleMonthlyFixture(t)
 			exec(`UPDATE system_settings SET value=? WHERE key='welcome_bonus_units'`, units)
-			if _, err := database.Migrate(context.Background(), db, migrations.FS); err != nil {
+			if _, err := database.Migrate(context.Background(), db, throughGoogleMonthly); err != nil {
 				t.Fatal(err)
 			}
 			var got string
@@ -136,7 +137,7 @@ func TestGoogleMonthlyMigrationPreservesCustomWelcomeAndRollsBackFailure(t *test
 	raw, _ := json.Marshal(p)
 	exec(`INSERT INTO billing_catalog_versions(state,products_json,created_by,updated_by,created_at,updated_at) VALUES('published',?,'owner','owner',1000,1000)`, string(raw))
 	exec(`CREATE TRIGGER fail_0044 BEFORE INSERT ON billing_catalog_audit BEGIN SELECT RAISE(ABORT,'test failure'); END`)
-	if _, err := database.Migrate(context.Background(), db, migrations.FS); err == nil {
+	if _, err := database.Migrate(context.Background(), db, throughGoogleMonthly); err == nil {
 		t.Fatal("migration unexpectedly succeeded")
 	}
 	var got string
@@ -144,7 +145,7 @@ func TestGoogleMonthlyMigrationPreservesCustomWelcomeAndRollsBackFailure(t *test
 		t.Fatalf("partial migration survived: %s %v", got, err)
 	}
 	exec(`DROP TRIGGER fail_0044`)
-	if _, err := database.Migrate(context.Background(), db, migrations.FS); err != nil {
+	if _, err := database.Migrate(context.Background(), db, throughGoogleMonthly); err != nil {
 		t.Fatalf("retry: %v", err)
 	}
 }

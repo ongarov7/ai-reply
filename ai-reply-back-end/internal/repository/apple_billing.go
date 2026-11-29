@@ -36,6 +36,7 @@ func (s *Store) UserByIAPAccountToken(ctx context.Context, token string) (domain
 
 type AppleSubscription struct {
 	UserID, OriginalTransactionID, TransactionID, ProductID, PlanID, Environment string
+	Platform                                                                     string
 	PurchasedAt, ExpiresAt, SignedAt                                             time.Time
 	RevokedAt                                                                    *time.Time
 	AutoRenew                                                                    *bool
@@ -65,13 +66,16 @@ func (s *Store) ApplyAppleSubscription(ctx context.Context, in AppleSubscription
 				return nil
 			}
 		}
-		var owner string
-		err := tx.QueryRowContext(ctx, `SELECT user_id FROM apple_subscriptions WHERE original_transaction_id=?`, in.OriginalTransactionID).Scan(&owner)
+		var owner, platform string
+		err := tx.QueryRowContext(ctx, `SELECT user_id,platform FROM apple_subscriptions WHERE original_transaction_id=?`, in.OriginalTransactionID).Scan(&owner, &platform)
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return err
 		}
 		if err == nil && owner != in.UserID {
 			return domain.ErrPurchaseOwnedElsewhere
+		}
+		if platform != "" && in.Platform != "" && platform != in.Platform {
+			return domain.PurchaseInvalid(domain.PurchaseReasonBundle)
 		}
 		status := domain.PurchaseGranted
 		if in.RevokedAt != nil {
@@ -129,15 +133,16 @@ func (s *Store) ApplyAppleSubscription(ctx context.Context, in AppleSubscription
 		if in.AutoRenew != nil {
 			autoRenew = *in.AutoRenew
 		}
-		_, err = tx.ExecContext(ctx, `INSERT INTO apple_subscriptions(original_transaction_id,user_id,transaction_id,product_id,plan_id,environment,purchased_at,expires_at,signed_at,revoked_at,auto_renew,updated_at)
-    VALUES (?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(original_transaction_id) DO UPDATE SET
+		_, err = tx.ExecContext(ctx, `INSERT INTO apple_subscriptions(original_transaction_id,user_id,transaction_id,product_id,plan_id,environment,purchased_at,expires_at,signed_at,revoked_at,auto_renew,updated_at,platform)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(original_transaction_id) DO UPDATE SET
     transaction_id=excluded.transaction_id,product_id=excluded.product_id,plan_id=excluded.plan_id,environment=excluded.environment,
+    platform=COALESCE(NULLIF(apple_subscriptions.platform,''),excluded.platform),
     purchased_at=excluded.purchased_at,expires_at=CASE WHEN excluded.transaction_id=apple_subscriptions.transaction_id AND NOT ? THEN MAX(apple_subscriptions.expires_at,excluded.expires_at) ELSE excluded.expires_at END,signed_at=excluded.signed_at,revoked_at=excluded.revoked_at,
     auto_renew=CASE WHEN ? THEN excluded.auto_renew ELSE apple_subscriptions.auto_renew END,updated_at=excluded.updated_at
     WHERE (excluded.purchased_at>apple_subscriptions.purchased_at
       OR (excluded.purchased_at=apple_subscriptions.purchased_at AND excluded.signed_at>=apple_subscriptions.signed_at))
       AND (apple_subscriptions.revoked_at IS NULL OR excluded.revoked_at IS NOT NULL OR excluded.transaction_id<>apple_subscriptions.transaction_id OR ?)`,
-			in.OriginalTransactionID, in.UserID, in.TransactionID, in.ProductID, in.PlanID, in.Environment, ms(in.PurchasedAt), ms(in.ExpiresAt), ms(in.SignedAt), msPtr(in.RevokedAt), autoRenew, ms(now), in.MayShorten || in.RevokedAt != nil, in.AutoRenew != nil, in.Restore)
+			in.OriginalTransactionID, in.UserID, in.TransactionID, in.ProductID, in.PlanID, in.Environment, ms(in.PurchasedAt), ms(in.ExpiresAt), ms(in.SignedAt), msPtr(in.RevokedAt), autoRenew, ms(now), in.Platform, in.MayShorten || in.RevokedAt != nil, in.AutoRenew != nil, in.Restore)
 		if err != nil {
 			return err
 		}
@@ -145,6 +150,28 @@ func (s *Store) ApplyAppleSubscription(ctx context.Context, in AppleSubscription
 		return err
 	})
 	return out, err
+}
+
+// ActiveAppleUnlimitedAccess returns all usable Apple Pro chains, including
+// historical chains whose purchase platform still needs review.
+func (s *Store) ActiveAppleUnlimitedAccess(ctx context.Context, userID string, now time.Time) ([]domain.StoreUnlimitedAccess, error) {
+	rows, err := s.db.Reader().QueryContext(ctx, `SELECT a.platform,a.original_transaction_id
+ FROM apple_subscriptions a JOIN plans p ON p.id=a.plan_id
+ WHERE a.user_id=? AND a.revoked_at IS NULL AND a.expires_at>? AND p.entitlement_kind='unlimited' AND p.is_free=0
+ ORDER BY a.purchased_at,a.original_transaction_id`, userID, ms(now))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var access []domain.StoreUnlimitedAccess
+	for rows.Next() {
+		var item domain.StoreUnlimitedAccess
+		if err := rows.Scan(&item.Platform, &item.SubscriptionID); err != nil {
+			return nil, err
+		}
+		access = append(access, item)
+	}
+	return access, rows.Err()
 }
 
 func (s *Store) ActiveAppleSubscription(ctx context.Context, userID string, now time.Time) (domain.Subscription, error) {

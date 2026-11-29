@@ -14,6 +14,8 @@ var (
 	ErrProDeviceLimit               = errors.New("pro device limit reached")
 	ErrProDeviceRevoked             = errors.New("pro device authorization revoked")
 	ErrProDeviceIdentity            = errors.New("pro device identity unavailable or inconsistent")
+	ErrProPlatformMismatch          = errors.New("pro store subscription is not available on this platform")
+	ErrProStoreDeviceLimit          = errors.New("verified store subscription device slot already occupied")
 	ErrProDeviceManagementForbidden = errors.New("pro device management requires an authorized device")
 )
 
@@ -26,6 +28,7 @@ type ProDeviceAuthorization struct {
 	DeviceID          string     `json:"-"`
 	Category          string     `json:"device_category"`
 	Platform          string     `json:"platform"`
+	SlotKey           string     `json:"-"`
 	DisplayName       string     `json:"display_name"`
 	FirstAuthorizedAt time.Time  `json:"first_authorized_at"`
 	LastSeenAt        time.Time  `json:"last_seen_at"`

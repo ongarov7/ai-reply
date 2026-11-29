@@ -146,6 +146,14 @@ func (s *Server) writeAIContext(w http.ResponseWriter, ctx context.Context, user
 		httpx.Fail(w, err)
 		return
 	}
+	if deviceID := DeviceFrom(ctx); deviceID != "" && s.proDevices != nil && entitlement.Unlimited {
+		// Price the native session as its generation endpoint does. The web
+		// cabinet has no native device and shows the account's pricing.
+		err := s.proDevices.Authorize(ctx, user, deviceID, entitlement)
+		if errors.Is(err, domain.ErrProPlatformMismatch) || errors.Is(err, domain.ErrProStoreDeviceLimit) {
+			entitlement.Unlimited = false
+		}
+	}
 	pricing := s.aiContext.Pricing(ctx)
 	out := aiContextResponse{
 		UserID:   user.ID,

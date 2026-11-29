@@ -68,7 +68,7 @@ func (s *Server) requireUser(next http.Handler) http.Handler {
 			return
 		}
 		ctx := WithUser(r.Context(), user)
-		ctx = prodevices.WithSessionIdentity(ctx, claims.InstallationIdentity)
+		ctx = prodevices.WithSessionIdentity(ctx, claims.InstallationIdentity, claims.Platform)
 		ctx = context.WithValue(ctx, deviceKey, claims.DeviceID)
 		ctx = context.WithValue(ctx, platformKey, claims.Platform)
 		next.ServeHTTP(w, r.WithContext(ctx))

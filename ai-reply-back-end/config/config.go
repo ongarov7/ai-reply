@@ -370,8 +370,9 @@ func (f FCM) partial() bool {
 // the app in Play Console. Even then nothing is sold until an administrator
 // creates products and switches iap_enabled on. Each store sets its own checkout prices.
 type IAP struct {
-	AppleEnabled  bool
-	AppleBundleID string
+	AppleEnabled       bool
+	AppleBundleID      string
+	AppleMacOSBundleID string
 	// AppleProMonthlyKZTPriceMinor is an optional iOS catalogue price in tiyn.
 	AppleProMonthlyKZTPriceMinor int64
 	// AppleProYearlyKZTPriceMinor is an optional iOS catalogue price in tiyn.
@@ -956,8 +957,9 @@ func readGoogleServiceAccount(path, variable string, withProject bool) (FCM, err
 // iapFromEnv — App Store және Google Play баптауы.
 func iapFromEnv(appEnv string) IAP {
 	i := IAP{
-		AppleEnabled:  boolean("APPLE_IAP_ENABLED", false),
-		AppleBundleID: str("APPLE_IAP_BUNDLE_ID", "kz.ai-reply.reply.keyboard.keyboard"),
+		AppleEnabled:       boolean("APPLE_IAP_ENABLED", false),
+		AppleBundleID:      str("APPLE_IAP_BUNDLE_ID", "kz.ai-reply.reply.keyboard.keyboard"),
+		AppleMacOSBundleID: str("APPLE_IAP_MACOS_BUNDLE_ID", ""),
 		// Each backend accepts exactly one Apple environment; sandbox uses its own database.
 		AppleAcceptSandbox:            boolean("APPLE_IAP_ACCEPT_SANDBOX", appEnv != "production"),
 		GooglePackageName:             str("GOOGLE_PLAY_PACKAGE_NAME", "kz.yerek.aireply"),
@@ -1041,6 +1043,9 @@ func (i IAP) validate() []string {
 	}
 	if i.AppleEnabled && !looksLikeBundleID(i.AppleBundleID) {
 		problems = append(problems, "APPLE_IAP_BUNDLE_ID must be the iOS app's bundle id, e.g. kz.ai-reply.reply.keyboard.keyboard")
+	}
+	if i.AppleMacOSBundleID != "" && (!i.Apple() || !looksLikeBundleID(i.AppleMacOSBundleID) || i.AppleMacOSBundleID == i.AppleBundleID) {
+		problems = append(problems, "APPLE_IAP_MACOS_BUNDLE_ID requires Apple IAP and a distinct macOS app bundle id")
 	}
 	if i.Google() && !looksLikePackageName(i.GooglePackageName) {
 		problems = append(problems, "GOOGLE_PLAY_PACKAGE_NAME must be the Android application id, e.g. kz.yerek.aireply")

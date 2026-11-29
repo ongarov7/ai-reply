@@ -307,31 +307,21 @@ func (s *Service) withAccount(base, full Prompt, present, mac bool, c *Generatio
 // failure only gives the free regeneration back. Neither the text nor the
 // key's outcome is cached: a replay is a fresh generation.
 func (s *Service) generate(ctx context.Context, c call, prompt Prompt, started time.Time) (Result, error) {
-	entitlement, err := s.subs.Entitlement(ctx, c.User.ID)
+	entitlement, fallbackReason, err := s.generationEntitlement(ctx, c.User, c.DeviceID)
 	if err != nil {
 		return Result{}, err
 	}
-	// Pro pays no AI-context surcharge, also on an extra device that falls
-	// back to the account's purchased packs (the cabinet promises 1 a reply).
-	unlimitedAccount := entitlement.Unlimited
-	var deviceLimit error
-	if s.proDevices != nil {
-		if err := s.proDevices.Authorize(ctx, c.User, c.DeviceID, entitlement); err != nil {
-			if !purchasedDeviceFallback(entitlement, err) {
-				return Result{}, err
-			}
-			// An occupied Pro slot restricts only unlimited benefits. Explicitly
-			// purchased replies stay shared across the account's devices.
-			deviceLimit = err
-			entitlement = purchasedOnlyEntitlement(entitlement)
-		}
-	}
+	// Keep the existing one-reply price for the older account-wide Pro slots.
+	// Store-scoped pack fallback uses normal limited pricing, including context.
+	standardPack := standardPackPricing(fallbackReason)
+	unlimitedPricing := entitlement.Unlimited || (fallbackReason != nil && !standardPack)
+	platformMismatch := errors.Is(fallbackReason, domain.ErrProPlatformMismatch)
 	date, month := s.subs.Keys(started)
 
 	res, err := s.repo.ReserveGeneration(ctx, repository.ReserveInput{
 		UserID: c.User.ID, Key: c.Key, Mode: c.Mode, Date: date, Month: month,
 		DailyLimit: entitlement.DailyLimit, MonthlyLimit: entitlement.MonthlyLimit, Unlimited: entitlement.Unlimited, Now: started,
-		PurchasedOnly: deviceLimit != nil,
+		PurchasedOnly: fallbackReason != nil, RequirePackForReplay: standardPack,
 	})
 	if err != nil {
 		if !isQuotaRefusal(err) {
@@ -339,16 +329,18 @@ func (s *Service) generate(ctx context.Context, c call, prompt Prompt, started t
 			// nothing reached the provider.
 			return Result{}, err
 		}
-		if deviceLimit != nil {
+		if fallbackReason != nil && !platformMismatch {
 			// Preserve the device denial when no purchased reply (or bounded
 			// retry of an already paid pack reply) is available. This is not an
 			// exhausted Pro subscription and must not send quota notices.
-			return Result{}, deviceLimit
+			return Result{}, fallbackReason
 		}
 		// Every bucket was empty at that moment; only the pass window remains.
 		entitlement.Balance = entitlement.Balance.Spent()
 		s.record(ctx, c, entitlement, "error", errorCode(err), prompt.Version, Completion{}, 0)
-		s.quotaRefused(ctx, c.User, entitlement, date, month, err)
+		if fallbackReason == nil {
+			s.quotaRefused(ctx, c.User, entitlement, date, month, err)
+		}
 		return Result{
 			DailyLimit:   entitlement.DailyLimit,
 			UsedToday:    entitlement.UsedToday,
@@ -368,7 +360,7 @@ func (s *Service) generate(ctx context.Context, c call, prompt Prompt, started t
 	last := res
 	var extras []repository.Reservation
 	switch {
-	case !applied || c.Extra == 0 || unlimitedAccount:
+	case !applied || c.Extra == 0 || unlimitedPricing:
 	case res.Replay:
 		if res.ContextUnits < c.Extra {
 			prompt, applied = *c.Fallback, false
@@ -377,7 +369,7 @@ func (s *Service) generate(ctx context.Context, c call, prompt Prompt, started t
 		extras, err = s.repo.ReserveContextUnits(ctx, res.ID, repository.ReserveInput{
 			UserID: c.User.ID, Mode: ModeContext, Date: date, Month: month,
 			DailyLimit: entitlement.DailyLimit, MonthlyLimit: entitlement.MonthlyLimit, Unlimited: entitlement.Unlimited,
-			Now: started, PurchasedOnly: deviceLimit != nil,
+			Now: started, PurchasedOnly: fallbackReason != nil,
 		}, c.Extra)
 		switch {
 		case err == nil:
@@ -455,7 +447,7 @@ func (s *Service) generate(ctx context.Context, c call, prompt Prompt, started t
 
 	usage := entitlement
 	usage.UsedToday, usage.UsedMonth, usage.Balance = last.UsedToday, last.UsedMonth, last.Balance
-	if s.quota != nil && !res.Replay && !entitlement.Unlimited && deviceLimit == nil {
+	if s.quota != nil && !res.Replay && !entitlement.Unlimited && fallbackReason == nil {
 		s.quota.QuotaUsed(ctx, c.User, usage, date, month)
 	}
 

@@ -177,8 +177,10 @@ func (s *Service) Entitlement(ctx context.Context, userID string) (domain.Entitl
 		return domain.Entitlement{}, err
 	}
 	var (
-		plan domain.Plan
-		sub  *domain.Subscription
+		plan              domain.Plan
+		sub               *domain.Subscription
+		storeUnlimited    []domain.StoreUnlimitedAccess
+		unscopedUnlimited bool
 	)
 
 	current, err := s.repo.CurrentSubscription(ctx, userID)
@@ -187,6 +189,7 @@ func (s *Service) Entitlement(ctx context.Context, userID string) (domain.Entitl
 		if current.IsUsable(now) {
 			if p, err := s.repo.Plan(ctx, current.PlanID); err == nil {
 				plan, sub = p, &current
+				unscopedUnlimited = p.Unlimited()
 			}
 		}
 	case !errors.Is(err, domain.ErrNotFound):
@@ -212,6 +215,12 @@ func (s *Service) Entitlement(ctx context.Context, userID string) (domain.Entitl
 		if plan.IsFree || applePlan.Unlimited() || (!plan.Unlimited() && applePlan.DailyLimit >= plan.DailyLimit) {
 			plan, sub = applePlan, &apple
 		}
+		if applePlan.Unlimited() {
+			storeUnlimited, err = s.repo.ActiveAppleUnlimitedAccess(ctx, userID, now)
+			if err != nil {
+				return domain.Entitlement{}, err
+			}
+		}
 	}
 
 	google, err := s.repo.ActiveGoogleSubscription(ctx, userID, now)
@@ -225,6 +234,9 @@ func (s *Service) Entitlement(ctx context.Context, userID string) (domain.Entitl
 		}
 		if plan.IsFree || googlePlan.Unlimited() || (!plan.Unlimited() && googlePlan.DailyLimit >= plan.DailyLimit) {
 			plan, sub = googlePlan, &google
+		}
+		if googlePlan.Unlimited() {
+			storeUnlimited = append(storeUnlimited, domain.StoreUnlimitedAccess{Platform: domain.PlatformAndroid, SubscriptionID: google.ID})
 		}
 	}
 
@@ -240,6 +252,7 @@ func (s *Service) Entitlement(ctx context.Context, userID string) (domain.Entitl
 		if plan.IsFree || bankPlan.Unlimited() || (!plan.Unlimited() && bankPlan.DailyLimit >= plan.DailyLimit) {
 			plan, sub = bankPlan, &bank
 		}
+		unscopedUnlimited = unscopedUnlimited || bankPlan.Unlimited()
 	}
 	date, month := s.Keys(now)
 	usedDay, usedMonth, err := s.repo.Counters(ctx, userID, date, month)
@@ -279,6 +292,8 @@ func (s *Service) Entitlement(ctx context.Context, userID string) (domain.Entitl
 		UsedMonth:          usedMonth,
 		ResetsAt:           s.NextReset(now),
 		Balance:            balance,
+		StoreUnlimited:     storeUnlimited,
+		UnscopedUnlimited:  unscopedUnlimited,
 	}, nil
 }
 
