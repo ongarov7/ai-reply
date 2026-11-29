@@ -214,9 +214,10 @@ data class EmailChallengeDto(
     @SerialName("code_length") val codeLength: Int = 4
 )
 
+/** A WhatsApp code is on its way; the server waits a minute per number before the next. */
 @Serializable
 internal data class WhatsAppChallengeDto(
-    @SerialName("resend_after") val resendAfter: Int = 32
+    @SerialName("resend_after") val resendAfter: Int = 60
 )
 
 @Serializable

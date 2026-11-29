@@ -24,6 +24,15 @@ final class AccountModel {
     enum SignInCodeDestination: Equatable {
         case email(String)
         case whatsApp(String)
+
+        /// The server's wait between codes, for an answer that did not say:
+        /// a minute per WhatsApp number, the shorter e-mail interval otherwise.
+        var fallbackResendSeconds: Int {
+            switch self {
+            case .email: 32
+            case .whatsApp: 60
+            }
+        }
     }
 
     struct SignInCodeChallenge: Equatable {
@@ -355,10 +364,12 @@ final class AccountModel {
                 resendAfter = try await service.requestEmailCode(email: email, locale: locale).resendAfter
             case let .whatsApp(phone):
                 pendingPhone = phone
-                resendAfter = try await service.requestWhatsAppCode(phone: phone, locale: locale).resendAfter ?? 32
+                resendAfter = try await service.requestWhatsAppCode(phone: phone, locale: locale).resendAfter
+                    ?? destination.fallbackResendSeconds
             }
         } catch APIError.resendCooldown(let retryAfter) {
-            resendAfter = retryAfter ?? 32
+            // The server's Retry-After: the wait it enforces for every device.
+            resendAfter = retryAfter ?? destination.fallbackResendSeconds
         } catch {
             if case .whatsApp = destination, (error as? APIError) == .invalidRequest {
                 errorKey = "account.error.invalidPhone"

@@ -294,6 +294,48 @@ class AccountRefreshTest {
     }
 
     @Test
+    fun `whatsapp countdown follows the server and falls back to a minute`() = runBlocking {
+        credentials.clear()
+        var now = 1_000_000L
+        val account = controller(clock = { now })
+        val requestPath = "/api/v1/auth/request-otp"
+        var next: () -> FakeResponse = { FakeResponse(200, """{"kind":"phone","channel":"whatsapp"}""") }
+        answer = { request ->
+            when (request.path) {
+                "/api/v1/config" -> FakeResponse(200, """{"features":{"whatsapp_otp":true}}""")
+                requestPath -> next()
+                else -> FakeResponse(404)
+            }
+        }
+        account.loadServerConfig()
+        account.startCodeSignIn(CodeDelivery.WhatsApp)
+        account.requestSignInCode("+77011234567", "ru")
+        fun availableAt() = (account.state.value.phase as AccountController.Phase.AwaitingCode).resendAvailableAt
+        assertEquals("an answer without seconds waits the server's minute", 1_060_000L, availableAt())
+
+        now = 1_060_000L
+        next = { FakeResponse(503, FakeServer.envelope("AUTH_PROVIDER_UNAVAILABLE")) }
+        assertFalse(account.resendSignInCode("ru"))
+        assertEquals("a failed WhatsApp send can be retried at once", 1_060_000L, availableAt())
+
+        next = { FakeResponse(429, FakeServer.envelope("OTP_RESEND_COOLDOWN"), mapOf("Retry-After" to "41")) }
+        assertFalse(account.resendSignInCode("ru"))
+        assertEquals("a code from another device: the server's seconds", 1_101_000L, availableAt())
+
+        now = 1_101_000L
+        next = { FakeResponse(429, FakeServer.envelope("OTP_RESEND_COOLDOWN")) }
+        assertFalse(account.resendSignInCode("ru"))
+        assertEquals(1_161_000L, availableAt())
+
+        now = 1_161_000L
+        next = { FakeResponse(200, """{"kind":"phone","channel":"whatsapp","resend_after":60}""") }
+        assertTrue(account.resendSignInCode("ru"))
+        assertEquals(1_221_000L, availableAt())
+        assertEquals(5, server.count(requestPath))
+        assertEquals(32, AccountController.defaultResendSeconds(CodeDelivery.Email))
+    }
+
+    @Test
     fun `a late refusal for the old account does not sign out the one that came after`() = runBlocking {
         val arrived = CountDownLatch(1)
         val release = CountDownLatch(1)

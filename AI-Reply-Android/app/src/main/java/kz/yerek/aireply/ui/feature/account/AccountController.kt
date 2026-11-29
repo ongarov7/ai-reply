@@ -362,7 +362,7 @@ class AccountController(
                 awaitCode(
                     phase.delivery,
                     identifier,
-                    error.retryAfterSeconds ?: DEFAULT_RESEND_SECONDS,
+                    error.retryAfterSeconds ?: defaultResendSeconds(phase.delivery),
                     messageFor(exception)
                 )
             } else {
@@ -397,7 +397,7 @@ class AccountController(
             throw cancellation
         } catch (exception: Exception) {
             val retryAfter = when (val error = (exception as? ApiException)?.error) {
-                is ApiError.ResendCooldown -> error.retryAfterSeconds ?: DEFAULT_RESEND_SECONDS
+                is ApiError.ResendCooldown -> error.retryAfterSeconds ?: defaultResendSeconds(phase.delivery)
                 is ApiError.RateLimited -> error.retryAfterSeconds
                 else -> null
             }
@@ -844,6 +844,15 @@ class AccountController(
     companion object {
         /** The server's usual wait between codes, for an answer that did not say. */
         const val DEFAULT_RESEND_SECONDS = 32
+
+        /** The same for WhatsApp: the server waits a minute per number. */
+        const val WHATSAPP_RESEND_SECONDS = 60
+
+        /** The countdown when a cooldown answer carries no seconds; the server's own value wins otherwise. */
+        fun defaultResendSeconds(delivery: CodeDelivery): Int = when (delivery) {
+            CodeDelivery.Email -> DEFAULT_RESEND_SECONDS
+            CodeDelivery.WhatsApp -> WHATSAPP_RESEND_SECONDS
+        }
 
         /** How old the server's features may get before a return to the app reads them again. */
         const val CONFIG_REFRESH_MS = 10L * 60 * 1000

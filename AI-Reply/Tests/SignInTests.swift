@@ -162,6 +162,22 @@ final class SignInTests: XCTestCase {
     }
 
     @MainActor
+    func testResendCountdownUsesTheServerSecondsAndAMinuteForWhatsApp() {
+        // The wait the server enforces: its details first, else Retry-After.
+        let header = HTTPURLResponse(url: URL(string: "https://example.test")!, statusCode: 429, httpVersion: nil,
+                                     headerFields: ["Retry-After": "41"])!
+        XCTAssertEqual(APIClient.mapServerError(status: 429, data: envelope("OTP_RESEND_COOLDOWN"), headers: header),
+                       .resendCooldown(retryAfter: 41))
+        XCTAssertEqual(APIClient.mapServerError(status: 429, data: envelope("OTP_RESEND_COOLDOWN",
+                                                                            details: "\"retry_after_seconds\": 37"),
+                                                headers: header),
+                       .resendCooldown(retryAfter: 37))
+        // Only an answer without seconds falls back to the client's own value.
+        XCTAssertEqual(AccountModel.SignInCodeDestination.whatsApp("+77011234567").fallbackResendSeconds, 60)
+        XCTAssertEqual(AccountModel.SignInCodeDestination.email("user@example.com").fallbackResendSeconds, 32)
+    }
+
+    @MainActor
     func testEverySignInFailureHasItsOwnTranslatedMessage() throws {
         let path = try XCTUnwrap(Bundle.main.path(forResource: "Localizable", ofType: "strings",
                                                   inDirectory: "en.lproj"))
