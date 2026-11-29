@@ -317,11 +317,17 @@ type Entitlement struct {
 	UsedMonth          int
 	ResetsAt           time.Time
 	// Balance — тарифтен тыс бөліктер (pass, бонус, кредиттер).
-	Balance           CreditBalance
+	Balance CreditBalance
+	// StoreUnlimited — every usable unlimited purchase with the channel it was
+	// sold through. UnscopedUnlimited — an unlimited grant with no such channel
+	// (an administrator's assignment), which keeps the account-wide policy.
 	StoreUnlimited    []StoreUnlimitedAccess
 	UnscopedUnlimited bool
 }
 
+// StoreUnlimitedAccess — one unlimited purchase. Platform is where it was
+// bought: ios or macos (App Store bundle), android (Google Play), web (the
+// website, sold for a computer), or "" for an unidentified historical record.
 type StoreUnlimitedAccess struct {
 	Platform       string
 	SubscriptionID string

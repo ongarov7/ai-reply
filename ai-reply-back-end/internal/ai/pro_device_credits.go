@@ -18,6 +18,28 @@ func standardPackPricing(reason error) bool {
 	return errors.Is(reason, domain.ErrProPlatformMismatch) || errors.Is(reason, domain.ErrProStoreDeviceLimit)
 }
 
+// platformRefusal — the limit refusal of a device whose platform the account's
+// unlimited purchase does not cover. It keeps the limit's code, so published
+// apps open their purchase screen, and its details say why.
+type platformRefusal struct{ quota, reason error }
+
+func (e platformRefusal) Error() string { return e.quota.Error() }
+func (e platformRefusal) Unwrap() error { return e.quota }
+func (e platformRefusal) Details() map[string]any {
+	var d interface{ Details() map[string]any }
+	if errors.As(e.reason, &d) {
+		return d.Details()
+	}
+	return nil
+}
+
+func withPlatformReason(quota, reason error) error {
+	if !errors.Is(reason, domain.ErrProPlatformMismatch) {
+		return quota
+	}
+	return platformRefusal{quota: quota, reason: reason}
+}
+
 // This is request-scoped accounting, not a change to the paid subscription.
 // The repository independently restricts the reservation and its replay to
 // purchased packs; neither a plan allowance nor bonuses can pay for this call.

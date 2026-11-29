@@ -57,16 +57,21 @@ func (s *Store) ClaimProDevice(ctx context.Context, userID, deviceID, category, 
 // ClaimProDeviceSlot reuses the current owner for a compatible legacy slot.
 // Mobile store slots are isolated by platform. A Mac subscription is bound
 // separately to its registered device for the life of its original transaction.
+// The website's computer slot is one per account for macOS and Windows alike;
+// an older account-wide desktop authorization keeps priority for it.
 func (s *Store) ClaimProDeviceSlot(ctx context.Context, userID, deviceID, category, platform, slotKey, displayName string, now time.Time) (domain.ProDeviceAuthorization, bool, error) {
 	var out domain.ProDeviceAuthorization
 	created := false
 	if platform != strings.ToLower(strings.TrimSpace(platform)) || proCategory(platform) != category || category == "" {
 		return out, false, domain.ErrProDeviceIdentity
 	}
+	if slotKey == domain.ProSlotWebDesktop && category != domain.ProDeviceDesktop {
+		return out, false, domain.ErrProPlatformMismatch
+	}
 	var macSubscription string
-	if platform == domain.PlatformMacOS && slotKey != "" {
-		macSubscription = strings.TrimPrefix(slotKey, "macos:")
-		slotKey = "macos-device:" + deviceID
+	if platform == domain.PlatformMacOS && strings.HasPrefix(slotKey, domain.ProSlotMacStorePrefix) {
+		macSubscription = strings.TrimPrefix(slotKey, domain.ProSlotMacStorePrefix)
+		slotKey = domain.ProSlotMacDevicePrefix + deviceID
 	}
 	err := s.db.Tx(ctx, func(tx *sql.Tx) error {
 		var storedPlatform string
@@ -130,8 +135,8 @@ func (s *Store) ClaimProDeviceSlot(ctx context.Context, userID, deviceID, catego
  SELECT 1 FROM pro_device_authorizations a
  WHERE a.user_id=? AND a.category=? AND a.device_id<>? AND a.revoked_at IS NULL
    AND (?='' OR a.slot_key=? OR (a.slot_key='' AND
-       (a.platform=? OR (a.platform IN ('ios','ipados') AND ? IN ('ios','ipados'))))))`,
-			userID, category, deviceID, slotKey, slotKey, platform, platform).Scan(&occupied); err != nil {
+       (?=? OR a.platform=? OR (a.platform IN ('ios','ipados') AND ? IN ('ios','ipados'))))))`,
+			userID, category, deviceID, slotKey, slotKey, slotKey, domain.ProSlotWebDesktop, platform, platform).Scan(&occupied); err != nil {
 			return err
 		}
 		if occupied {

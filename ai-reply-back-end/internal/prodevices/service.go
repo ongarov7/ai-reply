@@ -74,6 +74,10 @@ func (s *Service) legacySession(ctx context.Context) bool {
 	return s.strict() && s.cfg.LegacySessions && sessionFrom(ctx).installation == ""
 }
 
+// storeSlots — the slots this device platform may hold for the account's
+// unlimited purchases: an App Store iOS purchase on iOS/iPadOS, a Google Play
+// purchase on Android, a Mac App Store purchase on its Mac, and a website
+// purchase on one computer, macOS or Windows.
 func storeSlots(ent domain.Entitlement, platform string) (slots []string, ambiguous bool) {
 	if platform == "ipados" {
 		platform = domain.PlatformIOS
@@ -88,13 +92,21 @@ func storeSlots(ent domain.Entitlement, platform string) (slots []string, ambigu
 			if purchase.SubscriptionID == "" {
 				ambiguous = true
 			} else if purchase.Platform == platform {
-				slots = append(slots, platform+":"+purchase.SubscriptionID)
+				slots = append(slots, domain.ProSlotMacStorePrefix+purchase.SubscriptionID)
+			}
+		case domain.PlatformWeb:
+			if Category(platform) == domain.ProDeviceDesktop && !slices.Contains(slots, domain.ProSlotWebDesktop) {
+				slots = append(slots, domain.ProSlotWebDesktop)
 			}
 		default:
 			ambiguous = true
 		}
 	}
 	return slots, ambiguous
+}
+
+func macStoreSlot(slots []string) bool {
+	return slices.ContainsFunc(slots, func(slot string) bool { return strings.HasPrefix(slot, domain.ProSlotMacStorePrefix) })
 }
 
 // Authorize uses only the entitlement already resolved by the subscription
@@ -182,7 +194,9 @@ func (s *Service) Authorize(ctx context.Context, user domain.User, deviceID stri
 			return s.reject(ctx, user, deviceID, category, device.Platform, domain.ErrProDeviceIdentity, mode)
 		}
 		ownsSlot := !scoped || slices.Contains(slots, previous.SlotKey)
-		if scoped && device.Platform == domain.PlatformMacOS && len(slots) != 0 {
+		if !ownsSlot && scoped && device.Platform == domain.PlatformMacOS && macStoreSlot(slots) {
+			// A Mac App Store slot is stored per device, so ownership is the
+			// purchase's binding rather than the slot key.
 			ownsSlot, err = s.repo.OwnsActiveMacSubscription(ctx, user.ID, previous.ID, s.clock.Now())
 			if err != nil {
 				return s.failure(err, mode)
@@ -202,11 +216,12 @@ func (s *Service) Authorize(ctx context.Context, user domain.User, deviceID stri
 		return s.failure(err, mode)
 	}
 	if scoped && len(slots) == 0 {
-		return domain.ErrProPlatformMismatch
+		return &PlatformError{Platforms: purchasePlatforms(ent)}
 	}
 	if !scoped {
 		slots = []string{""}
 	}
+	limited := false
 	for _, slot := range slots {
 		_, created, err := s.repo.ClaimProDeviceSlot(ctx, user.ID, deviceID, category, device.Platform, slot, traits.Clamp(device.Model, 64), s.clock.Now())
 		switch {
@@ -216,14 +231,18 @@ func (s *Service) Authorize(ctx context.Context, user domain.User, deviceID stri
 			}
 			return nil
 		case errors.Is(err, domain.ErrProDeviceLimit):
-			continue
+			limited = true
 		case errors.Is(err, domain.ErrProPlatformMismatch):
-			return err
+			// This purchase ended after the entitlement was read; the next
+			// one may still cover the device.
 		case errors.Is(err, domain.ErrProDeviceRevoked), errors.Is(err, domain.ErrProDeviceIdentity):
 			return s.reject(ctx, user, deviceID, category, device.Platform, err, mode)
 		default:
 			return s.failure(err, mode)
 		}
+	}
+	if !limited {
+		return &PlatformError{Platforms: purchasePlatforms(ent)}
 	}
 	limitErr := s.reject(ctx, user, deviceID, category, device.Platform, domain.ErrProDeviceLimit, mode)
 	if e, ok := limitErr.(*Error); ok {
@@ -344,6 +363,54 @@ func (s *Service) RevokeRegisteredDevice(ctx context.Context, userID, targetDevi
 	}
 	return true, s.Revoke(ctx, userID, a.ID, callerDeviceID, "user_release")
 }
+
+// Where an unlimited purchase works, as PlatformError names it to the apps.
+const (
+	PurchaseIOS     = "ios"
+	PurchaseAndroid = "android"
+	PurchaseMac     = "macos"
+	PurchaseDesktop = "desktop"
+)
+
+// purchasePlatforms — where the account's unlimited purchases work, in
+// purchase order, each once.
+func purchasePlatforms(ent domain.Entitlement) []string {
+	out := []string{}
+	for _, purchase := range ent.StoreUnlimited {
+		name := ""
+		switch purchase.Platform {
+		case domain.PlatformIOS:
+			name = PurchaseIOS
+		case domain.PlatformAndroid:
+			name = PurchaseAndroid
+		case domain.PlatformMacOS:
+			name = PurchaseMac
+		case domain.PlatformWeb:
+			name = PurchaseDesktop
+		}
+		if name != "" && !slices.Contains(out, name) {
+			out = append(out, name)
+		}
+	}
+	return out
+}
+
+// PlatformError — the account's unlimited purchase does not cover this
+// device's platform (an App Store iOS purchase on Android, a website purchase
+// on a phone). It is still a limit refusal to the published apps, which open
+// their purchase screen; its details say why and where the purchase works.
+type PlatformError struct {
+	Platforms []string
+}
+
+func (e *PlatformError) Error() string        { return domain.ErrProPlatformMismatch.Error() }
+func (e *PlatformError) Is(target error) bool { return target == domain.ErrProPlatformMismatch }
+func (e *PlatformError) Details() map[string]any {
+	return map[string]any{"reason": PlatformReason, "pro_platforms": e.Platforms}
+}
+
+// PlatformReason — details.reason of a limit refusal caused by the platform.
+const PlatformReason = "pro_other_platform"
 
 // Error carries public safe details; its localized text never includes an ID.
 type Error struct {

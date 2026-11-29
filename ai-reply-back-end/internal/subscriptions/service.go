@@ -252,7 +252,11 @@ func (s *Service) Entitlement(ctx context.Context, userID string) (domain.Entitl
 		if plan.IsFree || bankPlan.Unlimited() || (!plan.Unlimited() && bankPlan.DailyLimit >= plan.DailyLimit) {
 			plan, sub = bankPlan, &bank
 		}
-		unscopedUnlimited = unscopedUnlimited || bankPlan.Unlimited()
+		if bankPlan.Unlimited() {
+			// Website Pro is sold for a computer: with platform scoping it
+			// belongs to one macOS or Windows registration, never a phone.
+			storeUnlimited = append(storeUnlimited, domain.StoreUnlimitedAccess{Platform: domain.PlatformWeb, SubscriptionID: bank.ID})
+		}
 	}
 	date, month := s.Keys(now)
 	usedDay, usedMonth, err := s.repo.Counters(ctx, userID, date, month)

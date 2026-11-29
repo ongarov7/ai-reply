@@ -10,6 +10,18 @@ const (
 	ProDeviceDesktop = "desktop"
 )
 
+// Slot keys of store-scoped authorizations (pro_device_authorizations.slot_key).
+// "" is the older account-wide slot of a category; "ios" and "android" hold
+// the phone of an App Store or Google Play purchase.
+const (
+	// ProSlotWebDesktop — the computer (macOS or Windows) of a website purchase.
+	ProSlotWebDesktop = "web"
+	// ProSlotMacStorePrefix + Apple original transaction asks for a Mac App
+	// Store purchase; it is stored as ProSlotMacDevicePrefix + device ID.
+	ProSlotMacStorePrefix  = "macos:"
+	ProSlotMacDevicePrefix = "macos-device:"
+)
+
 var (
 	ErrProDeviceLimit               = errors.New("pro device limit reached")
 	ErrProDeviceRevoked             = errors.New("pro device authorization revoked")

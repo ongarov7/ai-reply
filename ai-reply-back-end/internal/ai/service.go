@@ -348,7 +348,7 @@ func (s *Service) generate(ctx context.Context, c call, prompt Prompt, started t
 			UsedMonth:    entitlement.UsedMonth,
 			ResetsAt:     entitlement.ResetsAt,
 			Balance:      entitlement.Balance,
-		}, err
+		}, withPlatformReason(err, fallbackReason)
 	}
 
 	// The account AI-context surcharge: c.Extra more units, reserved all or

@@ -433,7 +433,7 @@ func (s *Service) ScreenshotReply(ctx context.Context, req ScreenshotRequest) (S
 			DailyLimit: entitlement.DailyLimit, UsedToday: entitlement.UsedToday,
 			MonthlyLimit: entitlement.MonthlyLimit, UsedMonth: entitlement.UsedMonth,
 			ResetsAt: entitlement.ResetsAt, Balance: entitlement.Balance,
-		}}, err
+		}}, withPlatformReason(err, fallbackReason)
 	}
 
 	reserve.Mode = ModeScreenshotExtra
