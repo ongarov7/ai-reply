@@ -56,7 +56,7 @@ func (s *Server) supportMessageOut(m domain.SupportMessage) map[string]any {
 func (s *Server) handleSupportSummary(w http.ResponseWriter, r *http.Request) {
 	open, unread, err := s.support.Summary(r.Context())
 	if err != nil {
-		s.fail(w, err)
+		s.fail(w, r, err)
 		return
 	}
 	httpx.JSON(w, http.StatusOK, map[string]int{"open": open, "unread": unread})

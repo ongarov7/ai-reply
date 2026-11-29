@@ -57,7 +57,7 @@ func (s *Server) handleDashboardPurchases(w http.ResponseWriter, r *http.Request
 	rng := admin.ParseRange(query.Get("range"), query.Get("from"), query.Get("to"), s.cfg.App.Location(), s.admin.Now())
 	rows, total, err := s.admin.PurchaseHistory(r.Context(), rng, product, traits.NewPage(limit, (page-1)*limit))
 	if err != nil {
-		s.fail(w, err)
+		s.fail(w, r, err)
 		return
 	}
 	locale := adminFrom(r.Context()).Locale

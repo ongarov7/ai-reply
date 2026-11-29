@@ -369,7 +369,7 @@ func (s *Server) handleDevices(w http.ResponseWriter, r *http.Request) {
 		Auth: auth, Page: traits.NewPage(limit, (page-1)*limit),
 	})
 	if err != nil {
-		s.fail(w, err)
+		s.fail(w, r, err)
 		return
 	}
 	out := make([]map[string]any, 0, len(rows))

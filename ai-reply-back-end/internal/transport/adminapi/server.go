@@ -4,6 +4,7 @@ package adminapi
 import (
 	"context"
 	"crypto/subtle"
+	"errors"
 	"log/slog"
 	"net/http"
 	"strconv"
@@ -18,6 +19,7 @@ import (
 	"github.com/aireply/ai-reply-back-end/internal/domain"
 	"github.com/aireply/ai-reply-back-end/internal/iap"
 	"github.com/aireply/ai-reply-back-end/internal/limits"
+	"github.com/aireply/ai-reply-back-end/internal/logging"
 	"github.com/aireply/ai-reply-back-end/internal/middleware"
 	"github.com/aireply/ai-reply-back-end/internal/notifications"
 	"github.com/aireply/ai-reply-back-end/internal/payments"
@@ -209,12 +211,12 @@ func (s *Server) handleDashboard(w http.ResponseWriter, r *http.Request) {
 
 	dashboard, err := s.admin.Dashboard(r.Context(), rng)
 	if err != nil {
-		s.fail(w, err)
+		s.fail(w, r, err)
 		return
 	}
 	offerPrices, err := s.currentOfferPrices(r.Context())
 	if err != nil {
-		s.fail(w, err)
+		s.fail(w, r, err)
 		return
 	}
 	httpx.JSON(w, http.StatusOK, map[string]any{
@@ -280,7 +282,7 @@ func (s *Server) handleUsers(w http.ResponseWriter, r *http.Request) {
 
 	rows, total, err := s.admin.Users(r.Context(), filter)
 	if err != nil {
-		s.fail(w, err)
+		s.fail(w, r, err)
 		return
 	}
 	loc := s.cfg.App.Location()
@@ -368,7 +370,7 @@ func (s *Server) handleUserDetail(w http.ResponseWriter, r *http.Request) {
 	if s.iap != nil {
 		list, err := s.iap.UserPurchases(r.Context(), detail.User.ID, userPurchaseRows)
 		if err != nil {
-			s.fail(w, err)
+			s.fail(w, r, err)
 			return
 		}
 		for _, p := range list {
@@ -519,7 +521,14 @@ func optionalTime(t *time.Time, loc *time.Location) string {
 	return t.In(loc).Format("2006-01-02 15:04")
 }
 
-func (s *Server) fail(w http.ResponseWriter, err error) {
-	s.log.Error("admin api failed", "error", err.Error())
+// statusClientClosedRequest records a disconnected client in the access log.
+const statusClientClosedRequest = 499
+
+func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
+	if r.Context().Err() == context.Canceled && errors.Is(err, context.Canceled) {
+		w.WriteHeader(statusClientClosedRequest)
+		return
+	}
+	logging.FromContext(r.Context(), s.log).Error("admin api failed", "error", err.Error())
 	httpx.Error(w, http.StatusInternalServerError, httpx.CodeInternal, "Something went wrong.", nil)
 }

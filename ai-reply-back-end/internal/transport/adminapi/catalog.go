@@ -52,7 +52,7 @@ func (s *Server) handleBillingCatalog(w http.ResponseWriter, r *http.Request) {
 	}
 	offerPrices, err := s.publishedOfferPrices(r.Context(), published)
 	if err != nil {
-		s.fail(w, err)
+		s.fail(w, r, err)
 		return
 	}
 	draft, err := s.catalog.Draft(r.Context())

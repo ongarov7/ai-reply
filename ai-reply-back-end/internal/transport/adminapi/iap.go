@@ -112,12 +112,12 @@ func (s *Server) handleIAPProducts(w http.ResponseWriter, r *http.Request) {
 	}
 	products, sales, err := s.iap.AdminProducts(r.Context())
 	if err != nil {
-		s.fail(w, err)
+		s.fail(w, r, err)
 		return
 	}
 	offerPrices, err := s.currentOfferPrices(r.Context())
 	if err != nil {
-		s.fail(w, err)
+		s.fail(w, r, err)
 		return
 	}
 	out := make([]map[string]any, 0, len(products))
@@ -247,7 +247,7 @@ func (s *Server) handleIAPPurchases(w http.ResponseWriter, r *http.Request) {
 	filter.Page = traits.NewPage(limit, (page-1)*limit)
 	rows, total, err := s.iap.Purchases(r.Context(), filter)
 	if err != nil {
-		s.fail(w, err)
+		s.fail(w, r, err)
 		return
 	}
 	out := make([]map[string]any, 0, len(rows))
@@ -261,7 +261,7 @@ func (s *Server) handleIAPPurchases(w http.ResponseWriter, r *http.Request) {
 	}
 	stats, err := s.iap.Stats(r.Context())
 	if err != nil {
-		s.fail(w, err)
+		s.fail(w, r, err)
 		return
 	}
 	groups := make([]map[string]any, 0, len(stats))
@@ -295,7 +295,7 @@ func (s *Server) handleSaveIAP(w http.ResponseWriter, r *http.Request) {
 				map[string]any{"reason": "store_not_configured"})
 			return
 		}
-		s.fail(w, err)
+		s.fail(w, r, err)
 		return
 	}
 	s.admin.Audit(r.Context(), adminFrom(r.Context()), s.ip(r), "settings.iap.update", "system_settings",

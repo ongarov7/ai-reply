@@ -64,19 +64,19 @@ func (p planPayload) toDomain(id string, visible bool) domain.Plan {
 func (s *Server) handlePlans(w http.ResponseWriter, r *http.Request) {
 	list, err := s.admin.Plans(r.Context())
 	if err != nil {
-		s.fail(w, err)
+		s.fail(w, r, err)
 		return
 	}
 	offerPrices, err := s.currentOfferPrices(r.Context())
 	if err != nil {
-		s.fail(w, err)
+		s.fail(w, r, err)
 		return
 	}
 	out := make([]map[string]any, 0, len(list))
 	for _, p := range list {
 		count, err := s.admin.PlanUsage(r.Context(), p.ID)
 		if err != nil {
-			s.fail(w, err)
+			s.fail(w, r, err)
 			return
 		}
 		isDefault, _ := s.admin.IsDefaultPlan(r.Context(), p.ID)
@@ -168,7 +168,7 @@ func (s *Server) handleAudit(w http.ResponseWriter, r *http.Request) {
 	limit := 50
 	entries, total, err := s.admin.AuditLog(r.Context(), traits.NewPage(limit, (page-1)*limit))
 	if err != nil {
-		s.fail(w, err)
+		s.fail(w, r, err)
 		return
 	}
 	loc := s.cfg.App.Location()
@@ -190,7 +190,7 @@ func (s *Server) handleAudit(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
 	pricing, err := s.admin.Pricing(r.Context())
 	if err != nil {
-		s.fail(w, err)
+		s.fail(w, r, err)
 		return
 	}
 	loc := s.cfg.App.Location()
@@ -204,7 +204,7 @@ func (s *Server) handleSettings(w http.ResponseWriter, r *http.Request) {
 	}
 	aiLimits, err := s.aiLimitsPayload(r)
 	if err != nil {
-		s.fail(w, err)
+		s.fail(w, r, err)
 		return
 	}
 	httpx.JSON(w, http.StatusOK, map[string]any{
@@ -278,7 +278,7 @@ func (s *Server) handleSaveAIContextPricing(w http.ResponseWriter, r *http.Reque
 			httpx.Error(w, http.StatusBadRequest, httpx.CodeInvalidRequest, rangeErr.Error(), rangeErr.Details())
 			return
 		}
-		s.fail(w, err)
+		s.fail(w, r, err)
 		return
 	}
 	s.admin.Audit(r.Context(), adminFrom(r.Context()), s.ip(r), "settings.ai_context_pricing.update", "system_settings", "ai_context_pricing",
@@ -323,7 +323,7 @@ func (s *Server) handleSavePurchases(w http.ResponseWriter, r *http.Request) {
 				map[string]any{"reason": "checkout_unavailable"})
 			return
 		}
-		s.fail(w, err)
+		s.fail(w, r, err)
 		return
 	}
 	s.admin.Audit(r.Context(), adminFrom(r.Context()), s.ip(r), "settings.purchases.update", "system_settings",
@@ -373,14 +373,14 @@ func (s *Server) handleSaveLimits(w http.ResponseWriter, r *http.Request) {
 			})
 			return
 		}
-		s.fail(w, err)
+		s.fail(w, r, err)
 		return
 	}
 	s.admin.Audit(r.Context(), adminFrom(r.Context()), s.ip(r), "settings.ai_limits.update", "system_settings", "ai_limits",
 		map[string]any{"before": before, "after": saved})
 	payload, err := s.aiLimitsPayload(r)
 	if err != nil {
-		s.fail(w, err)
+		s.fail(w, r, err)
 		return
 	}
 	httpx.JSON(w, http.StatusOK, payload)
@@ -463,7 +463,7 @@ func (s *Server) handleSaveScreenshotPolicy(w http.ResponseWriter, r *http.Reque
 			httpx.Error(w, http.StatusBadRequest, httpx.CodeInvalidRequest, rangeErr.Error(), rangeErr.Details())
 			return
 		}
-		s.fail(w, err)
+		s.fail(w, r, err)
 		return
 	}
 	s.admin.Audit(r.Context(), adminFrom(r.Context()), s.ip(r), "settings.screenshot_policy.update", "system_settings",
