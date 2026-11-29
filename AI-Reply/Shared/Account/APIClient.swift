@@ -68,6 +68,13 @@ enum APIError: Error, Equatable, Sendable {
     /// 409 on a generation: this Idempotency-Key was paid for and replayed
     /// already; only a new action (a new key) generates again.
     case generationKeyUsed
+    /// PRO_DEVICE_LIMIT_REACHED: unlimited Pro already works on another
+    /// device of this kind. 409 (or 403) that is about Pro, not the session.
+    case proDeviceLimit
+    /// PRO_DEVICE_REVOKED: this device's Pro place was released or revoked.
+    case proDeviceRevoked
+    /// PRO_DEVICE_IDENTITY_REQUIRED: Pro could not confirm this installation.
+    case proDeviceIdentity
     /// IAP_UNAVAILABLE: the store is not connected on the server, or sales
     /// on this platform are closed.
     case purchasesUnavailable
@@ -113,6 +120,10 @@ struct LimitRefusal: Codable, Equatable, Sendable {
     var creditsRemaining: Int?
     /// A pass is running whose replies are spent.
     var passActive = false
+    /// The account's unlimited Pro does not cover this device's platform
+    /// (`details.reason` "pro_other_platform"): where it works instead.
+    /// nil for an ordinary spent limit and from an older server.
+    var proPlatforms: [String]? = nil
 
     static let unknown = LimitRefusal()
 }
@@ -260,9 +271,12 @@ struct APIClient: Sendable {
             let creditsRemaining: Int?
             let passActive: Bool?
             let canBuy: Bool?
+            /// With reason "pro_other_platform": where unlimited Pro works.
+            let proPlatforms: [String]?
 
             enum CodingKeys: String, CodingKey {
                 case reason
+                case proPlatforms = "pro_platforms"
                 case welcomeRemaining = "welcome_remaining"
                 case creditsRemaining = "credits_remaining"
                 case passActive = "pass_active"
@@ -283,7 +297,8 @@ struct APIClient: Sendable {
         LimitRefusal(canBuy: details?.canBuy ?? false,
                      welcomeRemaining: details?.welcomeRemaining,
                      creditsRemaining: details?.creditsRemaining,
-                     passActive: details?.passActive ?? false)
+                     passActive: details?.passActive ?? false,
+                     proPlatforms: details?.reason == "pro_other_platform" ? (details?.proPlatforms ?? []) : nil)
     }
 
     static func mapServerError(status: Int, data: Data, headers: HTTPURLResponse) -> APIError {
@@ -308,6 +323,11 @@ struct APIClient: Sendable {
         case "IDENTITY_ALREADY_LINKED":         return .identityAlreadyLinked
         case "INVALID_ID_TOKEN":                return .invalidIDToken
         case "AUTH_PROVIDER_UNAVAILABLE":       return .authProviderUnavailable
+        // About Pro on this device, never the session: a 403 here must not
+        // sign anybody out.
+        case "PRO_DEVICE_LIMIT_REACHED":        return .proDeviceLimit
+        case "PRO_DEVICE_REVOKED":              return .proDeviceRevoked
+        case "PRO_DEVICE_IDENTITY_REQUIRED":    return .proDeviceIdentity
         case "DAILY_LIMIT_REACHED":
             return .dailyLimitReached(limit: details?.dailyLimit ?? 0,
                                       usedToday: details?.usedToday ?? 0,

@@ -46,6 +46,26 @@ enum AIReplyError: Error, Equatable, Sendable {
     case noInstruction
     /// Compose mode: the description is longer than the server's limit.
     case instructionTooLong(limit: Int)
+    /// Unlimited Pro already works on another device of this kind (phone or
+    /// computer); it serves one device, and moving it takes support.
+    case proDeviceLimit
+    /// This device's place for unlimited Pro was released or revoked.
+    case proDeviceRevoked
+    /// The server could not confirm this installation for unlimited Pro.
+    case proDeviceIdentity
+    /// The account's unlimited Pro was bought for another platform (`ios`,
+    /// `android`, `desktop`, `macos`): here it gives no replies, a pack or a
+    /// plan bought for this device does.
+    case proOtherPlatform(platforms: [String])
+
+    /// Unlimited Pro does not work on this device: another device holds it,
+    /// it was revoked here, or it was bought for another platform.
+    var isProAccess: Bool {
+        switch self {
+        case .proDeviceLimit, .proDeviceRevoked, .proDeviceIdentity, .proOtherPlatform: return true
+        default: return false
+        }
+    }
 
     /// Whether doing the same thing again can work, so the composer offers
     /// Retry. Not when the keyboard itself is in the way (no Full Access),
@@ -55,7 +75,8 @@ enum AIReplyError: Error, Equatable, Sendable {
     var offersRetry: Bool {
         switch self {
         case .noSourceMessage, .pasteDenied, .fullAccessRequired, .quotaExhausted, .monthlyQuotaExhausted,
-             .messageTooLong, .noInstruction, .instructionTooLong:
+             .messageTooLong, .noInstruction, .instructionTooLong,
+             .proDeviceLimit, .proDeviceRevoked, .proDeviceIdentity, .proOtherPlatform:
             return false
         case .notConfigured, .offline, .timedOut, .cancelled, .authenticationFailed, .rateLimited,
              .consentRequired, .emptyResponse, .serviceUnavailable:

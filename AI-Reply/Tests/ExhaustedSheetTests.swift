@@ -29,6 +29,17 @@ final class ExhaustedSheetTests: XCTestCase {
             XCTAssertNil(ExhaustedOffer.decide(failure: failure, refusal: canBuy, purchasesEnabled: true), "\(failure)")
         }
         XCTAssertNil(ExhaustedOffer.decide(failure: nil, refusal: canBuy, purchasesEnabled: true))
+        for failure: AIReplyError in [.proDeviceLimit, .proDeviceRevoked, .proDeviceIdentity] {
+            XCTAssertNil(ExhaustedOffer.decide(failure: failure, refusal: canBuy, purchasesEnabled: true),
+                         "buying again does not free another device's place: \(failure)")
+        }
+    }
+
+    /// Pro bought for another platform: replies here are bought here.
+    func testOtherPlatformProOffersWhatThisDeviceCanBuy() {
+        XCTAssertEqual(ExhaustedOffer.decide(failure: .proOtherPlatform(platforms: ["android"]), refusal: canBuy, purchasesEnabled: true),
+                       ExhaustedOffer(offersPurchase: true))
+        XCTAssertNil(ExhaustedOffer.decide(failure: .proOtherPlatform(platforms: ["android"]), refusal: nil, purchasesEnabled: true))
     }
 
     /// The sentence says only what the sheet offers, and in Russian agrees

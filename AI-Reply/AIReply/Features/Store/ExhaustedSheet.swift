@@ -16,7 +16,11 @@ struct ExhaustedOffer: Identifiable, Equatable {
     /// or MONTHLY_LIMIT_REACHED, which leave `refusal`) opens the sheet: an
     /// expired subscription reads the same to the keyboard, but is not this.
     static func decide(failure: AIReplyError?, refusal: LimitRefusal?, purchasesEnabled: Bool) -> ExhaustedOffer? {
-        guard failure == .quotaExhausted || failure == .monthlyQuotaExhausted, let refusal else { return nil }
+        // Unlimited Pro bought for another platform: replies here are bought
+        // here, so the sheet offers them as for a spent limit.
+        let otherPlatform: Bool
+        if case .proOtherPlatform = failure { otherPlatform = true } else { otherPlatform = false }
+        guard failure == .quotaExhausted || failure == .monthlyQuotaExhausted || otherPlatform, let refusal else { return nil }
         return ExhaustedOffer(offersPurchase: purchasesEnabled && refusal.canBuy)
     }
 

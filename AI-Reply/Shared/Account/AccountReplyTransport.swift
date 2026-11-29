@@ -281,9 +281,15 @@ struct AccountReplyTransport: ReplyTransport {
         case .timedOut, .providerTimeout: return .timedOut
         case .cancelled:               return .cancelled
         case .unauthorized, .accountDisabled: return .authenticationFailed
+        case .dailyLimitReached(_, _, _, let refusal) where refusal.proPlatforms != nil,
+             .monthlyLimitReached(let refusal) where refusal.proPlatforms != nil:
+            return .proOtherPlatform(platforms: refusal.proPlatforms ?? [])
         case .dailyLimitReached, .subscriptionExpired, .paymentRequired:
             return .quotaExhausted
         case .monthlyLimitReached:     return .monthlyQuotaExhausted
+        case .proDeviceLimit:          return .proDeviceLimit
+        case .proDeviceRevoked:        return .proDeviceRevoked
+        case .proDeviceIdentity:       return .proDeviceIdentity
         // Our own earlier attempt was still being written after the waits:
         // like an answer that did not come in time.
         case .generationInProgress:    return .timedOut

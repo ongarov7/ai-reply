@@ -205,7 +205,10 @@ extension WatchVoiceFailure {
         case .offline:                        self = .offline
         case .timedOut:                       self = .timedOut
         case .rateLimited:                    self = .rateLimited
-        case .quotaExhausted:                 self = .quotaExhausted
+        // The watch's closed set has no Pro words: like a spent limit, the
+        // phone's app says why and offers what can be bought.
+        case .quotaExhausted, .proOtherPlatform, .proDeviceLimit, .proDeviceRevoked, .proDeviceIdentity:
+            self = .quotaExhausted
         case .monthlyQuotaExhausted:          self = .monthlyQuotaExhausted
         case .consentRequired:                self = .consentRequired
         case .noInstruction:                  self = .instructionEmpty

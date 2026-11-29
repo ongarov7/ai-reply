@@ -60,6 +60,84 @@ final class AccountAPITests: XCTestCase {
         }
     }
 
+    /// Unlimited Pro serves one device per purchase platform. Its refusals
+    /// are about Pro on this device, never the session: the old mapping made
+    /// the 409 a generic "service unavailable" and a 403 a sign-out.
+    func testProDeviceRefusalsSayWhatHappenedAndNeverSignOut() {
+        let cases: [(String, Int, APIError, AIReplyError)] = [
+            ("PRO_DEVICE_LIMIT_REACHED", 409, .proDeviceLimit, .proDeviceLimit),
+            ("PRO_DEVICE_LIMIT_REACHED", 403, .proDeviceLimit, .proDeviceLimit),
+            ("PRO_DEVICE_REVOKED", 409, .proDeviceRevoked, .proDeviceRevoked),
+            ("PRO_DEVICE_IDENTITY_REQUIRED", 403, .proDeviceIdentity, .proDeviceIdentity)
+        ]
+        for (code, status, expected, shown) in cases {
+            let actual = APIClient.mapServerError(
+                status: status,
+                data: envelope(code, details: "\"device_category\": \"mobile\", \"allowed_devices\": 1"),
+                headers: response(status))
+            XCTAssertEqual(actual, expected, "code \(code) \(status)")
+            XCTAssertEqual(AccountReplyTransport.map(actual), shown, "code \(code) \(status)")
+            XCTAssertEqual(AccountComposeTransport.map(actual), shown, "code \(code) \(status)")
+        }
+    }
+
+    /// A Pro bought for another platform keeps the limit's code (older builds
+    /// open their purchase sheet); the reason says where the Pro works.
+    func testOtherPlatformLimitNamesWhereProWorks() {
+        let refused = APIClient.mapServerError(
+            status: 429,
+            data: envelope("DAILY_LIMIT_REACHED", details: """
+            "daily_limit": 0, "used_today": 0, "resets_at": "2026-12-01T19:00:00Z", "can_buy": true,
+            "reason": "pro_other_platform", "pro_platforms": ["android", "desktop"]
+            """),
+            headers: response(429))
+        guard case let .dailyLimitReached(_, _, _, refusal) = refused else {
+            return XCTFail("expected the limit's case, got \(refused)")
+        }
+        XCTAssertEqual(refusal.proPlatforms, ["android", "desktop"])
+        XCTAssertTrue(refusal.canBuy)
+        XCTAssertEqual(AccountReplyTransport.map(refused), .proOtherPlatform(platforms: ["android", "desktop"]))
+        XCTAssertEqual(AccountComposeTransport.map(refused), .proOtherPlatform(platforms: ["android", "desktop"]))
+
+        let monthly = APIClient.mapServerError(
+            status: 429,
+            data: envelope("MONTHLY_LIMIT_REACHED", details: "\"reason\": \"pro_other_platform\", \"pro_platforms\": [\"ios\"]"),
+            headers: response(429))
+        XCTAssertEqual(AccountReplyTransport.map(monthly), .proOtherPlatform(platforms: ["ios"]))
+
+        let spent = APIClient.mapServerError(
+            status: 429,
+            data: envelope("DAILY_LIMIT_REACHED", details: "\"daily_limit\": 7, \"used_today\": 7, \"can_buy\": true"),
+            headers: response(429))
+        XCTAssertNil(spent.limitRefusal?.proPlatforms)
+        XCTAssertEqual(AccountReplyTransport.map(spent), .quotaExhausted)
+    }
+
+    func testProRefusalsReadPlainlyInEveryLanguage() {
+        let russian = AIReplyStrings.forLanguage(.russian)
+        XCTAssertEqual(russian.message(for: .proOtherPlatform(platforms: ["desktop"])),
+                       "Безлимит Pro куплен для компьютера и здесь не действует. Для этого устройства можно купить ответы или тариф.")
+        XCTAssertTrue(russian.message(for: .proOtherPlatform(platforms: ["ios", "desktop"])).contains("для iPhone и компьютера"))
+        XCTAssertTrue(russian.keyboardMessage(for: .proOtherPlatform(platforms: ["android"]))
+            .hasSuffix("\nКупить их можно в AI Reply."))
+        XCTAssertTrue(russian.message(for: .proDeviceLimit).contains("на другом устройстве"))
+        XCTAssertTrue(AIReplyStrings.forLanguage(.english).message(for: .proOtherPlatform(platforms: [])).contains("another device"))
+        for language in AppLanguage.allCases {
+            let strings = AIReplyStrings.forLanguage(language)
+            for error in [AIReplyError.proDeviceLimit, .proDeviceRevoked, .proDeviceIdentity,
+                          .proOtherPlatform(platforms: ["ios"]), .proOtherPlatform(platforms: ["android", "desktop", "macos"])] {
+                let text = strings.message(for: error)
+                XCTAssertFalse(text.isEmpty, "\(language) \(error)")
+                XCTAssertFalse(text.contains("%@"), "\(language) \(error)")
+                XCTAssertNotEqual(text, strings.serviceUnavailable, "\(language) \(error)")
+                XCTAssertFalse(error.offersRetry)
+                XCTAssertTrue(error.isProAccess)
+            }
+        }
+        XCTAssertEqual(WatchVoiceFailure(AIReplyError.proDeviceLimit), .quotaExhausted)
+        XCTAssertEqual(WatchVoiceFailure(AIReplyError.proOtherPlatform(platforms: ["android"])), .quotaExhausted)
+    }
+
     /// A proxy or load balancer can answer without our envelope. The client
     /// still has to produce something sensible rather than crash or guess.
     func testFallsBackToTheStatusWhenThereIsNoEnvelope() {

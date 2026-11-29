@@ -148,6 +148,9 @@ struct AIReplyStrings: Sendable {
     /// Reporting a generated text.
     var report: ReportStrings { ReportStrings.forLanguage(appLanguage) }
 
+    /// Where unlimited Pro works and why it does not here.
+    var pro: ProAccessStrings { ProAccessStrings.forLanguage(appLanguage) }
+
     static func forLanguage(_ language: AppLanguage) -> AIReplyStrings {
         switch language {
         case .english: return .english
@@ -178,6 +181,10 @@ struct AIReplyStrings: Sendable {
         case .serviceUnavailable:         return serviceUnavailable
         case .noInstruction:              return compose.noInstruction
         case .instructionTooLong(let limit): return compose.instructionTooLong(limit: limit)
+        case .proDeviceLimit:             return pro.deviceLimit
+        case .proDeviceRevoked:           return pro.deviceRevoked
+        case .proDeviceIdentity:          return pro.deviceIdentity
+        case .proOtherPlatform(let platforms): return pro.otherPlatform(platforms)
         }
     }
 
@@ -187,6 +194,8 @@ struct AIReplyStrings: Sendable {
         switch error {
         case .quotaExhausted, .monthlyQuotaExhausted:
             return limitReachedTitle + "\n" + limitReachedHint
+        case .proOtherPlatform(let platforms):
+            return pro.otherPlatform(platforms) + "\n" + pro.otherPlatformHint
         default:
             return message(for: error)
         }
@@ -528,6 +537,101 @@ struct TypingStrings: Sendable {
         polishSuggestionHint: "So‘rovingizni shu variant bilan almashtiradi.",
         undo: "Bekor qilish",
         undoAccessibility: "Tuzatishni bekor qilish"
+    )
+}
+
+/// Unlimited Pro is sold per platform and serves one device: an App Store
+/// purchase works on one iPhone, a Google Play purchase on one Android phone,
+/// a website purchase on one computer. These sentences say why it does not
+/// work on this device and what to do, by APP language like every product
+/// string. The server's words for platforms are `ios`, `android`, `desktop`
+/// and `macos`.
+struct ProAccessStrings: Sendable {
+
+    /// Another device of this kind already uses unlimited Pro.
+    let deviceLimit: String
+    let deviceRevoked: String
+    let deviceIdentity: String
+    /// Takes where the purchase works ("iPhone", "a computer", …).
+    let otherPlatformFormat: String
+    /// What the keyboard adds: the purchase itself is in the app.
+    let otherPlatformHint: String
+    let platformIOS: String
+    let platformAndroid: String
+    let platformDesktop: String
+    let platformMac: String
+    /// Joins two places: "iPhone and a computer".
+    let and: String
+
+    func otherPlatform(_ platforms: [String]) -> String {
+        let names = platforms.compactMap { platform -> String? in
+            switch platform {
+            case "ios":     return platformIOS
+            case "android": return platformAndroid
+            case "desktop": return platformDesktop
+            case "macos":   return platformMac
+            default:        return nil
+            }
+        }
+        let place: String
+        switch names.count {
+        case 0:  place = platformOther
+        case 1:  place = names[0]
+        default: place = names.dropLast().joined(separator: ", ") + " " + and + " " + names[names.count - 1]
+        }
+        return String(format: otherPlatformFormat, place)
+    }
+
+    /// A platform this build does not know yet.
+    let platformOther: String
+
+    static func forLanguage(_ language: AppLanguage) -> ProAccessStrings {
+        switch language {
+        case .english: return .english
+        case .russian: return .russian
+        case .kazakh:  return .kazakh
+        case .uzbek:   return .uzbek
+        }
+    }
+
+    private static let english = ProAccessStrings(
+        deviceLimit: "Unlimited Pro is already in use on another device. To move it here, write to support.",
+        deviceRevoked: "Unlimited Pro is off on this device. Write to support to get it back.",
+        deviceIdentity: "This device could not be confirmed for Pro. Update the app or write to support.",
+        otherPlatformFormat: "Your unlimited Pro is for %@ and does not work here. You can buy replies or a plan for this device.",
+        otherPlatformHint: "Buy them in AI Reply.",
+        platformIOS: "iPhone", platformAndroid: "Android", platformDesktop: "a computer", platformMac: "Mac",
+        and: "and", platformOther: "another device"
+    )
+
+    private static let russian = ProAccessStrings(
+        deviceLimit: "Безлимит Pro уже работает на другом устройстве. Чтобы перенести его сюда, напишите в поддержку.",
+        deviceRevoked: "Безлимит Pro на этом устройстве отключён. Напишите в поддержку, чтобы вернуть его.",
+        deviceIdentity: "Не удалось подтвердить устройство для Pro. Обновите приложение или напишите в поддержку.",
+        otherPlatformFormat: "Безлимит Pro куплен для %@ и здесь не действует. Для этого устройства можно купить ответы или тариф.",
+        otherPlatformHint: "Купить их можно в AI Reply.",
+        platformIOS: "iPhone", platformAndroid: "Android", platformDesktop: "компьютера", platformMac: "Mac",
+        and: "и", platformOther: "другого устройства"
+    )
+
+    private static let kazakh = ProAccessStrings(
+        deviceLimit: "Pro шексіз жоспары басқа құрылғыда қолданылуда. Оны осында ауыстыру үшін қолдау қызметіне жазыңыз.",
+        deviceRevoked: "Бұл құрылғыда Pro шексіз жоспары өшірілген. Қайтару үшін қолдау қызметіне жазыңыз.",
+        deviceIdentity: "Құрылғыны Pro үшін растау мүмкін болмады. Қолданбаны жаңартыңыз немесе қолдау қызметіне жазыңыз.",
+        otherPlatformFormat: "Pro шексіз жоспарыңыз %@ үшін, мұнда жұмыс істемейді. Бұл құрылғыға жауаптар немесе тариф сатып алуға болады.",
+        otherPlatformHint: "Оларды AI Reply қолданбасында сатып алыңыз.",
+        platformIOS: "iPhone", platformAndroid: "Android", platformDesktop: "компьютер", platformMac: "Mac",
+        and: "және", platformOther: "басқа құрылғы"
+    )
+
+    private static let uzbek = ProAccessStrings(
+        deviceLimit: "Cheksiz Pro boshqa qurilmada ishlatilmoqda. Uni bu yerga o\u{02BB}tkazish uchun qo\u{02BB}llab-quvvatlash xizmatiga yozing.",
+        deviceRevoked: "Bu qurilmada cheksiz Pro o\u{02BB}chirilgan. Uni qaytarish uchun qo\u{02BB}llab-quvvatlash xizmatiga yozing.",
+        deviceIdentity: "Qurilmani Pro uchun tasdiqlab bo\u{02BB}lmadi. Ilovani yangilang yoki qo\u{02BB}llab-quvvatlash xizmatiga yozing.",
+        otherPlatformFormat: "Cheksiz Pro tarifingiz %@ uchun, bu yerda ishlamaydi. Bu qurilma uchun javoblar yoki tarif sotib olish mumkin.",
+        otherPlatformHint: "Ularni AI Reply ilovasida sotib oling.",
+        platformIOS: "iPhone", platformAndroid: "Android", platformDesktop: "kompyuter", platformMac: "Mac",
+        and: "va", platformOther: "boshqa qurilma"
     )
 }
 

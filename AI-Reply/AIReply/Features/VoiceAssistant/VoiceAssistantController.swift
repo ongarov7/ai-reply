@@ -714,7 +714,13 @@ final class VoiceAssistantController {
             return AIReplyStrings.forLanguage(SharedSettings.shared.effectiveAppLanguage).message(for: error)
         }
         if let error = error as? APIError {
-            return WatchVoiceStrings.forLanguage(SharedSettings.shared.effectiveAppLanguage).message(for: WatchTranscriber.failure(for: error))
+            // A Pro refusal says why, as a reply would: not "could not recognise".
+            switch AccountReplyTransport.map(error) {
+            case let pro where pro.isProAccess:
+                return AIReplyStrings.forLanguage(SharedSettings.shared.effectiveAppLanguage).message(for: pro)
+            default:
+                return WatchVoiceStrings.forLanguage(SharedSettings.shared.effectiveAppLanguage).message(for: WatchTranscriber.failure(for: error))
+            }
         }
         if case VoiceTranscriptionClient.Failure.empty = error { return copy.nothingHeard }
         if case VoiceTranscriptionClient.Failure.provider(let code) = error {
