@@ -178,8 +178,10 @@ public final class QuickBarModel {
     /// The "no replies left" card goes as soon as a fresh balance has replies
     /// again (a purchase on the website), instead of waiting for the next submit.
     func clearLimitIfLifted() {
-        if case .generation(.limitReached) = issue, let balance = account.balance, !balance.isExhausted {
-            issue = nil
+        guard let balance = account.balance, !balance.isExhausted else { return }
+        switch issue {
+        case .generation(.limitReached), .generation(.proOtherPlatform): issue = nil
+        default: break
         }
     }
 
@@ -338,7 +340,7 @@ public final class QuickBarModel {
         switch error {
         case .signedOut: auth.sessionEnded()
         case .consentRequired: Task { try? await account.refreshMe() }
-        case .limitReached:
+        case .limitReached, .proOtherPlatform:
             Task {
                 try? await account.refreshMe()
                 clearLimitIfLifted()

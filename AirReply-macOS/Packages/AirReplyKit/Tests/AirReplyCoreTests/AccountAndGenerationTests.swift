@@ -96,6 +96,10 @@ struct GenerationTests {
         (504, "AI_TIMEOUT", "{}", GenerationError.aiUnavailable),
         (502, "AI_EMPTY_RESPONSE", "{}", GenerationError.aiUnavailable),
         (500, "INTERNAL_ERROR", "{}", GenerationError.server),
+        (429, "DAILY_LIMIT_REACHED", #"{"daily_limit":0,"resets_at":"2026-10-31T19:00:00Z","reason":"pro_other_platform","pro_platforms":["ios","android"]}"#,
+         GenerationError.proOtherPlatform(platforms: ["ios", "android"])),
+        (429, "MONTHLY_LIMIT_REACHED", #"{"reason":"pro_other_platform","pro_platforms":[]}"#, GenerationError.proOtherPlatform(platforms: [])),
+        (429, "DAILY_LIMIT_REACHED", #"{"daily_limit":40,"reason":"something_else"}"#, GenerationError.limitReached(resetsAt: nil)),
     ])
     func errorMapping(status: Int, code: String, details: String, expected: GenerationError) async throws {
         let transport = FakeTransport { _ in (status, Fixtures.error(code, details: details), [:]) }

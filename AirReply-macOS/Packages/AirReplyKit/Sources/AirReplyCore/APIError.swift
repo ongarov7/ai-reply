@@ -99,4 +99,10 @@ public enum JSONValue: Codable, Equatable, Sendable {
         if case let .string(value) = self { return value }
         return nil
     }
+
+    /// The strings of an array; nil for anything else.
+    public var stringArray: [String]? {
+        if case let .array(values) = self { return values.compactMap(\.stringValue) }
+        return nil
+    }
 }

@@ -29,6 +29,10 @@ public enum GenerationError: Error, Equatable, Sendable {
     case instructionMissing
     /// Every bucket is empty until `resetsAt` (or until a purchase).
     case limitReached(resetsAt: Date?)
+    /// The account's unlimited Pro was bought for another platform (`ios`,
+    /// `android`): it gives no replies on this computer, where a website plan
+    /// or pack does. The server keeps the limit's code for older builds.
+    case proOtherPlatform(platforms: [String])
     case rateLimited(retryAfter: TimeInterval?)
     /// The AI provider failed or timed out; nothing was charged.
     case aiUnavailable
@@ -49,7 +53,11 @@ public enum GenerationError: Error, Equatable, Sendable {
             case "PRO_DEVICE_REVOKED": self = .proDeviceRevoked
             case APIErrorCode.unauthorized, APIErrorCode.tokenExpired: self = .signedOut
             case APIErrorCode.dailyLimit, APIErrorCode.monthlyLimit, APIErrorCode.paymentRequired, APIErrorCode.subscriptionExpired:
-                self = .limitReached(resetsAt: details["resets_at"]?.stringValue.flatMap(RFC3339.parse))
+                if details["reason"]?.stringValue == "pro_other_platform" {
+                    self = .proOtherPlatform(platforms: details["pro_platforms"]?.stringArray ?? [])
+                } else {
+                    self = .limitReached(resetsAt: details["resets_at"]?.stringValue.flatMap(RFC3339.parse))
+                }
             case APIErrorCode.rateLimited: self = .rateLimited(retryAfter: retryAfter)
             case APIErrorCode.providerTimeout, APIErrorCode.providerUnavailable, APIErrorCode.emptyCompletion:
                 self = .aiUnavailable

@@ -456,6 +456,24 @@ private struct IssueCard: View {
         .padding(14)
     }
 
+    /// Where unlimited Pro works, in the server's words: "iPhone", "iPhone и Android".
+    static func proPlace(_ platforms: [String]) -> String {
+        let names = platforms.compactMap { platform -> String? in
+            switch platform {
+            case "ios": String(localized: "issue.pro_platform.ios")
+            case "android": String(localized: "issue.pro_platform.android")
+            case "desktop": String(localized: "issue.pro_platform.desktop")
+            case "macos": String(localized: "issue.pro_platform.mac")
+            default: nil
+            }
+        }
+        switch names.count {
+        case 0: return String(localized: "issue.pro_platform.other")
+        case 1: return names[0]
+        default: return names.dropLast().joined(separator: ", ") + " " + String(localized: "issue.pro_platform.and") + " " + names[names.count - 1]
+        }
+    }
+
     private var symbol: String {
         switch issue {
         case .generation(.limitReached): "hourglass"
@@ -467,6 +485,7 @@ private struct IssueCard: View {
 
     private var tint: Color {
         if case .generation(.limitReached) = issue { return .accentColor }
+        if case .generation(.proOtherPlatform) = issue { return .accentColor }
         return .orange
     }
 
@@ -479,6 +498,7 @@ private struct IssueCard: View {
                     return String(localized: "issue.limit.daily \(resetsAt.formatted(date: .omitted, time: .shortened))")
                 }
                 return String(localized: "issue.limit.empty")
+            case let .proOtherPlatform(platforms): return String(localized: "issue.pro_other_platform \(Self.proPlace(platforms))")
             case let .sourceTooLong(limit): return String(localized: "issue.source_too_long \(limit)")
             case let .instructionTooLong(limit): return String(localized: "issue.instruction_too_long \(limit)")
             case .instructionMissing: return String(localized: "issue.instruction_missing")
@@ -513,7 +533,7 @@ private struct IssueCard: View {
     @ViewBuilder
     private var action: some View {
         switch issue {
-        case .generation(.limitReached):
+        case .generation(.limitReached), .generation(.proOtherPlatform):
             Button("issue.action.plans") { model.openPricing(pricingURL) }
                 .buttonStyle(.borderedProminent)
         case .generation(.offline), .generation(.aiUnavailable), .generation(.server), .generation(.rateLimited):

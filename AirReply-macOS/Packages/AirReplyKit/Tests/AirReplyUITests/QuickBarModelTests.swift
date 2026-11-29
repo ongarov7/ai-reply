@@ -253,6 +253,21 @@ struct QuickBarModelTests {
         #expect(env.account.balance?.remainingTotal == 30)
     }
 
+    /// Pro bought for an iPhone does not work on the Mac: the card says so,
+    /// and a computer plan bought on the website clears it like a pack.
+    @Test func aPhoneOnlyProCardGoesWhenTheComputerGetsReplies() async throws {
+        let env = try makeEnvironment([.failure(.proOtherPlatform(platforms: ["ios"]))])
+        env.backend.setUsage(#"{"daily_limit":0,"unlimited":false,"used_today":0,"remaining_today":0,"credits":0,"remaining_total":0}"#)
+        env.model.draft = "x"
+        env.model.submit()
+        await waitUntil { env.account.balance != nil }
+        #expect(env.model.issue == .generation(.proOtherPlatform(platforms: ["ios"])), "an empty balance keeps the card")
+        env.backend.setUsage(#"{"daily_limit":0,"unlimited":true,"used_today":0,"remaining_today":0,"credits":0,"remaining_total":0}"#)
+        env.model.panelDidOpen(copied: .none)
+        await waitUntil { env.model.issue == nil }
+        #expect(env.model.issue == nil)
+    }
+
     @Test func anUpdatedWebsiteBalanceClearsAnAlreadyVisibleLimitCard() async throws {
         let env = try makeEnvironment([.failure(.limitReached(resetsAt: nil))])
         env.backend.setUsage(#"{"credits":0,"remaining_total":0}"#)
