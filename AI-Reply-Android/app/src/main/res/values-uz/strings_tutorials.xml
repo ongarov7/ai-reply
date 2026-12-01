@@ -3,6 +3,10 @@
     <string name="tutorial_videos_title">Videoqoʻllanmalar</string>
     <string name="tutorial_keyboard_title">AI Reply dan foydalanish</string>
     <string name="tutorial_watch">Videoni koʻrish</string>
+    <string name="tutorial_clip_connect">Klaviaturani ulash</string>
+    <string name="tutorial_clip_copy">Xabarni nusxalash</string>
+    <string name="tutorial_clip_reply">Javob yaratish</string>
+    <string name="tutorial_clip_dictation">Ovozli kiritish</string>
     <string name="tutorial_play_pause">Ijro / pauza</string>
     <string name="tutorial_replay">Qayta koʻrish</string>
     <string name="tutorial_offline_body">Qadamlar yozuvlar bilan tushuntirilgan ovozsiz video. Internetsiz ishlaydi va uni istalgan payt qayta koʻrish mumkin. Sozlash uchun qadamlarni oʻz telefoningizda takrorlang.</string>

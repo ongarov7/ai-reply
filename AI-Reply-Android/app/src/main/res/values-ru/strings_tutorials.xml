@@ -3,6 +3,10 @@
     <string name="tutorial_videos_title">Видеоинструкции</string>
     <string name="tutorial_keyboard_title">Как пользоваться AI Reply</string>
     <string name="tutorial_watch">Смотреть видео</string>
+    <string name="tutorial_clip_connect">Подключение</string>
+    <string name="tutorial_clip_copy">Копирование</string>
+    <string name="tutorial_clip_reply">Генерация ответа</string>
+    <string name="tutorial_clip_dictation">Диктовка</string>
     <string name="tutorial_play_pause">Воспроизвести / пауза</string>
     <string name="tutorial_replay">Сначала</string>
     <string name="tutorial_offline_body">Видео без звука с пошаговыми подписями. Оно работает без интернета, и его можно пересмотреть в любой момент. Для настройки повторите действия на своём телефоне.</string>

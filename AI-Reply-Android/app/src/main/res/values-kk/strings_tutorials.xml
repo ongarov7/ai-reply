@@ -3,6 +3,10 @@
     <string name="tutorial_videos_title">Бейненұсқаулықтар</string>
     <string name="tutorial_keyboard_title">AI Reply қолдану жолы</string>
     <string name="tutorial_watch">Бейнені көру</string>
+    <string name="tutorial_clip_connect">Пернетақтаны қосу</string>
+    <string name="tutorial_clip_copy">Хабарламаны көшіру</string>
+    <string name="tutorial_clip_reply">Жауап жасау</string>
+    <string name="tutorial_clip_dictation">Диктовка</string>
     <string name="tutorial_play_pause">Ойнату / кідірту</string>
     <string name="tutorial_replay">Қайта ойнату</string>
     <string name="tutorial_offline_body">Қадамдары жазумен түсіндірілген дыбыссыз бейне. Интернетсіз жұмыс істейді, оны кез келген уақытта қайта көруге болады. Баптау үшін қадамдарды өз телефоныңызда қайталаңыз.</string>

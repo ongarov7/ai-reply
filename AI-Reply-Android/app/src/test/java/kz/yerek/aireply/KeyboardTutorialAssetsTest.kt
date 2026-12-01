@@ -2,6 +2,7 @@ package kz.yerek.aireply
 
 import kz.yerek.aireply.core.lang.AppLanguage
 import kz.yerek.aireply.ui.feature.setup.KeyboardTutorialAssets
+import kz.yerek.aireply.ui.feature.setup.KeyboardTutorialClip
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -10,47 +11,39 @@ import java.security.MessageDigest
 import java.nio.ByteBuffer
 import javax.xml.parsers.DocumentBuilderFactory
 
-/** Prevent a missing locale recording or a single reused file silently shipping in all languages. */
+/** Verify the offline assets the tutorial catalog actually plays. */
 class KeyboardTutorialAssetsTest {
     @Test
-    fun `each app language bundles a distinct compact AVC tutorial`() {
-        val hashes = AppLanguage.entries.map { language ->
-            val file = File("src/main/res/raw", KeyboardTutorialAssets.assetName(language))
-            assertTrue("Missing ${language.code} tutorial", file.isFile)
-            val bytes = file.readBytes()
-            assertTrue("${language.code} file size", bytes.size in 100_000 until 6_000_000)
-            assertEquals("${language.code} MP4 signature", "ftyp", bytes.copyOfRange(4, 8).toString(Charsets.US_ASCII))
-            assertTrue("${language.code} AVC video", bytes.toString(Charsets.ISO_8859_1).contains("avc1"))
+    fun `every tutorial has a distinct compact MP4 resource`() {
+        val clips = AppLanguage.entries.flatMap(KeyboardTutorialAssets::clips)
+        val hashes = clips.map { clip ->
+            val bytes = clip.readAsset()
+            assertTrue("${clip.resourceName} file size", bytes.size in 100_000 until 6_000_000)
+            assertEquals("${clip.resourceName} MP4 signature", "ftyp", bytes.text(4, 4))
             MessageDigest.getInstance("SHA-256").digest(bytes).toList()
         }
-        assertEquals("Each recording must show its own localized interface", AppLanguage.entries.size, hashes.toSet().size)
-        assertEquals(AppLanguage.entries.size, AppLanguage.entries.map(KeyboardTutorialAssets::resource).toSet().size)
+        assertEquals("Each tutorial must use a different recording", clips.size, hashes.toSet().size)
+        assertEquals(clips.size, clips.map(KeyboardTutorialClip::resource).toSet().size)
     }
 
     @Test
-    fun `all recordings have one portrait video track and no audio`() {
-        AppLanguage.entries.forEach { language ->
-            val bytes = File("src/main/res/raw", KeyboardTutorialAssets.assetName(language)).readBytes()
-            val root = bytes.boxes(0, bytes.size)
-            val movie = root.single { it.type == "moov" }
-            assertTrue("${language.code} fast start", movie.end <= root.single { it.type == "mdat" }.payload)
-            val tracks = bytes.boxes(movie).filter { it.type == "trak" }
-            assertEquals("${language.code} only video, no audio", 1, tracks.size)
-            val track = tracks.single()
-            val media = bytes.boxes(track).single { it.type == "mdia" }
-            val handler = bytes.boxes(media).single { it.type == "hdlr" }
-            assertEquals("${language.code} video handler", "vide", bytes.text(handler.payload + 8, 4))
-            val header = bytes.boxes(track).single { it.type == "tkhd" }
-            val width = bytes.uint32(header.end - 8) / 65_536.0
-            val height = bytes.uint32(header.end - 4) / 65_536.0
-            assertTrue("${language.code} portrait dimensions", width >= 360 && height > width)
-            val timing = bytes.boxes(media).single { it.type == "mdhd" }
-            val version = bytes[timing.payload].toInt()
-            val timescale = bytes.uint32(timing.payload + if (version == 1) 20 else 12)
-            val duration = if (version == 1) ByteBuffer.wrap(bytes, timing.payload + 24, 8).long.toDouble()
-                else bytes.uint32(timing.payload + 16).toDouble()
-            val seconds = duration / timescale
-            assertTrue("${language.code} expected a 20–90 second guide, got $seconds", seconds in 20.0..90.1)
+    fun `English Kazakh and Uzbek retain one silent portrait guide each`() {
+        listOf(AppLanguage.ENGLISH, AppLanguage.KAZAKH, AppLanguage.UZBEK).forEach { language ->
+            val clip = KeyboardTutorialAssets.clips(language).single()
+            assertEquals("keyboard_setup_${language.code}", clip.resourceName)
+            checkMovie(clip, withAudio = false, expectedDuration = 20.0..90.1)
+        }
+    }
+
+    @Test
+    fun `Russian tutorials are ordered and dictation includes sound`() {
+        val clips = KeyboardTutorialAssets.clips(AppLanguage.RUSSIAN)
+        assertEquals(
+            listOf(R.string.tutorial_clip_connect, R.string.tutorial_clip_copy, R.string.tutorial_clip_reply, R.string.tutorial_clip_dictation),
+            clips.map(KeyboardTutorialClip::title)
+        )
+        clips.forEach { clip ->
+            checkMovie(clip, withAudio = clip.title == R.string.tutorial_clip_dictation, expectedDuration = 3.0..60.0)
         }
     }
 
@@ -74,6 +67,45 @@ class KeyboardTutorialAssetsTest {
                 assertTrue("$language $key uses English", localized.getValue(key) != value)
             }
         }
+    }
+
+    private fun KeyboardTutorialClip.readAsset(): ByteArray {
+        val file = File("src/main/res/raw", "$resourceName.mp4")
+        assertTrue("Missing ${file.name}", file.isFile)
+        return file.readBytes()
+    }
+
+    private fun checkMovie(clip: KeyboardTutorialClip, withAudio: Boolean, expectedDuration: ClosedFloatingPointRange<Double>) {
+        val bytes = clip.readAsset()
+        val name = clip.resourceName
+        val root = bytes.boxes(0, bytes.size)
+        val movie = root.single { it.type == "moov" }
+        assertTrue("$name fast start", movie.end <= root.single { it.type == "mdat" }.payload)
+        val tracks = bytes.boxes(movie).filter { it.type == "trak" }
+        val media = tracks.associateWith { track -> bytes.boxes(track).single { it.type == "mdia" } }
+        val handlers = media.mapValues { (_, trackMedia) ->
+            val handler = bytes.boxes(trackMedia).single { it.type == "hdlr" }
+            bytes.text(handler.payload + 8, 4)
+        }
+        assertEquals("$name media tracks", if (withAudio) listOf("soun", "vide") else listOf("vide"), handlers.values.sorted())
+        val track = handlers.entries.single { it.value == "vide" }.key
+        val trackMedia = media.getValue(track)
+        val mediaInfo = bytes.boxes(trackMedia).single { it.type == "minf" }
+        val sampleTable = bytes.boxes(mediaInfo).single { it.type == "stbl" }
+        val descriptions = bytes.boxes(sampleTable).single { it.type == "stsd" }
+        assertTrue("$name AVC video", bytes.boxes(descriptions.payload + 8, descriptions.end).any { it.type == "avc1" })
+
+        val header = bytes.boxes(track).single { it.type == "tkhd" }
+        val width = bytes.uint32(header.end - 8) / 65_536.0
+        val height = bytes.uint32(header.end - 4) / 65_536.0
+        assertTrue("$name portrait dimensions", width >= 360 && height > width)
+        val timing = bytes.boxes(trackMedia).single { it.type == "mdhd" }
+        val version = bytes[timing.payload].toInt()
+        val timescale = bytes.uint32(timing.payload + if (version == 1) 20 else 12)
+        val duration = if (version == 1) ByteBuffer.wrap(bytes, timing.payload + 24, 8).long.toDouble()
+            else bytes.uint32(timing.payload + 16).toDouble()
+        val seconds = duration / timescale
+        assertTrue("$name expected $expectedDuration seconds, got $seconds", seconds in expectedDuration)
     }
 
     private data class Box(val type: String, val payload: Int, val end: Int)

@@ -5,11 +5,15 @@ import android.view.ViewGroup
 import android.widget.MediaController
 import android.widget.VideoView
 import androidx.activity.compose.BackHandler
+import androidx.annotation.RawRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,6 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -61,16 +66,27 @@ import kz.yerek.aireply.ui.design.AppCard
 import kz.yerek.aireply.ui.design.AppSection
 import kz.yerek.aireply.ui.design.StepRow
 
-/** A bundled recording in the app's resolved language, independent of the keyboard layout. */
-internal object KeyboardTutorialAssets {
-    fun resource(language: AppLanguage): Int = when (language) {
-        AppLanguage.ENGLISH -> R.raw.keyboard_setup_en
-        AppLanguage.RUSSIAN -> R.raw.keyboard_setup_ru
-        AppLanguage.KAZAKH -> R.raw.keyboard_setup_kk
-        AppLanguage.UZBEK -> R.raw.keyboard_setup_uz
-    }
+internal data class KeyboardTutorialClip(
+    @RawRes val resource: Int,
+    val resourceName: String,
+    @StringRes val title: Int = R.string.tutorial_keyboard_title
+)
 
-    fun assetName(language: AppLanguage): String = "keyboard_setup_${language.code}.mp4"
+/** Bundled recordings follow the app language independently of the keyboard layout. */
+internal object KeyboardTutorialAssets {
+    private val recordings = mapOf(
+        AppLanguage.ENGLISH to listOf(KeyboardTutorialClip(R.raw.keyboard_setup_en, "keyboard_setup_en")),
+        AppLanguage.KAZAKH to listOf(KeyboardTutorialClip(R.raw.keyboard_setup_kk, "keyboard_setup_kk")),
+        AppLanguage.UZBEK to listOf(KeyboardTutorialClip(R.raw.keyboard_setup_uz, "keyboard_setup_uz")),
+        AppLanguage.RUSSIAN to listOf(
+            KeyboardTutorialClip(R.raw.keyboard_tutorial_connect_ru, "keyboard_tutorial_connect_ru", R.string.tutorial_clip_connect),
+            KeyboardTutorialClip(R.raw.keyboard_tutorial_copy_ru, "keyboard_tutorial_copy_ru", R.string.tutorial_clip_copy),
+            KeyboardTutorialClip(R.raw.keyboard_tutorial_reply_ru, "keyboard_tutorial_reply_ru", R.string.tutorial_clip_reply),
+            KeyboardTutorialClip(R.raw.keyboard_tutorial_dictation_ru, "keyboard_tutorial_dictation_ru", R.string.tutorial_clip_dictation)
+        )
+    )
+
+    fun clips(language: AppLanguage): List<KeyboardTutorialClip> = recordings.getValue(language)
 }
 
 /** Optional on first run and permanently available from Settings and Keyboard Setup. */
@@ -94,18 +110,27 @@ fun KeyboardTutorialEntry() {
 }
 
 /** Native offline player; no video, permission prompts or player dependencies enter the IME. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun KeyboardTutorialScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val language = LocalServices.current.settings.effectiveAppLanguage
-    val resource = KeyboardTutorialAssets.resource(language)
+    val clips = KeyboardTutorialAssets.clips(language)
+    val hasMultipleClips = clips.size > 1
+    var selectedIndex by rememberSaveable(language.code) { mutableStateOf(0) }
+    val clip = clips.getOrElse(selectedIndex) { clips.first() }
+    val resource = clip.resource
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val progress = remember(context) {
         context.getSharedPreferences(BackendEnvironment.current.storageName("tutorial_playback"), Context.MODE_PRIVATE)
     }
-    val progressKey = "keyboard.${language.code}.position"
-    var video by remember(language) { mutableStateOf<VideoView?>(null) }
-    var failed by remember(language) { mutableStateOf(false) }
+    val progressKey = if (hasMultipleClips) {
+        "keyboard.${clip.resourceName}.position"
+    } else {
+        "keyboard.${language.code}.position"
+    }
+    var video by remember(resource) { mutableStateOf<VideoView?>(null) }
+    var failed by remember(resource) { mutableStateOf(false) }
     var expanded by rememberSaveable { mutableStateOf(false) }
     val errorText = stringResource(R.string.tutorial_video_error)
 
@@ -118,6 +143,15 @@ fun KeyboardTutorialScreen(onBack: () -> Unit) {
         val saved = if (position >= duration - 500) 0 else position
         progress.edit { putInt(progressKey, saved) }
     }
+
+    fun stopPlayback() {
+        val player = video ?: return
+        savePosition()
+        player.setOnPreparedListener(null)
+        player.pause()
+        // The surface releases an unprepared player when its AndroidView is removed.
+        if (player.duration > 0) player.stopPlayback()
+    }
     val goBack: () -> Unit = {
         if (expanded) expanded = false else {
             savePosition()
@@ -126,7 +160,7 @@ fun KeyboardTutorialScreen(onBack: () -> Unit) {
     }
     BackHandler(onBack = goBack)
 
-    DisposableEffect(lifecycle, language) {
+    DisposableEffect(lifecycle, resource) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_PAUSE) {
                 savePosition()
@@ -135,9 +169,8 @@ fun KeyboardTutorialScreen(onBack: () -> Unit) {
         }
         lifecycle.addObserver(observer)
         onDispose {
-            savePosition()
             lifecycle.removeObserver(observer)
-            video?.stopPlayback()
+            stopPlayback()
         }
     }
 
@@ -187,7 +220,29 @@ fun KeyboardTutorialScreen(onBack: () -> Unit) {
                     .padding(Spacing.m),
                 verticalArrangement = Arrangement.spacedBy(Spacing.m)
             ) {
-                if (!expanded) Footnote(stringResource(R.string.tutorial_offline_body))
+                if (!expanded) {
+                    if (hasMultipleClips) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+                            maxItemsInEachRow = 2
+                        ) {
+                            clips.forEachIndexed { index, option ->
+                                FilterChip(
+                                    selected = option == clip,
+                                    onClick = {
+                                        if (option != clip) {
+                                            stopPlayback()
+                                            selectedIndex = index
+                                        }
+                                    },
+                                    label = { Text(stringResource(option.title)) }
+                                )
+                            }
+                        }
+                    } else {
+                        Footnote(stringResource(R.string.tutorial_offline_body))
+                    }
+                }
                 Box(
                     modifier = (if (expanded) Modifier.fillMaxSize() else Modifier.height(playerHeight))
                         .fillMaxWidth().background(androidx.compose.ui.graphics.Color.Black),

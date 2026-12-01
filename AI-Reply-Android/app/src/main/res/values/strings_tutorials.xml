@@ -3,6 +3,10 @@
     <string name="tutorial_videos_title">Video tutorials</string>
     <string name="tutorial_keyboard_title">How to use AI Reply</string>
     <string name="tutorial_watch">Watch video</string>
+    <string name="tutorial_clip_connect">Keyboard setup</string>
+    <string name="tutorial_clip_copy">Copying a message</string>
+    <string name="tutorial_clip_reply">Generating a reply</string>
+    <string name="tutorial_clip_dictation">Dictation</string>
     <string name="tutorial_play_pause">Play / pause</string>
     <string name="tutorial_replay">Replay</string>
     <string name="tutorial_offline_body">A silent video with step-by-step captions. It works offline, and you can replay it at any time. Follow the steps on your own phone to finish setup.</string>
