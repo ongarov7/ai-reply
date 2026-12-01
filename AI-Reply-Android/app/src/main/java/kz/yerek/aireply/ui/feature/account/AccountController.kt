@@ -107,6 +107,10 @@ class AccountController(
         /** Keep the address or number when the user goes back to edit it. */
         val pendingEmail: String = "",
         val pendingPhone: String = "",
+        /** Number carried from the WhatsApp screen into an existing account. */
+        val pendingWhatsAppLink: String? = null,
+        /** An optional second sign-in method offered after successful OTP login. */
+        val pendingContactOffer: CodeDelivery? = null,
         val legalConfig: LegalConfigDto = LegalConfigDto.PRODUCTION,
         val hasAcceptedLegal: Boolean = false,
         val bootstrapComplete: Boolean = false,
@@ -127,6 +131,9 @@ class AccountController(
     ) {
         val isSignedIn: Boolean get() = phase is Phase.SignedIn
         val remainingToday: Int get() = usage.remainingToday
+        val canLinkWhatsApp: Boolean get() = isSignedIn && features?.whatsAppLink == true &&
+            user?.needsWhatsApp == true
+        val canLinkEmail: Boolean get() = isSignedIn && features?.emailOtp != false && user?.needsEmail == true
     }
 
     private val _state = MutableStateFlow(
@@ -237,7 +244,13 @@ class AccountController(
             }
             // The session ended elsewhere (a refresh token the server revoked).
             val wasSignedIn = _state.value.isSignedIn
-            _state.update { it.copy(phase = Phase.SignedOut) }
+            _state.update {
+                it.copy(
+                    phase = Phase.SignedOut,
+                    pendingWhatsAppLink = if (wasSignedIn) null else it.pendingWhatsAppLink,
+                    pendingContactOffer = null
+                )
+            }
             if (wasSignedIn) observer?.onSignedOut(userInitiated = false)
             return
         }
@@ -305,8 +318,28 @@ class AccountController(
 
     fun startCodeSignIn(delivery: CodeDelivery) {
         _state.update {
-            if (it.busy) it else it.copy(phase = Phase.EnteringIdentifier(delivery), errorMessage = null)
+            if (it.busy) it else it.copy(
+                phase = Phase.EnteringIdentifier(delivery),
+                errorMessage = null,
+                pendingWhatsAppLink = if (delivery == CodeDelivery.WhatsApp) null else it.pendingWhatsAppLink
+            )
         }
+    }
+
+    fun signInToLinkWhatsApp(input: String) {
+        val phone = PhoneNumber.editable(input).orEmpty()
+        _state.update {
+            if (it.busy || it.phase != Phase.EnteringIdentifier(CodeDelivery.WhatsApp)) it
+            else it.copy(
+                phase = Phase.EnteringIdentifier(CodeDelivery.Email),
+                errorMessage = null,
+                pendingWhatsAppLink = phone
+            )
+        }
+    }
+
+    fun dismissContactLinkOffer() {
+        _state.update { it.copy(pendingWhatsAppLink = null, pendingContactOffer = null) }
     }
 
     /** Back from the address or number to the choice of methods. */
@@ -442,7 +475,7 @@ class AccountController(
                 CodeDelivery.Email -> service.verifyEmailCode(phase.identifier, digits)
                 CodeDelivery.WhatsApp -> service.verifyWhatsAppCode(phase.identifier, digits)
             }
-            completeSignIn(session)
+            completeSignIn(session, phase.delivery)
         } catch (cancellation: CancellationException) {
             _state.update { it.copy(busy = false) }
             throw cancellation
@@ -489,7 +522,7 @@ class AccountController(
      * started the sign-in leaves the composition — and cancels its own scope —
      * the moment the phase changes.
      */
-    private fun completeSignIn(session: AccountSessionDto): SignInOutcome {
+    private fun completeSignIn(session: AccountSessionDto, codeDelivery: CodeDelivery? = null): SignInOutcome {
         currentSession = Any()
         deletionMayHaveSucceeded = false
         usageCache.store(session.usage)
@@ -506,6 +539,14 @@ class AccountController(
                 usage = session.usage,
                 pendingEmail = "",
                 pendingPhone = "",
+                pendingWhatsAppLink = it.pendingWhatsAppLink.takeIf { session.user.needsWhatsApp },
+                pendingContactOffer = when (codeDelivery) {
+                    CodeDelivery.Email -> CodeDelivery.WhatsApp.takeIf {
+                        session.user.needsWhatsApp
+                    }
+                    CodeDelivery.WhatsApp -> CodeDelivery.Email.takeIf { session.user.needsEmail }
+                    null -> null
+                },
                 busy = false,
                 errorMessage = null
             )
@@ -519,23 +560,40 @@ class AccountController(
         return SignInOutcome.SignedIn(session.isNewUser)
     }
 
-    // --------------------------------------------- adding an e-mail (Settings)
+    // --------------------------------------------- adding a sign-in method
 
     /**
-     * Sends a code to an address the signed-in user wants to sign in with.
+     * Sends a code to an address or number the signed-in user wants to add.
      * Returns when the next code may be asked for (epoch ms); throws
      * [ApiException] with the reason otherwise.
      */
-    suspend fun requestLinkEmailCode(email: String, locale: String): Long {
-        val address = EmailAddress.normalized(email)
-        if (!EmailAddress.isPlausible(address)) ApiError.InvalidEmail.raise()
-        val challenge = service.requestLinkEmailCode(address, locale)
-        return clock() + challenge.resendAfter.coerceAtLeast(0) * 1000L
+    suspend fun requestLinkCode(delivery: CodeDelivery, identifier: String, locale: String): Long {
+        val resendAfter = when (delivery) {
+            CodeDelivery.Email -> {
+                val address = EmailAddress.normalized(identifier)
+                if (!EmailAddress.isPlausible(address)) ApiError.InvalidEmail.raise()
+                service.requestLinkEmailCode(address, locale).resendAfter
+            }
+            CodeDelivery.WhatsApp -> {
+                val phone = PhoneNumber.normalized(identifier) ?: ApiError.InvalidRequest.raise()
+                service.requestLinkPhoneCode(phone, locale).resendAfter
+            }
+        }
+        return clock() + resendAfter.coerceAtLeast(0) * 1000L
     }
 
-    /** Proves the address; the account can then be signed in to with it. */
-    suspend fun verifyLinkEmailCode(email: String, code: String) {
-        val account = service.verifyLinkEmailCode(EmailAddress.normalized(email), OtpCode.sanitize(code))
+    /** Proves the credential so it can be used to sign in to this account. */
+    suspend fun verifyLinkCode(delivery: CodeDelivery, identifier: String, code: String) {
+        val session = currentSession
+        val digits = OtpCode.sanitize(code)
+        val account = when (delivery) {
+            CodeDelivery.Email -> service.verifyLinkEmailCode(EmailAddress.normalized(identifier), digits)
+            CodeDelivery.WhatsApp -> {
+                val phone = PhoneNumber.normalized(identifier) ?: ApiError.InvalidRequest.raise()
+                service.verifyLinkPhoneCode(phone, digits)
+            }
+        }
+        if (session !== currentSession || !credentials.isSignedIn) return
         credentials.displayIdentifier = account.user.identifier
         _state.update {
             it.copy(user = account.user, subscription = account.subscription, usage = account.usage)
@@ -723,6 +781,8 @@ class AccountController(
                 subscription = null,
                 usage = UsageDto.UNKNOWN,
                 plans = emptyList(),
+                pendingWhatsAppLink = null,
+                pendingContactOffer = null,
                 busy = false,
                 deletingAccount = false,
                 accountDeletionFailed = false
@@ -876,6 +936,7 @@ class AccountController(
                 is ApiError.InvalidEmail -> R.string.account_error_invalid_email
                 is ApiError.EmailDeliveryFailed -> R.string.account_error_email_delivery
                 is ApiError.EmailInUse -> R.string.account_error_email_in_use
+                is ApiError.IdentityAlreadyLinked -> R.string.account_error_identity_already_linked
                 is ApiError.InvalidIdToken -> R.string.account_error_provider_rejected
                 is ApiError.AuthProviderUnavailable -> R.string.account_error_provider_unavailable
                 is ApiError.Unauthorized -> R.string.account_error_session_expired

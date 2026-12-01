@@ -193,12 +193,15 @@
     <string name="account_continue_with_google">Google bilan davom etish</string>
     <string name="account_continue_with_email">E-pochta bilan davom etish</string>
     <string name="account_continue_with_whatsapp">WhatsApp orqali kirish</string>
+    <string name="account_whatsapp_existing_account">Mavjud hisobga kirish va WhatsAppʼni bogʻlash</string>
     <string name="account_whatsapp_title">WhatsApp raqamingiz</string>
-    <string name="account_whatsapp_subtitle">Raqamingizni mamlakat kodi bilan kiriting. WhatsApp orqali 4 xonali kod yuboramiz.</string>
+    <string name="account_whatsapp_subtitle">WhatsApp orqali 4 xonali kod yuboramiz. Mamlakat kodi +7 dan boshqa boʻlsa, raqamni + belgisi va mamlakat kodidan boshlab kiriting.</string>
     <string name="account_phone_placeholder">Telefon raqami</string>
     <string name="account_whatsapp_code_sent_to">%1$s raqamiga WhatsApp orqali 4 xonali kod yubordik.</string>
     <string name="account_code_change_phone">Raqamni oʻzgartirish</string>
     <string name="account_error_invalid_phone">Telefon raqami va mamlakat kodini tekshirib, qayta urinib koʻring.</string>
+    <string name="account_error_identity_already_linked">Bu raqam boshqa hisobga bogʻlangan. Undan foydalanish uchun oʻsha hisobga kiring.</string>
+    <string name="account_error_phone_already_set">Bu hisobga WhatsApp raqami allaqachon bogʻlangan.</string>
     <string name="account_email_title">E-pochtangiz</string>
     <string name="account_email_subtitle">Bu manzilga 4 xonali kod yuboramiz. Parol kerak emas.</string>
     <string name="account_code_sent_to">4 xonali kod %1$s manziliga yuborildi. Kiruvchi xatlarda boʻlmasa, «Spam» jildini tekshiring.</string>
@@ -215,6 +218,7 @@
     <string name="account_error_provider_rejected">Serverimiz bu kirishni qabul qilmadi. Qayta urinib koʻring yoki boshqa usulni tanlang.</string>
     <string name="account_error_provider_unavailable">Bu kirish usuli hozir mavjud emas. Boshqa usulni tanlang.</string>
     <string name="settings_account_add_email">Kirish uchun e-pochta qoʻshish</string>
+    <string name="settings_account_add_whatsapp">Kirish uchun WhatsAppʼni bogʻlash</string>
     <string name="settings_account_add_email_body">Shu hisobga kirish hamda tarif va tarixdan foydalanish uchun e-pochta manzilini qoʻshing.</string>
     <string name="settings_account_add_email_footer">Shu hisobga kirishning qoʻshimcha usuli sifatida e-pochta manzilini qoʻshing.</string>
     <string name="account_error_invalid_code">Kod notoʻgʻri.</string>

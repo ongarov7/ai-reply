@@ -52,6 +52,15 @@ class DeviceStateStore internal constructor(private val prefs: SharedPreferences
 
     private fun recommendationKey(account: String, id: String) = "$KEY_RECOMMENDATION_DISMISSED.$account.$id"
 
+    fun isContactLinkOfferDismissed(accountId: String, method: String): Boolean =
+        prefs.getBoolean(contactLinkOfferKey(accountId, method), false)
+
+    fun dismissContactLinkOffer(accountId: String, method: String) {
+        prefs.edit().putBoolean(contactLinkOfferKey(accountId, method), true).apply()
+    }
+
+    private fun contactLinkOfferKey(accountId: String, method: String) = "account.contactLinkDismissed.$accountId.$method"
+
     private fun longOrNull(key: String): Long? = if (prefs.contains(key)) prefs.getLong(key, 0L) else null
 
     private fun intOrNull(key: String): Int? = if (prefs.contains(key)) prefs.getInt(key, 0) else null

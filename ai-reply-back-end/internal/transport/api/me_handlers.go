@@ -112,6 +112,11 @@ func (s *Server) userDTO(ctx context.Context, user domain.User, profile domain.P
 	if methods, err := s.users.SignInMethods(ctx, user.ID); err == nil {
 		dto.AuthProviders = methods
 	}
+	if user.Phone != "" {
+		if verified, err := s.users.HasVerifiedPhone(ctx, user.ID, user.Phone); err == nil && verified {
+			dto.VerifiedPhone = user.Phone
+		}
+	}
 	return dto
 }
 
@@ -312,6 +317,7 @@ func (s *Server) handleConfig(w http.ResponseWriter, r *http.Request) {
 			// Sign-in methods this server accepts right now.
 			"email_otp":      s.auth.EmailDelivery() != "off",
 			"whatsapp_otp":   s.auth.WhatsAppEnabled(),
+			"whatsapp_link":  s.auth.WhatsAppEnabled(),
 			"google_sign_in": s.auth.GoogleEnabled(),
 			"apple_sign_in":  s.auth.AppleEnabled(),
 			// POST /api/v1/installations and the notification preferences;

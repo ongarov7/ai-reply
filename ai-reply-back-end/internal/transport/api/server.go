@@ -204,6 +204,8 @@ func (s *Server) Register(mux *http.ServeMux) {
 	// Поштасы жоқ тіркелгіге (телефонмен ашылған) пошта қосу — кейін сол поштамен кіру үшін.
 	mux.Handle("POST /api/v1/me/email/otp/request", s.requireUser(otpRequest(http.HandlerFunc(s.handleLinkEmailRequest))))
 	mux.Handle("POST /api/v1/me/email/otp/verify", s.requireUser(otpVerify(http.HandlerFunc(s.handleLinkEmailVerify))))
+	mux.Handle("POST /api/v1/me/phone/otp/request", s.requireUser(otpRequest(http.HandlerFunc(s.handleLinkPhoneRequest))))
+	mux.Handle("POST /api/v1/me/phone/otp/verify", s.requireUser(otpVerify(http.HandlerFunc(s.handleLinkPhoneVerify))))
 
 	// The account AI context (docs/web-cabinet-ai-context.md §5.3). POST is the
 	// same as PUT for clients whose HTTP stack cannot send PUT bodies.

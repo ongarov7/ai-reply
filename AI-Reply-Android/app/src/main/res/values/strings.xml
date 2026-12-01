@@ -272,12 +272,15 @@
     <string name="account_continue_with_google">Continue with Google</string>
     <string name="account_continue_with_email">Continue with Email</string>
     <string name="account_continue_with_whatsapp">Continue with WhatsApp</string>
+    <string name="account_whatsapp_existing_account">Sign in to your existing account and link WhatsApp</string>
     <string name="account_whatsapp_title">Your WhatsApp number</string>
-    <string name="account_whatsapp_subtitle">Enter your number with the country code. We\'ll send a 4-digit code in WhatsApp.</string>
+    <string name="account_whatsapp_subtitle">We\'ll send a 4-digit code in WhatsApp. For a country code other than +7, start with + and enter your country code.</string>
     <string name="account_phone_placeholder">Phone number</string>
     <string name="account_whatsapp_code_sent_to">We sent a 4-digit code to %1$s in WhatsApp.</string>
     <string name="account_code_change_phone">Change number</string>
     <string name="account_error_invalid_phone">Check the phone number and country code, then try again.</string>
+    <string name="account_error_identity_already_linked">This number is already linked to another account. Sign in to that account to use it.</string>
+    <string name="account_error_phone_already_set">This account already has a WhatsApp number.</string>
     <string name="account_email_title">Your e-mail</string>
     <string name="account_email_subtitle">We\'ll send a 4-digit code to this address. No password needed.</string>
     <string name="account_code_sent_to">We sent a 4-digit code to %1$s. If it isn\'t in your inbox, check Spam.</string>
@@ -294,6 +297,7 @@
     <string name="account_error_provider_rejected">Our server didn\'t accept this sign-in. Try again or choose another method.</string>
     <string name="account_error_provider_unavailable">This sign-in option is unavailable right now. Choose another method.</string>
     <string name="settings_account_add_email">Add e-mail for sign-in</string>
+    <string name="settings_account_add_whatsapp">Link WhatsApp for sign-in</string>
     <string name="settings_account_add_email_body">Add an e-mail address to sign in to the same account and keep access to your plan and history.</string>
     <string name="settings_account_add_email_footer">Add an e-mail as another way to sign in to this account.</string>
     <string name="legal_consent_title">Share data with OpenAI?</string>

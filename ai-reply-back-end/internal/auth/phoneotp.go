@@ -11,7 +11,7 @@ import (
 	"github.com/aireply/ai-reply-back-end/internal/repository"
 )
 
-func (s *Service) requestPhoneOTP(ctx context.Context, identity Identity, locale string) (Challenge, error) {
+func (s *Service) requestPhoneOTP(ctx context.Context, identity Identity, locale, purpose string) (Challenge, error) {
 	if !s.cfg.DemoMode && !s.WhatsAppEnabled() {
 		return Challenge{}, domain.ErrAuthProviderUnavailable
 	}
@@ -43,9 +43,9 @@ func (s *Service) requestPhoneOTP(ctx context.Context, identity Identity, locale
 	record, err := issue(ctx, repository.OTPRecord{
 		Kind:        identity.Kind,
 		Value:       identity.Value,
-		Purpose:     domain.OTPPurposeLogin,
+		Purpose:     purpose,
 		Channel:     channel,
-		CodeHash:    s.hashPhoneOTP(identity, code),
+		CodeHash:    s.hashPhoneOTP(identity, purpose, code),
 		MaxAttempts: s.cfg.OTPMaxAttempts,
 		ExpiresAt:   now.Add(s.cfg.OTPTTL),
 	}, now, now.Add(-cooldown))
@@ -108,22 +108,9 @@ func (s *Service) deliverPhoneOTP(ctx context.Context, id string, dst Destinatio
 }
 
 func (s *Service) verifyPhoneOTP(ctx context.Context, identity Identity, code string, info DeviceInfo) (Session, error) {
-	channel := channelWhatsApp
-	switch {
-	case s.cfg.DemoMode:
-		channel = channelStub
-	case !s.WhatsAppEnabled():
-		return Session{}, domain.ErrInvalidOTP
-	}
-	code = strings.TrimSpace(code)
-	if !isOTPCode(code) {
-		return Session{}, domain.ErrInvalidOTP
-	}
-	if err := s.consumeOTP(ctx, identity.Kind, identity.Value, domain.OTPPurposeLogin, channel,
-		s.hashPhoneOTP(identity, code)); err != nil {
+	if err := s.consumePhoneOTP(ctx, identity, code, domain.OTPPurposeLogin, nil); err != nil {
 		return Session{}, err
 	}
-
 	user, isNew, err := s.findOrCreatePhoneUser(ctx, identity, info)
 	if err != nil {
 		return Session{}, err
@@ -131,12 +118,63 @@ func (s *Service) verifyPhoneOTP(ctx context.Context, identity Identity, code st
 	return s.openSession(ctx, user, isNew, info)
 }
 
-func (s *Service) hashPhoneOTP(identity Identity, code string) string {
-	if s.cfg.DemoMode {
+func (s *Service) consumePhoneOTP(ctx context.Context, identity Identity, code, purpose string, onVerified func(string, time.Time) error) error {
+	channel := channelWhatsApp
+	switch {
+	case s.cfg.DemoMode:
+		channel = channelStub
+	case !s.WhatsAppEnabled():
+		return domain.ErrInvalidOTP
+	}
+	code = strings.TrimSpace(code)
+	if !isOTPCode(code) {
+		return domain.ErrInvalidOTP
+	}
+	return s.consumeOTP(ctx, identity.Kind, identity.Value, purpose, channel,
+		s.hashPhoneOTP(identity, purpose, code), onVerified)
+}
+
+func (s *Service) hashPhoneOTP(identity Identity, purpose, code string) string {
+	if s.cfg.DemoMode && purpose == domain.OTPPurposeLogin {
 		// Preserve locally issued demo codes across updates without accepting them in production.
 		return HashCode(s.cfg.AccessSecret, identity.Kind, identity.Value, code)
 	}
-	return hashOTP(s.phoneOTPKey, identity.Kind, domain.OTPPurposeLogin, identity.Value, code)
+	return hashOTP(s.phoneOTPKey, identity.Kind, purpose, identity.Value, code)
+}
+
+// RequestLinkPhoneOTP sends a WhatsApp code usable only on this account.
+func (s *Service) RequestLinkPhoneOTP(ctx context.Context, user domain.User, rawPhone, locale string) (Challenge, error) {
+	identity, err := linkPhoneIdentity(user, rawPhone)
+	if err != nil {
+		return Challenge{}, err
+	}
+	return s.requestPhoneOTP(ctx, identity, locale, domain.OTPPurposeLinkPhone+":"+user.ID)
+}
+
+// VerifyLinkPhoneOTP adds an unclaimed phone after proof of ownership.
+func (s *Service) VerifyLinkPhoneOTP(ctx context.Context, user domain.User, rawPhone, code string) (domain.User, error) {
+	identity, err := linkPhoneIdentity(user, rawPhone)
+	if err != nil {
+		return domain.User{}, err
+	}
+	err = s.consumePhoneOTP(ctx, identity, code, domain.OTPPurposeLinkPhone+":"+user.ID, func(otpID string, at time.Time) error {
+		return s.repo.VerifyPhoneLink(ctx, otpID, user.ID, identity.Value, identity.Country, at)
+	})
+	if err != nil {
+		return domain.User{}, err
+	}
+	return s.repo.UserByID(ctx, user.ID)
+}
+
+func linkPhoneIdentity(user domain.User, rawPhone string) (Identity, error) {
+	identity, err := ParseIdentity(rawPhone)
+	if err != nil || identity.Kind != domain.IdentityPhone {
+		return Identity{}, domain.InvalidField("phone", "invalid phone number")
+	}
+	if user.Phone != "" && user.Phone != identity.Value {
+		return Identity{}, domain.ConflictField("phone", "account already has a phone number")
+	}
+	return identity, nil
 }
 
 func (s *Service) findOrCreatePhoneUser(ctx context.Context, identity Identity, info DeviceInfo) (domain.User, bool, error) {
@@ -145,6 +183,18 @@ func (s *Service) findOrCreatePhoneUser(ctx context.Context, identity Identity, 
 	user, err := s.repo.UserByIdentity(ctx, identity.Kind, identity.Value)
 	switch {
 	case err == nil:
+		if user.Status != domain.UserActive {
+			return domain.User{}, false, domain.ErrAccountDisabled
+		}
+		verified, err := s.repo.HasVerifiedPhone(ctx, user.ID, identity.Value)
+		if err != nil {
+			return domain.User{}, false, err
+		}
+		if !verified {
+			if err := s.repo.AttachPhone(ctx, user.ID, identity.Value, identity.Country, s.clock.Now()); err != nil {
+				return domain.User{}, false, err
+			}
+		}
 		s.touchUser(ctx, user, info)
 		return user, false, nil
 	case !errors.Is(err, domain.ErrNotFound):

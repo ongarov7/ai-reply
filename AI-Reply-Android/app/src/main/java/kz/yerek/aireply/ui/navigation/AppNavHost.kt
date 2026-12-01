@@ -28,6 +28,7 @@ import kz.yerek.aireply.ui.feature.account.AccountController
 import kz.yerek.aireply.ui.feature.account.CodeSignInScreen
 import kz.yerek.aireply.ui.feature.account.RegistrationStepScreen
 import kz.yerek.aireply.ui.feature.account.LegalConsentScreen
+import kz.yerek.aireply.ui.feature.account.LinkSignInDialog
 import kz.yerek.aireply.ui.feature.account.PurchaseScreen
 import kz.yerek.aireply.ui.feature.account.SignInScreen
 import kz.yerek.aireply.ui.feature.account.SubscriptionScreen
@@ -149,6 +150,36 @@ fun AppNavHost(debugScreen: String? = null) {
     // composed to be taken; the key, one per sign-in, keeps it from coming back.
     val navController = key(signIns) { rememberNavController() }
     val start = reviewRoute ?: if (needsOnboarding) Routes.Onboarding else Routes.Home
+
+    if (!needsOnboarding && reviewRoute == null) {
+        val phoneToLink = accountState.pendingWhatsAppLink
+        val method = if (phoneToLink != null) {
+            AccountController.CodeDelivery.WhatsApp
+        } else {
+            accountState.pendingContactOffer
+        }
+        val user = accountState.user
+        val eligible = when (method) {
+            AccountController.CodeDelivery.Email -> accountState.canLinkEmail
+            AccountController.CodeDelivery.WhatsApp -> accountState.canLinkWhatsApp
+            null -> false
+        }
+        if (user != null && method != null && eligible &&
+            (phoneToLink != null || !services.deviceState.isContactLinkOfferDismissed(user.id, method.name))
+        ) {
+            LinkSignInDialog(
+                delivery = method,
+                initialPhone = phoneToLink?.takeIf(String::isNotEmpty) ?: user.phone.orEmpty(),
+                optionalOffer = true,
+                onDismiss = {
+                    if (services.account.state.value.user?.id == user.id) {
+                        services.deviceState.dismissContactLinkOffer(user.id, method.name)
+                        services.account.dismissContactLinkOffer()
+                    }
+                }
+            )
+        }
+    }
 
     NavHost(navController = navController, startDestination = start) {
 

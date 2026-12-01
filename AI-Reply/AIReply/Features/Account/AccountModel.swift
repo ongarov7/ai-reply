@@ -21,6 +21,12 @@ final class AccountModel {
         case signedIn
     }
 
+    enum ContactMethod: String, Identifiable {
+        case email, whatsApp
+
+        var id: Self { self }
+    }
+
     enum SignInCodeDestination: Equatable {
         case email(String)
         case whatsApp(String)
@@ -38,14 +44,6 @@ final class AccountModel {
     struct SignInCodeChallenge: Equatable {
         let destination: SignInCodeDestination
         let resendAvailableAt: Date
-    }
-
-    /// A code on its way to an address.
-    struct EmailCodeChallenge: Equatable {
-        /// Normalized, as typed: it is the user's own address, shown in full.
-        let email: String
-        /// When the server will accept a request for a new code.
-        var resendAvailableAt: Date
     }
 
     /// How an account deletion ended. `messageKey` is localized by the view.
@@ -173,6 +171,8 @@ final class AccountModel {
     var offersApple: Bool { AppleSignIn.isEnabledInThisBuild && (features?.appleSignIn ?? true) }
 
     var offersWhatsApp: Bool { features?.whatsappOTP == true }
+    var offersWhatsAppLink: Bool { features?.whatsappLink == true }
+    var canLinkWhatsApp: Bool { offersWhatsAppLink && user?.needsWhatsApp == true }
 
     /// Google needs this build's client id and a server that verifies Google
     /// tokens. DEBUG builds show it regardless, so the screen can be reviewed
@@ -486,24 +486,37 @@ final class AccountModel {
         return .signedIn(isNewUser: session.isNewUser)
     }
 
-    // MARK: Adding an e-mail to an account
+    // MARK: Adding another way to sign in
 
-    /// Sends a code to an address the signed-in account wants to add.
-    func requestLinkEmailCode(email rawEmail: String, locale: String) async throws -> EmailCodeChallenge {
-        let email = EmailAddress.normalized(rawEmail)
+    func requestContactLinkCode(to destination: SignInCodeDestination, locale: String) async throws -> SignInCodeChallenge {
+        let resendAfter: Int
         do {
-            let challenge = try await service.requestLinkEmailCode(email: email, locale: locale)
-            return EmailCodeChallenge(
-                email: email, resendAvailableAt: Date().addingTimeInterval(TimeInterval(challenge.resendAfter)))
+            switch destination {
+            case let .email(email):
+                resendAfter = try await service.requestLinkEmailCode(email: email, locale: locale).resendAfter
+            case let .whatsApp(phone):
+                resendAfter = try await service.requestLinkWhatsAppCode(phone: phone, locale: locale).resendAfter
+                    ?? destination.fallbackResendSeconds
+            }
         } catch APIError.resendCooldown(let retryAfter) {
-            return EmailCodeChallenge(
-                email: email, resendAvailableAt: Date().addingTimeInterval(TimeInterval(retryAfter ?? 32)))
+            resendAfter = retryAfter ?? destination.fallbackResendSeconds
         }
+        return SignInCodeChallenge(
+            destination: destination, resendAvailableAt: Date().addingTimeInterval(TimeInterval(max(0, resendAfter))))
     }
 
-    /// Verifies the code; from then on the account signs in with the address.
-    func verifyLinkEmailCode(email: String, code: String) async throws {
-        let account = try await service.verifyLinkEmailCode(email: email, code: code)
+    func verifyContactLinkCode(_ code: String, for destination: SignInCodeDestination) async throws {
+        let identity = refreshIdentity
+        let account: AccountAPI.Account
+        switch destination {
+        case let .email(email):
+            account = try await service.verifyLinkEmailCode(email: email, code: code)
+        case let .whatsApp(phone):
+            account = try await service.verifyLinkWhatsAppCode(phone: phone, code: code)
+        }
+        guard identity.accepts(refreshIdentity, isSignedIn: isSignedIn, responseUserID: account.user.id) else {
+            throw APIError.unauthorized
+        }
         apply(user: account.user, subscription: account.subscription, usage: account.usage)
         receive(account.profile)
     }
@@ -862,6 +875,7 @@ final class AccountModel {
         case .invalidEmail:             return "account.error.invalidEmail"
         case .emailDeliveryFailed:      return "account.error.emailDelivery"
         case .emailInUse:               return "account.error.emailInUse"
+        case .identityAlreadyLinked:   return "account.error.whatsappInUse"
         // Our server refused Apple's or Google's token: said apart from the
         // provider's own sheet failing on the phone (`providerFailed`).
         case .invalidIDToken:           return "account.error.providerRejected"

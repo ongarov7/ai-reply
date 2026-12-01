@@ -227,7 +227,11 @@ func (s *Store) RegisterOTPAttempt(ctx context.Context, id string, now time.Time
 // CloseOTP — кодты себебімен жабады. Бұрын жабылған болса — ErrNotFound:
 // бір кодпен тек бір сұраныс кіре алады.
 func (s *Store) CloseOTP(ctx context.Context, id, reason string, now time.Time) error {
-	res, err := s.db.Writer().ExecContext(ctx, `
+	return closeOTP(ctx, s.db.Writer(), id, reason, now)
+}
+
+func closeOTP(ctx context.Context, db execer, id, reason string, now time.Time) error {
+	res, err := db.ExecContext(ctx, `
 		UPDATE otp_codes SET consumed_at = ?, consumed_reason = ?, updated_at = ?
 		WHERE id = ? AND consumed_at IS NULL`, ms(now), reason, ms(now), id)
 	return affected(res, err)

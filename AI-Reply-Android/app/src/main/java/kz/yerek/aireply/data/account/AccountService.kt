@@ -74,6 +74,12 @@ private data class GoogleSignInRequest(
 @Serializable
 private data class LinkEmailVerifyRequest(val email: String, val code: String)
 
+@Serializable
+private data class LinkPhoneCodeRequest(val phone: String, val locale: String)
+
+@Serializable
+private data class LinkPhoneVerifyRequest(val phone: String, val code: String)
+
 /** Only the fields that changed; everything else is left alone server-side. */
 @Serializable
 data class ProfileUpdate(
@@ -288,6 +294,21 @@ class AccountService(
         session.authenticated { token ->
             val body = json.encodeToString(LinkEmailVerifyRequest.serializer(), LinkEmailVerifyRequest(email, code))
             decode(AccountDto.serializer(), client().request("POST", "api/v1/me/email/otp/verify", body, token))
+        }
+
+    internal suspend fun requestLinkPhoneCode(phone: String, locale: String): WhatsAppChallengeDto =
+        session.authenticated { token ->
+            val body = json.encodeToString(LinkPhoneCodeRequest.serializer(), LinkPhoneCodeRequest(phone, locale))
+            decode(
+                WhatsAppChallengeDto.serializer(),
+                client().request("POST", "api/v1/me/phone/otp/request", body, token)
+            )
+        }
+
+    internal suspend fun verifyLinkPhoneCode(phone: String, code: String): AccountDto =
+        session.authenticated { token ->
+            val body = json.encodeToString(LinkPhoneVerifyRequest.serializer(), LinkPhoneVerifyRequest(phone, code))
+            decode(AccountDto.serializer(), client().request("POST", "api/v1/me/phone/otp/verify", body, token))
         }
 
     suspend fun recordLegalConsent(consent: StoredLegalConsent): LegalConsentDto =

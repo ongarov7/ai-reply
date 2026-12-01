@@ -46,6 +46,10 @@ func (s *Service) SignInMethods(ctx context.Context, userID string) ([]string, e
 	return s.repo.SignInMethods(ctx, userID)
 }
 
+func (s *Service) HasVerifiedPhone(ctx context.Context, userID, phone string) (bool, error) {
+	return s.repo.HasVerifiedPhone(ctx, userID, phone)
+}
+
 // Profile — профильді оқу.
 func (s *Service) Profile(ctx context.Context, userID string) (domain.Profile, error) {
 	return s.repo.Profile(ctx, userID)

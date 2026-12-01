@@ -24,21 +24,75 @@ enum EmailAddress {
     }
 }
 
-/// Formats an international number for the server's country and mobile-number checks.
-enum WhatsAppPhoneNumber {
-    static func normalized(_ raw: String) -> String? {
-        let compact = raw.filter { !$0.isWhitespace && !"().-".contains($0) }
-        let digits: Substring
-        if compact.hasPrefix("+") {
-            digits = compact.dropFirst()
-        } else if compact.hasPrefix("00") {
-            digits = compact.dropFirst(2)
-        } else {
-            return nil
+/// The editable national or international number. The server also checks the
+/// country and mobile prefix before sending a code.
+struct WhatsAppPhoneNumber: Equatable {
+    enum Format: Equatable {
+        case national, international
+
+        var prefix: String { self == .national ? "+7" : "+" }
+        var placeholder: String { self == .national ? "747 123 45 67" : "998 90 123 45 67" }
+    }
+
+    private(set) var format: Format = .national
+    private var digits = ""
+
+    init(_ text: String = "") { replaceText(text) }
+
+    var text: String {
+        guard format == .national else { return digits }
+        var rest = digits[...]
+        return [3, 3, 2, 2].compactMap { width -> Substring? in
+            guard !rest.isEmpty else { return nil }
+            let group = rest.prefix(width)
+            rest = rest.dropFirst(group.count)
+            return group
+        }.joined(separator: " ")
+    }
+
+    var normalized: String? {
+        switch format {
+        case .national:
+            guard digits.count == 10, digits.first != "0" else { return nil }
+        case .international:
+            guard (7...15).contains(digits.count), digits.first != "0",
+                  digits.first != "7" || digits.count == 11 else { return nil }
         }
-        guard (7...15).contains(digits.count), digits.first != "0",
-              digits.allSatisfy({ ("0"..."9").contains($0) }) else { return nil }
-        return "+" + String(digits)
+        return format.prefix + digits
+    }
+
+    mutating func selectFormat(_ newFormat: Format) {
+        guard newFormat != format else { return }
+        format = newFormat
+        digits = ""
+    }
+
+    mutating func replaceText(_ raw: String) {
+        let compact = raw.filter { !$0.isWhitespace && !"().-".contains($0) }
+        let explicitPrefixLength: Int
+        if compact.hasPrefix("+") {
+            explicitPrefixLength = 1
+        } else {
+            explicitPrefixLength = compact.hasPrefix("00") ? 2 : 0
+        }
+        let entered = compact.dropFirst(explicitPrefixLength)
+        guard entered.allSatisfy({ ("0"..."9").contains($0) }) else { return }
+
+        let hasDomesticPrefix = entered.first == "7" || entered.first == "8"
+        let isAppendingExtraDigit = digits.count == 10 && entered.hasPrefix(digits)
+        if explicitPrefixLength > 0 {
+            if entered.first == "7", entered.count <= 11 {
+                format = .national
+                digits = String(entered.dropFirst())
+            } else if entered.count <= 15 {
+                format = .international
+                digits = String(entered)
+            }
+        } else if format == .national, entered.count == 11, hasDomesticPrefix, !isAppendingExtraDigit {
+            digits = String(entered.dropFirst())
+        } else if entered.count <= (format == .national ? 10 : 15) {
+            digits = String(entered)
+        }
     }
 }
 
@@ -101,6 +155,59 @@ struct EmailField: View {
     private var borderColor: Color {
         if hasError { return .red }
         return isFocused.wrappedValue ? .accentColor : .clear
+    }
+}
+
+/// The phone number field used for signing in and linking WhatsApp.
+struct WhatsAppPhoneField: View {
+    @Binding var number: WhatsAppPhoneNumber
+    var isFocused: FocusState<Bool>.Binding
+    let hasError: Bool
+
+    var body: some View {
+        HStack(spacing: DS.Spacing.s) {
+            Menu {
+                Button { selectFormat(.national) } label: { Text(verbatim: "+7") }
+                Button("account.whatsapp.otherCountryCode") { selectFormat(.international) }
+            } label: {
+                HStack(spacing: DS.Spacing.xxs) {
+                    Text(verbatim: number.format.prefix)
+                        .fontWeight(.semibold)
+                    Image(systemName: "chevron.down")
+                        .font(.caption2.weight(.semibold))
+                        .accessibilityHidden(true)
+                }
+                .foregroundStyle(.primary)
+                .frame(minHeight: DS.Layout.minimumTouchTarget)
+            }
+            .accessibilityLabel(Text("account.whatsapp.countryCode"))
+            .accessibilityValue(Text(verbatim: number.format.prefix))
+
+            Divider().frame(height: 24)
+
+            TextField("", text: Binding(get: { number.text }, set: { number.replaceText($0) }),
+                      prompt: Text(verbatim: number.format.placeholder))
+                .keyboardType(.phonePad)
+                .textContentType(.telephoneNumber)
+                .autocorrectionDisabled()
+                .focused(isFocused)
+                .accessibilityLabel(Text("account.whatsapp.phoneNumber"))
+                .accessibilityIdentifier("auth.whatsapp.phone")
+        }
+        .padding(.horizontal, DS.Spacing.m)
+        .frame(minHeight: 54)
+        .background(RoundedRectangle(cornerRadius: DS.Radius.large).fill(Color.dsSurface))
+        .overlay(RoundedRectangle(cornerRadius: DS.Radius.large).strokeBorder(borderColor, lineWidth: 2))
+    }
+
+    private var borderColor: Color {
+        if hasError { return .red }
+        return isFocused.wrappedValue ? .accentColor : .clear
+    }
+
+    private func selectFormat(_ format: WhatsAppPhoneNumber.Format) {
+        number.selectFormat(format)
+        isFocused.wrappedValue = true
     }
 }
 

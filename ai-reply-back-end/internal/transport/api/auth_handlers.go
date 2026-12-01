@@ -50,6 +50,17 @@ type requestOTPResponse struct {
 	DemoMode    bool   `json:"demo_mode"`
 }
 
+func toOTPChallenge(challenge auth.Challenge) requestOTPResponse {
+	return requestOTPResponse{
+		Kind:        challenge.Kind,
+		Masked:      challenge.Masked,
+		Channel:     challenge.Channel,
+		ExpiresIn:   challenge.ExpiresIn,
+		ResendAfter: challenge.ResendAfter,
+		DemoMode:    challenge.DemoMode,
+	}
+}
+
 // handleRequestOTP — кодты сұрау.
 func (s *Server) handleRequestOTP(w http.ResponseWriter, r *http.Request) {
 	var body requestOTPRequest
@@ -62,14 +73,7 @@ func (s *Server) handleRequestOTP(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, err)
 		return
 	}
-	httpx.JSON(w, http.StatusOK, requestOTPResponse{
-		Kind:        challenge.Kind,
-		Masked:      challenge.Masked,
-		Channel:     challenge.Channel,
-		ExpiresIn:   challenge.ExpiresIn,
-		ResendAfter: challenge.ResendAfter,
-		DemoMode:    challenge.DemoMode,
-	})
+	httpx.JSON(w, http.StatusOK, toOTPChallenge(challenge))
 }
 
 type verifyOTPRequest struct {

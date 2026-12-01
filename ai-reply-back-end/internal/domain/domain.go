@@ -35,6 +35,7 @@ const (
 const (
 	OTPPurposeLogin     = "login"
 	OTPPurposeLinkEmail = "link_email"
+	OTPPurposeLinkPhone = "link_phone"
 	// OTPPurposeDelete — тіркелгіні веб-беттен жою (/account/delete).
 	OTPPurposeDelete = "delete"
 )
@@ -497,6 +498,7 @@ var (
 	ErrOTPCooldown             = errors.New("otp resend cooldown")
 	ErrEmailDelivery           = errors.New("email delivery failed")
 	ErrEmailInUse              = errors.New("email belongs to another account")
+	ErrPhoneInUse              = errors.New("phone belongs to another account")
 	ErrInvalidIDToken          = errors.New("invalid identity token")
 	ErrAuthProviderUnavailable = errors.New("auth provider unavailable")
 

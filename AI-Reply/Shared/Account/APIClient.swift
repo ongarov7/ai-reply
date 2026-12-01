@@ -32,6 +32,8 @@ enum APIError: Error, Equatable, Sendable {
     case emailDeliveryFailed
     /// The address belongs to another account.
     case emailInUse
+    /// The sign-in identity belongs to another account.
+    case identityAlreadyLinked
     /// Google or Apple returned a token the server did not accept.
     case invalidIDToken
     /// The sign-in provider is not configured on the server, or unreachable.
@@ -303,6 +305,7 @@ struct APIClient: Sendable {
         case "INVALID_EMAIL":                   return .invalidEmail
         case "EMAIL_DELIVERY_FAILED":           return .emailDeliveryFailed
         case "EMAIL_ALREADY_IN_USE":            return .emailInUse
+        case "IDENTITY_ALREADY_LINKED":         return .identityAlreadyLinked
         case "INVALID_ID_TOKEN":                return .invalidIDToken
         case "AUTH_PROVIDER_UNAVAILABLE":       return .authProviderUnavailable
         case "DAILY_LIMIT_REACHED":

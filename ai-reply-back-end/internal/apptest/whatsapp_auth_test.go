@@ -103,7 +103,7 @@ func TestWhatsAppOTPQueuesBeforeVerificationAndSignsIntoLegacyAccount(t *testing
 
 	session := verify("0042")
 	mustStatus(t, session, http.StatusOK, "")
-	if session.str("user", "id") != legacy.ID || session.str("access_token") == "" || session.body["is_new_user"] != false {
+	if session.str("user", "id") != legacy.ID || session.str("user", "verified_phone") != phone || session.str("access_token") == "" || session.body["is_new_user"] != false {
 		t.Fatalf("legacy account not restored: %s", session.raw)
 	}
 	mustStatus(t, verify("0042"), http.StatusBadRequest, "OTP_ALREADY_USED")

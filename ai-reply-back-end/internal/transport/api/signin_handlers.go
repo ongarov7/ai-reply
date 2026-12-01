@@ -152,3 +152,43 @@ func (s *Server) handleLinkEmailVerify(w http.ResponseWriter, r *http.Request) {
 	}
 	s.writeMe(w, r, updated)
 }
+
+type linkPhoneRequest struct {
+	Phone  string `json:"phone"`
+	Locale string `json:"locale"`
+}
+
+func (s *Server) handleLinkPhoneRequest(w http.ResponseWriter, r *http.Request) {
+	user, _ := UserFrom(r.Context())
+	var body linkPhoneRequest
+	if err := httpx.Decode(w, r, s.cfg.Limits.RequestBodyBytes, &body); err != nil {
+		httpx.Fail(w, err)
+		return
+	}
+	challenge, err := s.auth.RequestLinkPhoneOTP(r.Context(), user, body.Phone, traits.Clamp(body.Locale, 8))
+	if err != nil {
+		httpx.Fail(w, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, toOTPChallenge(challenge))
+}
+
+type linkPhoneVerifyRequest struct {
+	Phone string `json:"phone"`
+	Code  string `json:"code"`
+}
+
+func (s *Server) handleLinkPhoneVerify(w http.ResponseWriter, r *http.Request) {
+	user, _ := UserFrom(r.Context())
+	var body linkPhoneVerifyRequest
+	if err := httpx.Decode(w, r, s.cfg.Limits.RequestBodyBytes, &body); err != nil {
+		httpx.Fail(w, err)
+		return
+	}
+	updated, err := s.auth.VerifyLinkPhoneOTP(r.Context(), user, body.Phone, body.Code)
+	if err != nil {
+		httpx.Fail(w, err)
+		return
+	}
+	s.writeMe(w, r, updated)
+}

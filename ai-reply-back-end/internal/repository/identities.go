@@ -154,6 +154,68 @@ func (s *Store) AttachEmail(ctx context.Context, userID, email string, at time.T
 	return err
 }
 
+// AttachPhone records a proven number for the existing account. If either
+// users.phone or the sign-in identity belongs elsewhere, both writes roll back.
+// An older phone account can verify the same number to backfill its identity.
+func (s *Store) AttachPhone(ctx context.Context, userID, phone, country string, at time.Time) error {
+	return s.db.Tx(ctx, func(tx *sql.Tx) error {
+		return attachPhone(ctx, tx, userID, phone, country, at)
+	})
+}
+
+// VerifyPhoneLink consumes the proven code and adds the phone together. A
+// failed write cannot take away the user's ability to retry the same code.
+func (s *Store) VerifyPhoneLink(ctx context.Context, otpID, userID, phone, country string, at time.Time) error {
+	return s.db.Tx(ctx, func(tx *sql.Tx) error {
+		if err := closeOTP(ctx, tx, otpID, domain.OTPReasonVerified, at); err != nil {
+			return err
+		}
+		return attachPhone(ctx, tx, userID, phone, country, at)
+	})
+}
+
+func attachPhone(ctx context.Context, tx *sql.Tx, userID, phone, country string, at time.Time) error {
+	res, err := tx.ExecContext(ctx, `
+		UPDATE users SET phone = ?, updated_at = ?
+		WHERE id = ? AND status = ? AND deleted_at IS NULL AND (phone IS NULL OR phone = '' OR phone = ?)`,
+		phone, ms(at), userID, domain.UserActive, phone)
+	if isUnique(err) {
+		return domain.ErrPhoneInUse
+	}
+	err = affected(res, err)
+	if errors.Is(err, domain.ErrNotFound) {
+		return domain.ConflictField("phone", "account cannot add this phone number")
+	}
+	if err != nil {
+		return err
+	}
+	res, err = tx.ExecContext(ctx, `
+		INSERT INTO auth_identities (id, user_id, kind, value, country, verified_at, created_at, updated_at)
+		VALUES (?,?,?,?,?,?,?,?)
+		ON CONFLICT (kind, value) DO UPDATE SET
+			country = excluded.country,
+			verified_at = COALESCE(auth_identities.verified_at, excluded.verified_at),
+			updated_at = excluded.updated_at
+		WHERE auth_identities.user_id = excluded.user_id`,
+		traits.NewID(), userID, domain.IdentityPhone, phone, country, ms(at), ms(at), ms(at))
+	err = affected(res, err)
+	if errors.Is(err, domain.ErrNotFound) {
+		return domain.ErrPhoneInUse
+	}
+	return err
+}
+
+// HasVerifiedPhone distinguishes a verified sign-in identity from a historic
+// number stored only on the user row.
+func (s *Store) HasVerifiedPhone(ctx context.Context, userID, phone string) (bool, error) {
+	var verified bool
+	err := s.db.Reader().QueryRowContext(ctx, `
+		SELECT EXISTS (SELECT 1 FROM auth_identities
+		               WHERE user_id = ? AND kind = ? AND value = ? AND verified_at IS NOT NULL)`,
+		userID, domain.IdentityPhone, phone).Scan(&verified)
+	return verified, err
+}
+
 // SignInMethods — қолданушының кіру тәсілдері, тұрақты ретпен (apple, email, google, phone).
 func (s *Store) SignInMethods(ctx context.Context, userID string) ([]string, error) {
 	rows, err := s.db.Reader().QueryContext(ctx,

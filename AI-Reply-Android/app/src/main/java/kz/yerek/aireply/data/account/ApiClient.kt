@@ -51,6 +51,8 @@ sealed interface ApiError {
     data object EmailDeliveryFailed : ApiError
     /** The address already belongs to another account. */
     data object EmailInUse : ApiError
+    /** The verified credential already belongs to another account. */
+    data object IdentityAlreadyLinked : ApiError
     /** The server refused Google's ID token. Not a session problem: nothing to refresh. */
     data object InvalidIdToken : ApiError
     /** The server cannot check Google or Apple tokens right now. */
@@ -321,6 +323,7 @@ class ApiClient(
                 "INVALID_EMAIL" -> return ApiError.InvalidEmail
                 "EMAIL_DELIVERY_FAILED" -> return ApiError.EmailDeliveryFailed
                 "EMAIL_ALREADY_IN_USE" -> return ApiError.EmailInUse
+                "IDENTITY_ALREADY_LINKED" -> return ApiError.IdentityAlreadyLinked
                 // A 401, but about Google's token, not ours: no refresh, no sign-out.
                 "INVALID_ID_TOKEN" -> return ApiError.InvalidIdToken
                 "AUTH_PROVIDER_UNAVAILABLE" -> return ApiError.AuthProviderUnavailable

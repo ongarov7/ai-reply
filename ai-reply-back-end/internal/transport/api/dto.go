@@ -11,14 +11,15 @@ import (
 // DTO-лар әдейі бөлек: дерекқор құрылымы ешқашан сыртқа шықпайды.
 
 type userDTO struct {
-	ID         string `json:"id"`
-	Phone      string `json:"phone,omitempty"`
-	Email      string `json:"email,omitempty"`
-	Status     string `json:"status"`
-	Locale     string `json:"locale"`
-	Platform   string `json:"platform,omitempty"`
-	CreatedAt  string `json:"created_at"`
-	Onboarding bool   `json:"onboarding_completed"`
+	ID            string `json:"id"`
+	Phone         string `json:"phone,omitempty"`
+	VerifiedPhone string `json:"verified_phone,omitempty"`
+	Email         string `json:"email,omitempty"`
+	Status        string `json:"status"`
+	Locale        string `json:"locale"`
+	Platform      string `json:"platform,omitempty"`
+	CreatedAt     string `json:"created_at"`
+	Onboarding    bool   `json:"onboarding_completed"`
 	// AuthProviders — кіру тәсілдері: apple | email | google | phone.
 	AuthProviders []string `json:"auth_providers"`
 	// PreferredLanguage — kk | ru | en | uz, "" — қолданушы әлі таңдамаған.

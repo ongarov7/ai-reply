@@ -206,11 +206,22 @@ track, а тестерам говорят закрыть приложение и
 | DELETE | `/api/v1/me` | удаление аккаунта (`POST /api/v1/me/delete` — то же самое) |
 | POST | `/api/v1/me/email/otp/request` | код на почту, которую нужно добавить к аккаунту (для старых аккаунтов «только телефон») |
 | POST | `/api/v1/me/email/otp/verify` | `{ "email", "code" }` → почта привязана, ответ как у `GET /me`; `CONFLICT`, если почта у аккаунта уже есть; `EMAIL_ALREADY_IN_USE`, если адрес занят |
+| POST | `/api/v1/me/phone/otp/request` | `{ "phone", "locale" }` → такой же код WhatsApp и время ожидания, как при входе по номеру |
+| POST | `/api/v1/me/phone/otp/verify` | `{ "phone", "code" }` → обновлённый `GET /me` с `user.verified_phone` |
+
+Чтобы добавить WhatsApp к существующему аккаунту, сначала войдите в него
+прежним способом. Клиент показывает привязку при `features.whatsapp_link=true`.
+Код действует для привязки к текущему аккаунту. После подтверждения входы
+по номеру и по прежнему способу ведут к одному аккаунту с теми же подпиской,
+историей и лимитами. Номер другого аккаунта даёт `409 IDENTITY_ALREADY_LINKED`
+только после проверки кода. При наличии другого номера в текущем аккаунте
+сервер возвращает `409 CONFLICT`. Для подтверждённого номера `user.verified_phone`
+содержит номер в E.164 и присутствует в ответах входа и `GET /me`.
 
 ### GET /api/v1/config
 
 ```json
-{ "features": { "email_otp": true, "whatsapp_otp": true, "google_sign_in": true, "apple_sign_in": true, "compose": true,
+{ "features": { "email_otp": true, "whatsapp_otp": true, "whatsapp_link": true, "google_sign_in": true, "apple_sign_in": true, "compose": true,
                 "reply_preferences": true, "sender_profile": true, "instruction_polish": true,
                 "voice_transcription": true,
                 "product_events": true, "installations": true, "push_notifications": true,

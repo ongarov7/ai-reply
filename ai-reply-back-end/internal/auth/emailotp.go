@@ -200,7 +200,7 @@ func (s *Service) consumeEmailOTP(ctx context.Context, rawEmail, code, purpose s
 	}
 
 	if err := s.consumeOTP(ctx, domain.IdentityEmail, address, purpose, "",
-		hashOTP(s.emailOTPKey, domain.IdentityEmail, purpose, address, code)); err != nil {
+		hashOTP(s.emailOTPKey, domain.IdentityEmail, purpose, address, code), nil); err != nil {
 		return "", err
 	}
 	return address, nil

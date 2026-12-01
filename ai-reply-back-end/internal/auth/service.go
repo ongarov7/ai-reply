@@ -156,7 +156,7 @@ func (s *Service) RequestOTP(ctx context.Context, rawIdentifier, locale string) 
 		return Challenge{Kind: identity.Kind, Masked: challenge.MaskedEmail, Channel: channel,
 			ExpiresIn: challenge.ExpiresIn, ResendAfter: challenge.ResendAfter, DemoMode: challenge.DemoMode}, nil
 	}
-	return s.requestPhoneOTP(ctx, identity, locale)
+	return s.requestPhoneOTP(ctx, identity, locale, domain.OTPPurposeLogin)
 }
 
 // VerifyOTP — кодты тексеріп, сессия ашады. Жаңа қолданушы осы жерде жасалады.

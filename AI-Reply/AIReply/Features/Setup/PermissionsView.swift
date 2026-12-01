@@ -66,6 +66,10 @@ struct PermissionsView: View {
             }
 
             Section("tutorial.videos") {
+                NavigationLink { SetupPermissionsTutorialView() } label: {
+                    Label("tutorial.setup.title", systemImage: "play.rectangle")
+                }
+                .accessibilityIdentifier("permissions.setupGuide")
                 NavigationLink { VoiceTutorialView() } label: {
                     Label("tutorial.voice.title", systemImage: "play.rectangle")
                 }

@@ -11,7 +11,10 @@ struct SignInAddressView: View {
     @Environment(AccountModel.self) private var account
 
     let method: Method
+    var isLinkingExistingAccount = false
+    var onLinkExistingWhatsApp: ((WhatsAppPhoneNumber) -> Void)? = nil
     @State private var address = ""
+    @State private var phone = WhatsAppPhoneNumber()
     @FocusState private var isFocused: Bool
 
     var body: some View {
@@ -20,7 +23,7 @@ struct SignInAddressView: View {
                 VStack(alignment: .leading, spacing: DS.Spacing.s) {
                     Text(LocalizedStringKey(method == .email ? "account.email.title" : "account.whatsapp.title"))
                         .font(.title.weight(.semibold))
-                    Text(LocalizedStringKey(method == .email ? "account.email.subtitle" : "account.whatsapp.subtitle"))
+                    Text(subtitle)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
@@ -29,7 +32,7 @@ struct SignInAddressView: View {
                     EmailField(text: $address, isFocused: $isFocused, hasError: account.errorKey != nil,
                                onSubmit: submit)
                 } else {
-                    phoneField
+                    WhatsAppPhoneField(number: $phone, isFocused: $isFocused, hasError: account.errorKey != nil)
                 }
 
                 if let errorKey = account.errorKey {
@@ -47,40 +50,34 @@ struct SignInAddressView: View {
                 .disabled(account.isBusy || destination == nil)
                 .accessibilityIdentifier(method == .email ? "auth.email.continue" : "auth.whatsapp.continue")
 
+                if let onLinkExistingWhatsApp {
+                    Button("account.whatsapp.linkExisting") {
+                        isFocused = false
+                        onLinkExistingWhatsApp(phone)
+                    }
+                    .font(.subheadline)
+                    .frame(minHeight: DS.Layout.minimumTouchTarget)
+                    .disabled(account.isBusy)
+                    .accessibilityIdentifier("auth.whatsapp.linkExisting")
+                }
+
                 Button("common.back") { account.cancelCodeSignIn() }
                     .font(.subheadline)
                     .disabled(account.isBusy)
             }
         }
         .onAppear {
-            if address.isEmpty { address = method == .email ? account.pendingEmail : account.pendingPhone }
+            if method == .email, address.isEmpty { address = account.pendingEmail }
+            if method == .whatsApp, phone.text.isEmpty { phone = WhatsAppPhoneNumber(account.pendingPhone) }
             isFocused = true
         }
     }
 
-    private var phoneField: some View {
-        TextField("", text: $address, prompt: Text(verbatim: "+7 701 123 45 67"))
-            .keyboardType(.phonePad)
-            .textContentType(.telephoneNumber)
-            .autocorrectionDisabled()
-            .focused($isFocused)
-            .padding(.horizontal, DS.Spacing.m)
-            .frame(minHeight: 54)
-            .background(
-                RoundedRectangle(cornerRadius: DS.Radius.large, style: .continuous)
-                    .fill(Color.dsSurface)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: DS.Radius.large, style: .continuous)
-                    .stroke(phoneBorderColor, lineWidth: 2)
-            )
-            .accessibilityLabel(Text("account.whatsapp.phoneNumber"))
-            .accessibilityIdentifier("auth.whatsapp.phone")
-    }
-
-    private var phoneBorderColor: Color {
-        if account.errorKey != nil { return .red }
-        return isFocused ? .accentColor : .clear
+    private var subtitle: LocalizedStringKey {
+        switch method {
+        case .email: isLinkingExistingAccount ? "account.whatsapp.existingEmail" : "account.email.subtitle"
+        case .whatsApp: "account.whatsapp.subtitle"
+        }
     }
 
     private var destination: AccountModel.SignInCodeDestination? {
@@ -89,7 +86,7 @@ struct SignInAddressView: View {
             guard EmailAddress.isPlausible(address) else { return nil }
             return .email(EmailAddress.normalized(address))
         case .whatsApp:
-            guard let number = WhatsAppPhoneNumber.normalized(address) else { return nil }
+            guard let number = phone.normalized else { return nil }
             return .whatsApp(number)
         }
     }

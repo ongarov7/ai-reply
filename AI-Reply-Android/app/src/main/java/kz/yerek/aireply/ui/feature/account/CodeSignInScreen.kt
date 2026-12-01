@@ -22,8 +22,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import kz.yerek.aireply.R
@@ -48,9 +52,10 @@ fun CodeSignInScreen(delivery: AccountController.CodeDelivery) {
     val useWhatsApp = delivery == AccountController.CodeDelivery.WhatsApp
     val title = if (useWhatsApp) R.string.account_whatsapp_title else R.string.account_email_title
     val subtitle = if (useWhatsApp) R.string.account_whatsapp_subtitle else R.string.account_email_subtitle
-    val label = if (useWhatsApp) R.string.account_phone_placeholder else R.string.account_email_placeholder
     var identifier by rememberSaveable(delivery) {
-        mutableStateOf(if (useWhatsApp) state.pendingPhone else state.pendingEmail)
+        mutableStateOf(
+            if (useWhatsApp) PhoneNumber.editable(state.pendingPhone).orEmpty() else state.pendingEmail
+        )
     }
     val plausible = if (useWhatsApp) {
         PhoneNumber.normalized(identifier) != null
@@ -79,29 +84,34 @@ fun CodeSignInScreen(delivery: AccountController.CodeDelivery) {
             )
         }
 
-        OutlinedTextField(
-            value = identifier,
-            onValueChange = { identifier = it.trimStart() },
-            label = { Text(stringResource(label)) },
-            placeholder = if (useWhatsApp) {
-                { Text("+7 701 123 45 67") }
-            } else {
-                null
-            },
-            enabled = !state.busy,
-            singleLine = true,
-            isError = state.errorMessage != null,
-            keyboardOptions = KeyboardOptions(
-                keyboardType = if (useWhatsApp) KeyboardType.Phone else KeyboardType.Email,
-                imeAction = ImeAction.Go,
-                autoCorrectEnabled = false
-            ),
-            keyboardActions = KeyboardActions(onGo = { submit() }),
-            shape = RoundedCornerShape(Radius.medium),
-            modifier = Modifier
-                .fillMaxWidth()
-                .focusRequester(focus)
-        )
+        val fieldModifier = Modifier.fillMaxWidth().focusRequester(focus)
+        if (useWhatsApp) {
+            WhatsAppNumberField(
+                value = identifier,
+                onValueChange = { identifier = it },
+                enabled = !state.busy,
+                isError = state.errorMessage != null,
+                onSubmit = ::submit,
+                modifier = fieldModifier
+            )
+        } else {
+            OutlinedTextField(
+                value = identifier,
+                onValueChange = { identifier = it.trimStart() },
+                label = { Text(stringResource(R.string.account_email_placeholder)) },
+                enabled = !state.busy,
+                singleLine = true,
+                isError = state.errorMessage != null,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Email,
+                    imeAction = ImeAction.Go,
+                    autoCorrectEnabled = false
+                ),
+                keyboardActions = KeyboardActions(onGo = { submit() }),
+                shape = RoundedCornerShape(Radius.medium),
+                modifier = fieldModifier
+            )
+        }
 
         state.errorMessage?.let { message ->
             Text(
@@ -118,6 +128,14 @@ fun CodeSignInScreen(delivery: AccountController.CodeDelivery) {
                 loading = state.busy,
                 onClick = ::submit
             )
+            if (useWhatsApp && state.features?.whatsAppLink == true) {
+                SecondaryButton(
+                    text = stringResource(R.string.account_whatsapp_existing_account),
+                    enabled = !state.busy,
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = { account.signInToLinkWhatsApp(identifier) }
+                )
+            }
             SecondaryButton(
                 text = stringResource(R.string.common_back),
                 enabled = !state.busy,
@@ -125,5 +143,65 @@ fun CodeSignInScreen(delivery: AccountController.CodeDelivery) {
                 onClick = account::cancelCodeSignIn
             )
         }
+    }
+}
+
+@Composable
+internal fun WhatsAppNumberField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    enabled: Boolean,
+    isError: Boolean,
+    onSubmit: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val showDefaultCountryCode = !value.startsWith('+')
+    OutlinedTextField(
+        value = value,
+        onValueChange = { PhoneNumber.editable(it, previous = value)?.let(onValueChange) },
+        label = { Text(stringResource(R.string.account_phone_placeholder)) },
+        leadingIcon = if (showDefaultCountryCode) {
+            { Text(PhoneNumber.DEFAULT_COUNTRY_CODE) }
+        } else {
+            null
+        },
+        placeholder = if (showDefaultCountryCode) {
+            { Text("747 123 45 67") }
+        } else {
+            null
+        },
+        visualTransformation = WhatsAppNumberTransformation,
+        enabled = enabled,
+        singleLine = true,
+        isError = isError,
+        keyboardOptions = KeyboardOptions(
+            keyboardType = KeyboardType.Phone,
+            imeAction = ImeAction.Go,
+            autoCorrectEnabled = false
+        ),
+        keyboardActions = KeyboardActions(onGo = { onSubmit() }),
+        shape = RoundedCornerShape(Radius.medium),
+        modifier = modifier
+    )
+}
+
+internal object WhatsAppNumberTransformation : VisualTransformation {
+    private val groupBreaks = listOf(3, 6, 8)
+
+    override fun filter(text: AnnotatedString): TransformedText {
+        if (text.text.startsWith('+')) return TransformedText(text, OffsetMapping.Identity)
+        val display = buildString {
+            text.text.forEachIndexed { index, digit ->
+                if (index in groupBreaks) append(' ')
+                append(digit)
+            }
+        }
+        return TransformedText(AnnotatedString(display), object : OffsetMapping {
+            override fun originalToTransformed(offset: Int): Int =
+                offset + groupBreaks.count { it < offset }
+
+            override fun transformedToOriginal(offset: Int): Int =
+                display.take(offset).count { it != ' ' }
+        })
     }
 }

@@ -39,6 +39,7 @@ extension AccountAPI {
     struct User: Decodable, Sendable, Equatable {
         let id: String
         let phone: String?
+        let verifiedPhone: String?
         let email: String?
         let status: String
         let locale: String
@@ -53,6 +54,7 @@ extension AccountAPI {
 
         enum CodingKeys: String, CodingKey {
             case id, phone, email, status, locale
+            case verifiedPhone = "verified_phone"
             case onboardingCompleted = "onboarding_completed"
             case authProviders = "auth_providers"
             case preferredLanguage = "preferred_language"
@@ -60,7 +62,7 @@ extension AccountAPI {
 
         /// The same account after the server confirmed a new language.
         func withPreferredLanguage(_ code: String) -> User {
-            User(id: id, phone: phone, email: email, status: status, locale: locale,
+            User(id: id, phone: phone, verifiedPhone: verifiedPhone, email: email, status: status, locale: locale,
                  onboardingCompleted: onboardingCompleted, authProviders: authProviders,
                  preferredLanguage: code)
         }
@@ -68,9 +70,8 @@ extension AccountAPI {
         /// What the user recognises themselves by.
         var identifier: String { email ?? phone ?? "" }
         var isActive: Bool { status == "active" }
-        /// Accounts opened with a phone number have no address to sign in
-        /// with once phone sign-in is gone; Settings offers to add one.
         var needsEmail: Bool { (email ?? "").isEmpty }
+        var needsWhatsApp: Bool { (verifiedPhone ?? "").isEmpty }
     }
 
     /// Server-side copy of the personalisation answers.
@@ -400,6 +401,7 @@ extension AccountAPI {
         /// Sign-in methods the server accepts right now. nil on older servers.
         let emailOTP: Bool?
         var whatsappOTP: Bool? = nil
+        var whatsappLink: Bool? = nil
         let googleSignIn: Bool?
         let appleSignIn: Bool?
         /// `POST /api/v1/installations` exists. A missing key is "no": the app
@@ -447,6 +449,7 @@ extension AccountAPI {
             case productEvents = "product_events"
             case emailOTP = "email_otp"
             case whatsappOTP = "whatsapp_otp"
+            case whatsappLink = "whatsapp_link"
             case googleSignIn = "google_sign_in"
             case appleSignIn = "apple_sign_in"
             case installations

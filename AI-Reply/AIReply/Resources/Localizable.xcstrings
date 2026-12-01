@@ -2408,6 +2408,64 @@
         }
       }
     },
+    "account.error.whatsappAlreadyOnAccount" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A different phone number is already associated with this account."
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бұл тіркелгіге басқа телефон нөмірі тіркелген."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "За этим аккаунтом уже закреплён другой номер телефона."
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu hisobga boshqa telefon raqami biriktirilgan."
+          }
+        }
+      }
+    },
+    "account.error.whatsappInUse" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This WhatsApp number is already linked to another account. Sign in to that account to continue."
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бұл WhatsApp нөмірі басқа тіркелгіге қосылған. Жалғастыру үшін сол тіркелгіге кіріңіз."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот номер WhatsApp уже привязан к другому аккаунту. Чтобы продолжить, войдите в тот аккаунт."
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu WhatsApp raqami boshqa hisobga biriktirilgan. Davom etish uchun o‘sha hisobga kiring."
+          }
+        }
+      }
+    },
     "account.legal.footer" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2524,6 +2582,122 @@
         }
       }
     },
+    "account.whatsapp.countryCode" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Country code"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ел коды"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Код страны"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mamlakat kodi"
+          }
+        }
+      }
+    },
+    "account.whatsapp.existingEmail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter the e-mail you use to sign in. Then verify WhatsApp for the same account."
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кіру үшін қолданатын поштаңызды енгізіңіз. Содан кейін осы тіркелгі үшін WhatsApp нөміріңізді растаңыз."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Введите почту, с которой вы уже входили. После входа подтвердите номер WhatsApp для этого же аккаунта."
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kirish uchun ishlatadigan e-pochtangizni kiriting. So‘ng shu hisob uchun WhatsApp raqamingizni tasdiqlang."
+          }
+        }
+      }
+    },
+    "account.whatsapp.linkExisting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in to an existing account and link WhatsApp"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бар тіркелгіге кіріп, WhatsApp нөмірін қосу"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Войти в существующий аккаунт и привязать WhatsApp"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mavjud hisobga kirish va WhatsApp raqamini biriktirish"
+          }
+        }
+      }
+    },
+    "account.whatsapp.otherCountryCode" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other country code"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Басқа ел коды"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Другой код страны"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boshqa mamlakat kodi"
+          }
+        }
+      }
+    },
     "account.whatsapp.phoneNumber" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2559,25 +2733,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enter your mobile number with its country code. We’ll send a 4-digit code in WhatsApp."
+            "value" : "Enter your mobile number. We’ll send a 4-digit code in WhatsApp."
           }
         },
         "kk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ұялы телефон нөміріңізді ел кодымен енгізіңіз. WhatsApp арқылы 4 таңбалы код жібереміз."
+            "value" : "Ұялы телефон нөміріңізді енгізіңіз. WhatsApp арқылы 4 таңбалы код жібереміз."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Введите номер телефона с кодом страны. Мы отправим код из 4 цифр в WhatsApp."
+            "value" : "Введите номер телефона. Мы отправим код из 4 цифр в WhatsApp."
           }
         },
         "uz" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mobil telefon raqamingizni mamlakat kodi bilan kiriting. WhatsApp orqali 4 xonali kod yuboramiz."
+            "value" : "Mobil telefon raqamingizni kiriting. WhatsApp orqali 4 xonali kod yuboramiz."
           }
         }
       }
@@ -10258,25 +10432,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sign-in by phone number is no longer available. Add an e-mail address to keep access to this account, its plan and history."
+            "value" : "Verify an e-mail to add another way to sign in to this account."
           }
         },
         "kk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Телефон нөмірімен кіру енді қолжетімсіз. Осы тіркелгіге, оның тарифі мен тарихына кіруді сақтау үшін пошта мекенжайын қосыңыз."
+            "value" : "Осы тіркелгіге кірудің тағы бір жолын қосу үшін поштаңызды растаңыз."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Вход по номеру телефона больше недоступен. Добавьте почту, чтобы сохранить доступ к аккаунту, тарифу и истории."
+            "value" : "Подтвердите почту, чтобы добавить ещё один способ входа в этот аккаунт."
           }
         },
         "uz" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Telefon raqami orqali kirish endi mavjud emas. Hisob, tarif va tarixga kirishni saqlab qolish uchun e-pochta qoʻshing."
+            "value" : "Bu hisobga kirishning yana bir usulini qo‘shish uchun e-pochtangizni tasdiqlang."
           }
         }
       }
@@ -10287,25 +10461,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Add an e-mail so you can sign in to this account again after signing out."
+            "value" : "Add an e-mail as another way to sign in to this account."
           }
         },
         "kk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Шыққаннан кейін осы тіркелгіге қайта кіру үшін пошта қосыңыз."
+            "value" : "Осы тіркелгіге кірудің тағы бір жолы ретінде пошта қосыңыз."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Добавьте почту, чтобы снова войти в этот аккаунт после выхода."
+            "value" : "Добавьте почту как ещё один способ входа в этот аккаунт."
           }
         },
         "uz" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chiqqaningizdan keyin bu hisobga qayta kirish uchun e-pochta qoʻshing."
+            "value" : "Bu hisobga kirishning yana bir usuli sifatida e-pochta qo‘shing."
           }
         }
       }
@@ -10335,6 +10509,93 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "E-pochta qoʻshish"
+          }
+        }
+      }
+    },
+    "settings.account.addWhatsApp" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link WhatsApp"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhatsApp қосу"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Привязать WhatsApp"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhatsApp’ni biriktirish"
+          }
+        }
+      }
+    },
+    "settings.account.addWhatsApp.body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a phone number and verify it with a code sent in WhatsApp. Then you can use it to sign in to this account."
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Телефон нөміріңізді енгізіп, WhatsApp арқылы жіберілген кодпен растаңыз. Содан кейін осы нөмірмен тіркелгіге кіре аласыз."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Введите номер телефона и подтвердите его кодом из WhatsApp. Затем по этому номеру можно будет войти в этот аккаунт."
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Telefon raqamingizni kiriting va uni WhatsApp orqali yuborilgan kod bilan tasdiqlang. Keyin shu raqam bilan hisobga kira olasiz."
+          }
+        }
+      }
+    },
+    "settings.account.addWhatsApp.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link WhatsApp"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhatsApp қосу"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Привязать WhatsApp"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhatsApp’ni biriktirish"
           }
         }
       }
@@ -10422,6 +10683,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hisob oʻchirilsinmi?"
+          }
+        }
+      }
+    },
+    "settings.account.email" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "E-mail"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Электрондық пошта"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Почта"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "E-pochta"
           }
         }
       }
@@ -17229,6 +17519,383 @@
     "·" : {
       "comment" : "A period.",
       "isCommentAutoGenerated" : true
+    },
+    "tutorial.setup.keyboardFullAccess.body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn on Allow Full Access for the AI Reply keyboard. For automatic pasting, go to AI Reply in iPhone Settings and choose Paste from Other Apps → Allow. This setting can appear after the first paste request."
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI Reply пернетақтасына толық рұқсат беріңіз. Автоматты түрде қою үшін iPhone реттеулерінен AI Reply бөлімін ашып, басқа қолданбалардан қоюға рұқсат беріңіз. Бұл параметр алғашқы қою сұрауынан кейін пайда болуы мүмкін."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включите «Разрешить полный доступ» для клавиатуры AI Reply. Для автоматической вставки откройте AI Reply в «Настройках» iPhone и выберите «Вставка из других приложений» → «Разрешить». Этот пункт может появиться после первого запроса на вставку."
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI Reply klaviaturasi uchun to‘liq ruxsatni yoqing. Avtomatik joylash uchun iPhone sozlamalaridan AI Reply’ni oching va boshqa ilovalardan joylashga ruxsat bering. Bu band birinchi joylash so‘rovidan keyin paydo bo‘lishi mumkin."
+          }
+        }
+      }
+    },
+    "tutorial.setup.keyboardFullAccess.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set up Full Access and paste"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Толық рұқсат пен қоюды баптау"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Настройте полный доступ и вставку"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To‘liq ruxsat va joylashni sozlash"
+          }
+        }
+      }
+    },
+    "tutorial.setup.keyboardInstallation.body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find AI Reply in iPhone Settings and turn it on under Keyboards. If you don’t see Keyboards, open Settings → General → Keyboard → Keyboards → Add New Keyboard and select AI Reply."
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone реттеулерінен AI Reply деп іздеп, «Пернетақталар» бөлімінде оны қосыңыз. Бұл бөлім көрінбесе, «Реттеулер» → «Негізгі» → «Пернетақта» → «Пернетақталар» → «Жаңа пернетақта қосу» жолымен өтіп, AI Reply таңдаңыз."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Найдите AI Reply в «Настройках» iPhone и включите его в разделе «Клавиатуры». Если раздела нет, откройте «Основные» → «Клавиатура» → «Клавиатуры» → «Новая клавиатура» и выберите AI Reply."
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone sozlamalarida AI Reply’ni toping va «Klaviaturalar» bo‘limida uni yoqing. Bu bo‘lim ko‘rinmasa, Sozlamalar → Umumiy → Klaviatura → Klaviaturalar → Yangi klaviatura qo‘shish bo‘limidan AI Reply’ni tanlang."
+          }
+        }
+      }
+    },
+    "tutorial.setup.keyboardInstallation.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Install the AI Reply keyboard"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI Reply пернетақтасын орнату"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Установите клавиатуру AI Reply"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI Reply klaviaturasini o‘rnatish"
+          }
+        }
+      }
+    },
+    "tutorial.setup.microphonePermission.body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In AI Reply, tap the microphone, then Start Dictation. Allow microphone access when iOS asks. To start from a chat on iOS 18 or later, add AI Reply Voice to Control Center."
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI Reply ішінде микрофонды, содан кейін «Айтып жазуды бастау» түймесін басыңыз. iOS сұрағанда микрофонға рұқсат беріңіз. iOS 18 және одан кейінгі нұсқаларда чаттан іске қосу үшін Басқару орталығына AI Reply Voice қосыңыз."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На главном экране AI Reply нажмите микрофон, затем «Начать диктовку». Разрешите доступ в окне iOS. Чтобы запускать диктовку из чата на iOS 18 и новее, добавьте AI Reply Voice в Пункт управления."
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI Reply’da mikrofonni, so‘ng «Aytib yozishni boshlash» tugmasini bosing. iOS so‘raganda mikrofonga ruxsat bering. iOS 18 va keyingi versiyalarda chatdan boshlash uchun AI Reply Voice’ni Boshqaruv markaziga qo‘shing."
+          }
+        }
+      }
+    },
+    "tutorial.setup.microphonePermission.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow microphone access"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Микрофонға рұқсат беру"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрешите доступ к микрофону"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mikrofonga ruxsat berish"
+          }
+        }
+      }
+    },
+    "tutorial.setup.microphoneUse.body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On iOS 18 or later, open the AI Reply keyboard in your chat and tap AI Reply Voice in Control Center. Say how you want to reply, then tap Done and Insert."
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS 18 және одан кейінгі нұсқаларда чатта AI Reply пернетақтасын ашып, Басқару орталығынан AI Reply Voice түймесін басыңыз. Қалай жауап беру керегін айтыңыз да, «Дайын», содан кейін «Кірістіру» түймесін басыңыз."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На iOS 18 и новее откройте клавиатуру AI Reply в чате и нажмите AI Reply Voice в Пункте управления. Скажите, что хотите ответить, нажмите «Готово», затем «Вставить»."
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS 18 va keyingi versiyalarda chatda AI Reply klaviaturasini oching va Boshqaruv markazida AI Reply Voice’ni bosing. Qanday javob bermoqchi ekaningizni ayting, keyin «Tayyor» va «Kiritish» tugmalarini bosing."
+          }
+        }
+      }
+    },
+    "tutorial.setup.microphoneUse.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dictate a reply"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Жауапты дауыспен жазу"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Продиктуйте ответ"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Javobni aytib yozish"
+          }
+        }
+      }
+    },
+    "tutorial.setup.progress %lld %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Step %1$lld of %2$lld"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld/%2$lld қадам"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Шаг %1$lld из %2$lld"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld/%2$lld-bosqich"
+          }
+        }
+      }
+    },
+    "tutorial.setup.russianFallback" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The video is in Russian. The written instructions use your app language."
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бейне орыс тілінде. Жазбаша нұсқаулар қолданба тілінде берілген."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видео на русском языке. Письменные инструкции доступны на языке приложения."
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video rus tilida. Yozma ko‘rsatmalar ilova tilida berilgan."
+          }
+        }
+      }
+    },
+    "tutorial.setup.silent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This video is silent and works offline."
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бейне дыбыссыз және интернетсіз де ашылады."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видео без звука и доступно без интернета."
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video ovozsiz va internetsiz ham ishlaydi."
+          }
+        }
+      }
+    },
+    "tutorial.setup.skip" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skip setup guide"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Баптау нұсқаулығын өткізіп жіберу"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пропустить обучение"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sozlash qo‘llanmasini o‘tkazib yuborish"
+          }
+        }
+      }
+    },
+    "tutorial.setup.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How to set up AI Reply"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI Reply қолданбасын қалай баптауға болады"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Как настроить AI Reply"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI Reply’ni qanday sozlash mumkin"
+          }
+        }
+      }
     },
     "tutorial.videos" : {
       "extractionState" : "manual",

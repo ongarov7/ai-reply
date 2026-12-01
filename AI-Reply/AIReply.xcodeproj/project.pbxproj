@@ -76,7 +76,7 @@
 		31FDA11803B9DAFFC4C6BEBF /* WatchVoiceCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = A306F9F1CE032D6A19849AB0 /* WatchVoiceCoordinator.swift */; };
 		3307C124FAA9F1FF7DA1AB57 /* ComposeRecipientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AC7961519B90A1B91664DD6 /* ComposeRecipientTests.swift */; };
 		33511736BECB200BFCA4AB96 /* AIReplyStrings.swift in Sources */ = {isa = PBXBuildFile; fileRef = C79FF18FAD7464C6AEF28503 /* AIReplyStrings.swift */; };
-		346C1AA55F8448A33B9AE4E6 /* LinkEmailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8AA87FD8BA0F24478951D55 /* LinkEmailView.swift */; };
+		346C1AA55F8448A33B9AE4E6 /* LinkContactView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8AA87FD8BA0F24478951D55 /* LinkContactView.swift */; };
 		34771FFCD1C7BB7C8848EED3 /* KeyboardTyping.swift in Sources */ = {isa = PBXBuildFile; fileRef = C09C0AE3852C149085890DC1 /* KeyboardTyping.swift */; };
 		34F8533E048277A254AD75BE /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 2BD1261A54733714A6B2A98C /* InfoPlist.xcstrings */; };
 		35FD6C1B64B8EF26F47B6CFE /* ComposeFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA4CD7CA4A87D30E326AF2D2 /* ComposeFlow.swift */; };
@@ -366,6 +366,12 @@
 		B33C36FE1152745D8AACAD02 /* VoiceTutorialView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43B9407340B4F203CFEE171E /* VoiceTutorialView.swift */; };
 		83161D2D138FA12A130F49A2 /* VoiceTutorialTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 031FBCA5D687C2F79E589040 /* VoiceTutorialTests.swift */; };
 		55C5C97050D6FABF1BB137C5 /* voice-setup-tutorial-ru.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = A0639FB4F03345BC7F1FD152 /* voice-setup-tutorial-ru.mp4 */; };
+		C630DF2EE4D9A8D90E23ABEA /* TutorialVideoPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C87DA18149BB62F5444F172 /* TutorialVideoPlayer.swift */; };
+		CC90E57191BA02487C81945F /* SetupPermissionsTutorialView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20FCCDD4C761C55AB4B5794 /* SetupPermissionsTutorialView.swift */; };
+		BAD51C9811DB86E1AD6A336E /* ios-keyboard-installation-ru.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = F2699EE69E7439E5778CE91E /* ios-keyboard-installation-ru.mp4 */; };
+		0F9B78A1E9889E353864C5D6 /* ios-keyboard-full-access-ru.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = CF6B94F4DD8200A0EA923826 /* ios-keyboard-full-access-ru.mp4 */; };
+		1F5F197D964BDCA548D837A9 /* ios-microphone-permission-ru.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = 83575A511AF7BFB3D791BE18 /* ios-microphone-permission-ru.mp4 */; };
+		B1FB1C933C87E99DFA8AB3BE /* ios-microphone-use-ru.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = 619F1F2EBC44F8AF2D4559EB /* ios-microphone-use-ru.mp4 */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -670,7 +676,7 @@
 		D7B4C8F95E060876BD02776E /* ReplyDraftNormalizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReplyDraftNormalizer.swift; sourceTree = "<group>"; };
 		D7CD7963D313D211E8179A1A /* EmojiPageLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiPageLayout.swift; sourceTree = "<group>"; };
 		D80DCDA4592FA57D40827323 /* AppServices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppServices.swift; sourceTree = "<group>"; };
-		D8AA87FD8BA0F24478951D55 /* LinkEmailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkEmailView.swift; sourceTree = "<group>"; };
+		D8AA87FD8BA0F24478951D55 /* LinkContactView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkContactView.swift; sourceTree = "<group>"; };
 		D968CBF2153056C63D3F91A3 /* LocalizedDisplay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalizedDisplay.swift; sourceTree = "<group>"; };
 		DA5436E3C40C9770A0E428C0 /* KeyboardGeometry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardGeometry.swift; sourceTree = "<group>"; };
 		DA834B88B90B5589B85F5A5F /* WatchVoiceInsertPolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchVoiceInsertPolicyTests.swift; sourceTree = "<group>"; };
@@ -717,6 +723,12 @@
 		43B9407340B4F203CFEE171E /* VoiceTutorialView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "VoiceTutorialView.swift"; sourceTree = "<group>"; };
 		031FBCA5D687C2F79E589040 /* VoiceTutorialTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "VoiceTutorialTests.swift"; sourceTree = "<group>"; };
 		A0639FB4F03345BC7F1FD152 /* voice-setup-tutorial-ru.mp4 */ = {isa = PBXFileReference; lastKnownFileType = video.mp4; path = "voice-setup-tutorial-ru.mp4"; sourceTree = "<group>"; };
+		0C87DA18149BB62F5444F172 /* TutorialVideoPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TutorialVideoPlayer.swift; sourceTree = "<group>"; };
+		B20FCCDD4C761C55AB4B5794 /* SetupPermissionsTutorialView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetupPermissionsTutorialView.swift; sourceTree = "<group>"; };
+		F2699EE69E7439E5778CE91E /* ios-keyboard-installation-ru.mp4 */ = {isa = PBXFileReference; lastKnownFileType = video.mp4; path = "ios-keyboard-installation-ru.mp4"; sourceTree = "<group>"; };
+		CF6B94F4DD8200A0EA923826 /* ios-keyboard-full-access-ru.mp4 */ = {isa = PBXFileReference; lastKnownFileType = video.mp4; path = "ios-keyboard-full-access-ru.mp4"; sourceTree = "<group>"; };
+		83575A511AF7BFB3D791BE18 /* ios-microphone-permission-ru.mp4 */ = {isa = PBXFileReference; lastKnownFileType = video.mp4; path = "ios-microphone-permission-ru.mp4"; sourceTree = "<group>"; };
+		619F1F2EBC44F8AF2D4559EB /* ios-microphone-use-ru.mp4 */ = {isa = PBXFileReference; lastKnownFileType = video.mp4; path = "ios-microphone-use-ru.mp4"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -752,7 +764,7 @@
 				995232408FD8B150F3AE7DE4 /* BalanceSummary.swift */,
 				B000B03D0345194AC6A9FB30 /* SignInAddressView.swift */,
 				C2087B9C9CDF8E175EF71939 /* GoogleSignInProvider.swift */,
-				D8AA87FD8BA0F24478951D55 /* LinkEmailView.swift */,
+				D8AA87FD8BA0F24478951D55 /* LinkContactView.swift */,
 				6A4811318A7E7431F855F7CB /* RegistrationStepView.swift */,
 				3D9719EDC16411782850CAA7 /* SignInView.swift */,
 				0A50A25498D0D56F42A21BB7 /* SubscriptionView.swift */,
@@ -854,6 +866,8 @@
 				43B9407340B4F203CFEE171E /* VoiceTutorialView.swift */,
 				086F89A39D11A6CDA0F5A24D /* PasteHelpView.swift */,
 				E89A6B01A5A0319D15ED9E10 /* PermissionsView.swift */,
+				B20FCCDD4C761C55AB4B5794 /* SetupPermissionsTutorialView.swift */,
+				0C87DA18149BB62F5444F172 /* TutorialVideoPlayer.swift */,
 			);
 			path = Setup;
 			sourceTree = "<group>";
@@ -1300,6 +1314,10 @@
 				D70420070D1087C05BC5FBD4 /* keyboard-setup-kk.mp4 */,
 				DB9DB544A837EBD1E68ACD6A /* keyboard-setup-ru.mp4 */,
 				A0639FB4F03345BC7F1FD152 /* voice-setup-tutorial-ru.mp4 */,
+				F2699EE69E7439E5778CE91E /* ios-keyboard-installation-ru.mp4 */,
+				CF6B94F4DD8200A0EA923826 /* ios-keyboard-full-access-ru.mp4 */,
+				83575A511AF7BFB3D791BE18 /* ios-microphone-permission-ru.mp4 */,
+				619F1F2EBC44F8AF2D4559EB /* ios-microphone-use-ru.mp4 */,
 				EA519A1C2FC63088367DCCEA /* keyboard-setup-uz.mp4 */,
 				096EFC76AE944B4AF00B450D /* paste-permission-kk.mp4 */,
 				F068667E8F5C33D720CA1AFE /* paste-permission-ru.mp4 */,
@@ -1570,6 +1588,10 @@
 				FF95DD37CEF674D3666B27E3 /* keyboard-setup-kk.mp4 in Resources */,
 				529FA1CF85BEE4E52F8581B3 /* keyboard-setup-ru.mp4 in Resources */,
 				55C5C97050D6FABF1BB137C5 /* voice-setup-tutorial-ru.mp4 in Resources */,
+				BAD51C9811DB86E1AD6A336E /* ios-keyboard-installation-ru.mp4 in Resources */,
+				0F9B78A1E9889E353864C5D6 /* ios-keyboard-full-access-ru.mp4 in Resources */,
+				1F5F197D964BDCA548D837A9 /* ios-microphone-permission-ru.mp4 in Resources */,
+				B1FB1C933C87E99DFA8AB3BE /* ios-microphone-use-ru.mp4 in Resources */,
 				DE8363AC21463F5042BE2A4F /* keyboard-setup-uz.mp4 in Resources */,
 				C353C645EB7991A99596C393 /* paste-permission-kk.mp4 in Resources */,
 				F17D2ED51CD7910CF30B53DE /* paste-permission-ru.mp4 in Resources */,
@@ -1876,11 +1898,13 @@
 				B72042D4E4FBB303EED65496 /* KeyboardSetupComponents.swift in Sources */,
 				B24D501768577AC1F93A915A /* KeyboardTutorialView.swift in Sources */,
 				B33C36FE1152745D8AACAD02 /* VoiceTutorialView.swift in Sources */,
+				CC90E57191BA02487C81945F /* SetupPermissionsTutorialView.swift in Sources */,
+				C630DF2EE4D9A8D90E23ABEA /* TutorialVideoPlayer.swift in Sources */,
 				26CA879268E577E3A27DDCA9 /* KeyboardStatusMonitor.swift in Sources */,
 				34771FFCD1C7BB7C8848EED3 /* KeyboardTyping.swift in Sources */,
 				BF3FA9734B8299FC7F9946AD /* KnownWordsFilter.swift in Sources */,
 				E207BE3CB54273840A8EA706 /* LearnedWords.swift in Sources */,
-				346C1AA55F8448A33B9AE4E6 /* LinkEmailView.swift in Sources */,
+				346C1AA55F8448A33B9AE4E6 /* LinkContactView.swift in Sources */,
 				D588EA316075FF99AECA5BD7 /* LocalizedDisplay.swift in Sources */,
 				373623B35F88BA41AB830312 /* NotificationSettingsStore.swift in Sources */,
 				1FFC995290565AB7A11649F0 /* NotificationViews.swift in Sources */,

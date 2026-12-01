@@ -53,13 +53,17 @@ data class AccountUser(
     @SerialName("preferred_language") val preferredLanguage: String? = null,
     @SerialName("onboarding_completed") val onboardingCompleted: Boolean = false,
     /** How this account can sign in: `email`, `google`, `apple`, `phone`. Absent on older servers. */
-    @SerialName("auth_providers") val authProviders: List<String>? = null
+    @SerialName("auth_providers") val authProviders: List<String>? = null,
+    @SerialName("verified_phone") val verifiedPhone: String? = null
 ) {
     /** What the user recognises themselves by: the e-mail, else the phone number. */
     val identifier: String get() = email?.takeIf(String::isNotEmpty) ?: phone.orEmpty()
 
     /** Whether Settings can offer adding an e-mail as another way into this account. */
     val needsEmail: Boolean get() = email.isNullOrEmpty()
+
+    val needsWhatsApp: Boolean
+        get() = verifiedPhone.isNullOrEmpty() && authProviders?.contains("phone") != true
 
     val isActive: Boolean get() = status == "active"
 }
@@ -310,7 +314,9 @@ data class ServerFeaturesDto(
      * true. False while sales are closed: nothing is offered, but a purchase
      * already paid is still handed over. Null on a server without purchases.
      */
-    @SerialName("iap_android") val iapAndroid: Boolean? = null
+    @SerialName("iap_android") val iapAndroid: Boolean? = null,
+    /** WhatsApp verification can add a phone number to a signed-in account. */
+    @SerialName("whatsapp_link") val whatsAppLink: Boolean = false
 )
 
 /** Non-secret server configuration the client is allowed to know. */

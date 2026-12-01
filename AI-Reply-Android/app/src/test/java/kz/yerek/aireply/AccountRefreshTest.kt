@@ -17,6 +17,7 @@ import kz.yerek.aireply.data.account.GoogleSignInClient
 import kz.yerek.aireply.data.account.LegalConfigDto
 import kz.yerek.aireply.data.account.LegalConsentDto
 import kz.yerek.aireply.data.legal.LegalConsentStore
+import kz.yerek.aireply.data.settings.DeviceStateStore
 import kz.yerek.aireply.data.settings.SettingsStore
 import kz.yerek.aireply.support.FakeCredentials
 import kz.yerek.aireply.support.FakeResponse
@@ -259,10 +260,10 @@ class AccountRefreshTest {
         account.loadServerConfig()
         assertTrue(account.offersWhatsApp)
         account.startCodeSignIn(CodeDelivery.WhatsApp)
-        account.requestSignInCode("8 701 123 45 67", "kk")
+        account.requestSignInCode("701 123", "kk")
         assertEquals(R.string.account_error_invalid_phone, account.state.value.errorMessage)
         assertEquals(0, server.count(requestPath))
-        account.requestSignInCode("+7 (701) 123-45-67", "kk")
+        account.requestSignInCode("8 701 123 45 67", "kk")
 
         val phase = account.state.value.phase as AccountController.Phase.AwaitingCode
         assertEquals(CodeDelivery.WhatsApp, phase.delivery)
@@ -291,6 +292,94 @@ class AccountRefreshTest {
         assertEquals("+77011234567", account.state.value.user?.phone)
         assertEquals("refresh-2", credentials.refreshToken)
         assertEquals("", account.state.value.pendingPhone)
+        assertEquals(CodeDelivery.Email, account.state.value.pendingContactOffer)
+        assertTrue(account.state.value.canLinkEmail)
+    }
+
+    @Test
+    fun `existing account signs in before adding WhatsApp and keeps its session`() = runBlocking {
+        credentials.clear()
+        val account = controller(clock = { 1_000_000L })
+        val requestPath = "/api/v1/me/phone/otp/request"
+        val verifyPath = "/api/v1/me/phone/otp/verify"
+        answer = { request ->
+            when (request.path) {
+                "/api/v1/config" -> FakeResponse(200, """{"features":{"whatsapp_otp":true,"whatsapp_link":true}}""")
+                "/api/v1/auth/email/otp/request" -> FakeResponse(200, "{}")
+                "/api/v1/auth/email/otp/verify" -> FakeResponse(200, sessionBody("existing"))
+                requestPath -> FakeResponse(200, """{"resend_after":60}""")
+                verifyPath -> FakeResponse(200, accountBody("existing").replace(
+                    """"email":"existing@mail.kz"""",
+                    """"email":"existing@mail.kz","verified_phone":"+77471234567""""
+                ))
+                else -> FakeResponse(404)
+            }
+        }
+
+        account.loadServerConfig()
+        account.startCodeSignIn(CodeDelivery.WhatsApp)
+        account.signInToLinkWhatsApp("8 747 123 45 67")
+        assertEquals(AccountController.Phase.EnteringIdentifier(CodeDelivery.Email), account.state.value.phase)
+        assertEquals("7471234567", account.state.value.pendingWhatsAppLink)
+        assertFalse(account.state.value.canLinkWhatsApp)
+        assertEquals(0, server.count("/api/v1/auth/request-otp"))
+
+        account.requestSignInCode("existing@mail.kz", "kk")
+        assertEquals(AccountController.SignInOutcome.SignedIn(isNewUser = false), account.verifySignInCode("1234"))
+        assertTrue(account.state.value.canLinkWhatsApp)
+        assertEquals(CodeDelivery.WhatsApp, account.state.value.pendingContactOffer)
+        assertEquals("7471234567", account.state.value.pendingWhatsAppLink)
+        assertEquals(1_060_000L, account.requestLinkCode(CodeDelivery.WhatsApp, "7471234567", "kk"))
+        account.verifyLinkCode(CodeDelivery.WhatsApp, "7471234567", "0384")
+        account.dismissContactLinkOffer()
+
+        val request = server.requests.single { it.path == requestPath }
+        val verification = server.requests.single { it.path == verifyPath }
+        assertEquals("""{"phone":"+77471234567","locale":"kk"}""", request.body)
+        assertEquals("""{"phone":"+77471234567","code":"0384"}""", verification.body)
+        assertEquals("Bearer access-2", request.header("Authorization"))
+        assertEquals("Bearer access-2", verification.header("Authorization"))
+        assertEquals("existing", account.state.value.user?.id)
+        assertEquals("+77471234567", account.state.value.user?.verifiedPhone)
+        assertEquals(7, account.state.value.remainingToday)
+        assertEquals("refresh-2", credentials.refreshToken)
+        assertFalse(account.state.value.canLinkWhatsApp)
+        assertNull(account.state.value.pendingWhatsAppLink)
+        assertNull(account.state.value.pendingContactOffer)
+    }
+
+    @Test
+    fun `email OTP can offer WhatsApp once per account and restoring the session does not queue it`() = runBlocking {
+        credentials.clear()
+        answer = { request ->
+            when (request.path) {
+                "/api/v1/config" -> FakeResponse(200, """{"features":{"whatsapp_link":true}}""")
+                "/api/v1/auth/email/otp/request" -> FakeResponse(200, "{}")
+                "/api/v1/auth/email/otp/verify" -> FakeResponse(200, sessionBody("existing"))
+                "/api/v1/me" -> FakeResponse(200, accountBody("existing"))
+                else -> FakeResponse(404)
+            }
+        }
+        val account = controller()
+        account.loadServerConfig()
+        account.startCodeSignIn(CodeDelivery.Email)
+        account.requestSignInCode("existing@mail.kz", "en")
+        account.verifySignInCode("1234")
+        assertEquals(CodeDelivery.WhatsApp, account.state.value.pendingContactOffer)
+        assertNull(account.state.value.pendingWhatsAppLink)
+
+        val deviceState = DeviceStateStore(InMemoryPreferences())
+        assertFalse(deviceState.isContactLinkOfferDismissed("existing", CodeDelivery.WhatsApp.name))
+        deviceState.dismissContactLinkOffer("existing", CodeDelivery.WhatsApp.name)
+        assertTrue(deviceState.isContactLinkOfferDismissed("existing", CodeDelivery.WhatsApp.name))
+        assertFalse(deviceState.isContactLinkOfferDismissed("different", CodeDelivery.WhatsApp.name))
+        assertFalse(deviceState.isContactLinkOfferDismissed("existing", CodeDelivery.Email.name))
+
+        val restored = controller()
+        restored.loadServerConfig()
+        restored.refresh()
+        assertTrue(restored.state.value.canLinkWhatsApp)
+        assertNull(restored.state.value.pendingContactOffer)
     }
 
     @Test

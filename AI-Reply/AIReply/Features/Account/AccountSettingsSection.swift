@@ -6,33 +6,32 @@ import SwiftUI
 ///
 /// Shows what the user needs to recognise their account and nothing more: the
 /// address (or provider) it signs in with, the current plan, what is left
-/// today, and the ways out - signing out, or deleting the account. An account
-/// opened with a phone number is offered to add an e-mail, since phone
-/// sign-in is no longer available.
+/// today, and the ways out - signing out, or deleting the account.
 struct AccountSettingsSection: View {
 
     @Environment(AppSettings.self) private var settings
     @Environment(AccountModel.self) private var account
 
-    @State private var isAddingEmail = false
+    @State private var contactToLink: AccountModel.ContactMethod?
 
     var body: some View {
         Section {
             if account.isSignedIn {
-                LabeledContent {
-                    Text(verbatim: account.displayIdentifier)
-                        .foregroundStyle(.secondary)
-                } label: {
-                    Label("settings.account.identifier", systemImage: "person.crop.circle")
-                }
+                contactDetails
 
                 if account.user?.needsEmail == true {
                     Button {
-                        isAddingEmail = true
+                        contactToLink = .email
                     } label: {
                         Label("settings.account.addEmail", systemImage: "envelope.badge")
                     }
-                    .sheet(isPresented: $isAddingEmail) { LinkEmailView() }
+                }
+                if account.canLinkWhatsApp {
+                    Button {
+                        contactToLink = .whatsApp
+                    } label: {
+                        Label("settings.account.addWhatsApp", systemImage: "phone.badge.plus")
+                    }
                 }
 
                 NavigationLink {
@@ -60,7 +59,33 @@ struct AccountSettingsSection: View {
                 Text("settings.account.footer")
             }
         }
+        .sheet(item: $contactToLink) { method in
+            LinkContactView(method: method, initialPhone: WhatsAppPhoneNumber(account.user?.phone ?? ""))
+        }
         .task { await account.refresh() }
+    }
+
+    @ViewBuilder
+    private var contactDetails: some View {
+        let email = account.user?.email ?? ""
+        let phone = account.user?.verifiedPhone ?? ""
+        if email.isEmpty && phone.isEmpty {
+            contactRow(value: account.displayIdentifier, title: "settings.account.identifier", icon: "person.crop.circle")
+        }
+        if !email.isEmpty {
+            contactRow(value: email, title: "settings.account.email", icon: "envelope")
+        }
+        if !phone.isEmpty {
+            contactRow(value: phone, title: "WhatsApp", icon: "phone")
+        }
+    }
+
+    private func contactRow(value: String, title: LocalizedStringKey, icon: String) -> some View {
+        LabeledContent {
+            Text(verbatim: value).foregroundStyle(.secondary)
+        } label: {
+            Label(title, systemImage: icon)
+        }
     }
 
     private var planSummary: String {

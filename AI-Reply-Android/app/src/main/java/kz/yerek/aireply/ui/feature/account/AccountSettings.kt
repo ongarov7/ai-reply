@@ -8,6 +8,7 @@ import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.outlined.DataUsage
 import androidx.compose.material.icons.outlined.DeleteForever
 import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -40,8 +41,7 @@ import kz.yerek.aireply.ui.design.AppSection
  *
  * Shows what the user needs to recognise their account and nothing more: the
  * e-mail it signs in with, the plan, what is left today, the way out, and the
- * way to delete it (store policy: deletion must be possible in the app). An
- * account opened with a phone number can add an e-mail as another way to sign in.
+ * way to delete it (store policy: deletion must be possible in the app).
  */
 @Composable
 fun AccountSection(onOpenSubscription: () -> Unit) {
@@ -50,9 +50,9 @@ fun AccountSection(onOpenSubscription: () -> Unit) {
     val state by account.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var confirming by remember { mutableStateOf(false) }
-    var addingEmail by remember { mutableStateOf(false) }
+    var linking by remember { mutableStateOf<AccountController.CodeDelivery?>(null) }
     var confirmingDeletion by remember { mutableStateOf(false) }
-    val needsEmail = state.isSignedIn && state.user?.needsEmail == true
+    val needsEmail = state.canLinkEmail
     // Unknown features (no answer yet) offer it; an older server that did
     // not announce it has no such endpoint.
     val offersDeletion = state.features?.accountDeletion ?: true
@@ -84,7 +84,15 @@ fun AccountSection(onOpenSubscription: () -> Unit) {
                     NavigationRow(
                         Icons.Outlined.Email,
                         stringResource(R.string.settings_account_add_email)
-                    ) { addingEmail = true }
+                    ) { linking = AccountController.CodeDelivery.Email }
+                    RowDividerIndented()
+                }
+                if (state.canLinkWhatsApp) {
+                    NavigationRow(
+                        Icons.Outlined.Phone,
+                        stringResource(R.string.settings_account_add_whatsapp),
+                        enabled = !state.busy
+                    ) { linking = AccountController.CodeDelivery.WhatsApp }
                     RowDividerIndented()
                 }
                 // The account is on its way out while Delete runs: nothing else to do with it.
@@ -137,8 +145,12 @@ fun AccountSection(onOpenSubscription: () -> Unit) {
         )
     }
 
-    if (addingEmail) {
-        LinkEmailDialog(onDismiss = { addingEmail = false })
+    linking?.let { delivery ->
+        LinkSignInDialog(
+            delivery = delivery,
+            initialPhone = state.user?.phone.orEmpty(),
+            onDismiss = { linking = null }
+        )
     }
 
     if (confirming) {

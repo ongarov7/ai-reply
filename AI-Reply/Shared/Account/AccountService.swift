@@ -201,8 +201,7 @@ struct AccountService: Sendable {
         }
     }
 
-    /// Sends a code to an address the signed-in account wants to add, so an
-    /// account opened with a phone number keeps a way to sign in.
+    /// Sends a code to an address the signed-in account wants to add.
     func requestLinkEmailCode(email: String, locale: String) async throws -> AccountAPI.EmailChallenge {
         struct Request: Encodable, Sendable {
             let email: String
@@ -223,6 +222,28 @@ struct AccountService: Sendable {
         let request = Request(email: email, code: code)
         return try await session.authenticated { token in
             try await client().post("api/v1/me/email/otp/verify", body: request, token: token)
+        }
+    }
+
+    func requestLinkWhatsAppCode(phone: String, locale: String) async throws -> AccountAPI.WhatsAppChallenge {
+        struct Request: Encodable, Sendable {
+            let phone: String
+            let locale: String
+        }
+        let request = Request(phone: phone, locale: locale)
+        return try await session.authenticated { token in
+            try await client().post("api/v1/me/phone/otp/request", body: request, token: token)
+        }
+    }
+
+    func verifyLinkWhatsAppCode(phone: String, code: String) async throws -> AccountAPI.Account {
+        struct Request: Encodable, Sendable {
+            let phone: String
+            let code: String
+        }
+        let request = Request(phone: phone, code: code)
+        return try await session.authenticated { token in
+            try await client().post("api/v1/me/phone/otp/verify", body: request, token: token)
         }
     }
 

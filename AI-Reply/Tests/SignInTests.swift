@@ -24,21 +24,57 @@ final class SignInTests: XCTestCase {
         }
     }
 
-    func testWhatsAppPhoneKeepsTheInternationalCountryCode() {
-        XCTAssertEqual(WhatsAppPhoneNumber.normalized("+7 (701) 123-45-67"), "+77011234567")
-        XCTAssertEqual(WhatsAppPhoneNumber.normalized(" 00998 90 123.45.67 "), "+998901234567")
-        for invalid in ["7011234567", "8 701 123 45 67", "+", "+0123456789", "+7000",
-                        "+7701123456712345", "+7+7011234567", "+7a7011234567", "+٧٧٠١١٢٣٤٥٦٧"] {
-            XCTAssertNil(WhatsAppPhoneNumber.normalized(invalid), invalid)
+    func testWhatsAppPhoneFormatsLocalTypingAndLimitsEntry() {
+        var phone = WhatsAppPhoneNumber()
+        XCTAssertEqual(phone.format.prefix, "+7")
+        XCTAssertEqual(phone.text, "")
+        for digit in "7471234567" {
+            phone.replaceText(phone.text + String(digit))
+        }
+        XCTAssertEqual(phone.text, "747 123 45 67")
+        XCTAssertEqual(phone.normalized, "+77471234567")
+        phone.replaceText(phone.text + "8")
+        XCTAssertEqual(phone.normalized, "+77471234567", "an extra digit must not shift a complete phone number")
+        phone.replaceText(String(phone.text.dropLast()))
+        XCTAssertEqual(phone.text, "747 123 45 6")
+        XCTAssertNil(phone.normalized)
+    }
+
+    func testWhatsAppPhoneAcceptsDomesticPasteAndInternationalFormats() {
+        for pasted in ["7471234567", "+7 (747) 123-45-67", "007 747 123 45 67", "8 747 123 45 67", "77471234567"] {
+            let phone = WhatsAppPhoneNumber(pasted)
+            XCTAssertEqual(phone.format.prefix, "+7", pasted)
+            XCTAssertEqual(phone.text, "747 123 45 67", pasted)
+            XCTAssertEqual(phone.normalized, "+77471234567", pasted)
+        }
+        for pasted in ["+998 90 123 45 67", " 00998 90 123.45.67 "] {
+            let phone = WhatsAppPhoneNumber(pasted)
+            XCTAssertEqual(phone.format.prefix, "+", pasted)
+            XCTAssertEqual(phone.normalized, "+998901234567", pasted)
+        }
+        var international = WhatsAppPhoneNumber()
+        international.selectFormat(.international)
+        international.replaceText("998901234567")
+        XCTAssertEqual(international.normalized, "+998901234567")
+        international.replaceText("+7 747 123 45 67")
+        XCTAssertEqual(international.format.prefix, "+7")
+        XCTAssertEqual(international.normalized, "+77471234567")
+
+        for invalid in ["+", "+0123456789", "+7000", "+7701123456712345", "+7+7011234567",
+                        "+7a7011234567", "+٧٧٠١١٢٣٤٥٦٧"] {
+            XCTAssertNil(WhatsAppPhoneNumber(invalid).normalized, invalid)
         }
     }
 
     func testWhatsAppConfigAndChallengeDecodeAdditively() throws {
         let decoder = JSONDecoder()
-        let enabled = try decoder.decode(AccountAPI.Features.self, from: Data(#"{"whatsapp_otp":true}"#.utf8))
+        let enabled = try decoder.decode(AccountAPI.Features.self,
+                                         from: Data(#"{"whatsapp_otp":true,"whatsapp_link":true}"#.utf8))
         XCTAssertEqual(enabled.whatsappOTP, true)
+        XCTAssertEqual(enabled.whatsappLink, true)
         let legacy = try decoder.decode(AccountAPI.Features.self, from: Data("{}".utf8))
         XCTAssertNil(legacy.whatsappOTP)
+        XCTAssertNil(legacy.whatsappLink)
 
         let challenge = try decoder.decode(AccountAPI.WhatsAppChallenge.self,
                                            from: Data(#"{"expires_in":300,"resend_after":60}"#.utf8))
@@ -150,6 +186,7 @@ final class SignInTests: XCTestCase {
             ("INVALID_EMAIL", 400, "", .invalidEmail),
             ("EMAIL_DELIVERY_FAILED", 503, "", .emailDeliveryFailed),
             ("EMAIL_ALREADY_IN_USE", 409, "", .emailInUse),
+            ("IDENTITY_ALREADY_LINKED", 409, "", .identityAlreadyLinked),
             // A rejected Google/Apple token is a 401, but it is not an expired session.
             ("INVALID_ID_TOKEN", 401, "", .invalidIDToken),
             ("AUTH_PROVIDER_UNAVAILABLE", 503, "", .authProviderUnavailable)
@@ -184,7 +221,7 @@ final class SignInTests: XCTestCase {
         let table = try XCTUnwrap(NSDictionary(contentsOfFile: path) as? [String: String])
         let errors: [APIError] = [
             .invalidOTP(attemptsRemaining: 2), .otpExpired, .otpAlreadyUsed, .otpAttemptsExceeded,
-            .resendCooldown(retryAfter: 10), .invalidEmail, .emailDeliveryFailed, .emailInUse,
+            .resendCooldown(retryAfter: 10), .invalidEmail, .emailDeliveryFailed, .emailInUse, .identityAlreadyLinked,
             .invalidIDToken, .authProviderUnavailable
         ]
         // Apple's or Google's sheet failing on the phone reads apart from them all.
@@ -249,7 +286,15 @@ final class SignInTests: XCTestCase {
         {"id": "u", "phone": "+77011234567", "status": "active", "locale": "ru", "onboarding_completed": true}
         """.utf8))
         XCTAssertTrue(phoneOnly.needsEmail, "a phone-only account is offered to add an e-mail")
+        XCTAssertTrue(phoneOnly.needsWhatsApp, "a legacy number can be verified")
         XCTAssertNil(phoneOnly.authProviders, "an older server does not send the list")
+
+        let linked = try JSONDecoder().decode(AccountAPI.User.self, from: Data("""
+        {"id": "u", "phone": "+77011234567", "verified_phone": "+77011234567", "status": "active",
+         "locale": "ru", "onboarding_completed": true}
+        """.utf8))
+        XCTAssertFalse(linked.needsWhatsApp)
+        XCTAssertEqual(linked.withPreferredLanguage("kk").verifiedPhone, "+77011234567")
     }
 
     // MARK: Keyboard haptics

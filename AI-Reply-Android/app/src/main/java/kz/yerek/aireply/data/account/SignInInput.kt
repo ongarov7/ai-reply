@@ -26,19 +26,45 @@ object EmailAddress {
     }
 }
 
-/** International input normalized to E.164. The server checks supported countries and number ranges. */
+/** WhatsApp input defaults to +7 and accepts explicit international numbers. */
 object PhoneNumber {
+    const val DEFAULT_COUNTRY_CODE = "+7"
+    private const val NATIONAL_DIGIT_COUNT = 10
+
+    /** Keep national numbers separate from the visible +7 prefix, including pasted numbers. */
+    fun editable(raw: String, previous: String? = null): String? {
+        val compact = raw.filterNot { it.isWhitespace() || it in "().-‐‑–—" }
+        val value = if (compact.startsWith("00")) "+" + compact.drop(2) else compact
+        if (value.removePrefix("+").any { it !in '0'..'9' }) return null
+        return when {
+            value.startsWith(DEFAULT_COUNTRY_CODE) ->
+                value.drop(DEFAULT_COUNTRY_CODE.length).takeIf { it.length <= NATIONAL_DIGIT_COUNT }
+            value.startsWith('+') -> value.takeIf { it.length <= 16 }
+            value.length <= NATIONAL_DIGIT_COUNT -> value
+            value.length == NATIONAL_DIGIT_COUNT + 1 && (value.startsWith('7') || value.startsWith('8')) -> {
+                // An extra digit in a filled field must not replace its leading digit.
+                if (previous?.length == NATIONAL_DIGIT_COUNT) {
+                    val firstChange = previous.indices.firstOrNull { previous[it] != value[it] } ?: previous.length
+                    if (value.removeRange(firstChange, firstChange + 1) == previous) return null
+                }
+                value.drop(1)
+            }
+            else -> null
+        }
+    }
+
+    /** Normalize to E.164. The server checks supported countries and number ranges. */
     fun normalized(raw: String): String? {
-        val compact = raw.filterNot { it.isWhitespace() || it in "().-" }
-        val digits = when {
-            compact.startsWith('+') -> compact.drop(1)
-            compact.startsWith("00") -> compact.drop(2)
-            else -> return null
+        val value = editable(raw) ?: return null
+        if (!value.startsWith('+')) {
+            return if (value.length == NATIONAL_DIGIT_COUNT && value.first() in '1'..'9') {
+                DEFAULT_COUNTRY_CODE + value
+            } else {
+                null
+            }
         }
-        if (digits.length !in 7..15 || digits.first() !in '1'..'9' || digits.any { it !in '0'..'9' }) {
-            return null
-        }
-        return "+$digits"
+        val digits = value.drop(1)
+        return value.takeIf { digits.length in 7..15 && digits.first() in '1'..'9' }
     }
 }
 

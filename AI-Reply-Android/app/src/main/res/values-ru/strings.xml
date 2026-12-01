@@ -271,12 +271,15 @@
     <string name="account_continue_with_google">Продолжить с Google</string>
     <string name="account_continue_with_email">Продолжить с e-mail</string>
     <string name="account_continue_with_whatsapp">Войти через WhatsApp</string>
+    <string name="account_whatsapp_existing_account">Войти в существующий аккаунт и привязать WhatsApp</string>
     <string name="account_whatsapp_title">Ваш номер WhatsApp</string>
-    <string name="account_whatsapp_subtitle">Введите номер с кодом страны. Мы отправим четырёхзначный код в WhatsApp.</string>
+    <string name="account_whatsapp_subtitle">Мы отправим четырёхзначный код в WhatsApp. Если код страны отличается от +7, введите номер, начиная с + и кода страны.</string>
     <string name="account_phone_placeholder">Номер телефона</string>
     <string name="account_whatsapp_code_sent_to">Мы отправили четырёхзначный код в WhatsApp на номер %1$s.</string>
     <string name="account_code_change_phone">Изменить номер</string>
     <string name="account_error_invalid_phone">Проверьте номер телефона и код страны, затем попробуйте ещё раз.</string>
+    <string name="account_error_identity_already_linked">Этот номер уже привязан к другому аккаунту. Чтобы использовать номер, войдите в тот аккаунт.</string>
+    <string name="account_error_phone_already_set">К этому аккаунту уже привязан номер WhatsApp.</string>
     <string name="account_email_title">Ваша почта</string>
     <string name="account_email_subtitle">Отправим на этот адрес код из 4 цифр. Пароль не нужен.</string>
     <string name="account_code_sent_to">Мы отправили код из 4 цифр на %1$s. Если письма нет во входящих, проверьте «Спам».</string>
@@ -293,6 +296,7 @@
     <string name="account_error_provider_rejected">Наш сервер не принял этот вход. Попробуйте ещё раз или выберите другой способ.</string>
     <string name="account_error_provider_unavailable">Этот способ входа сейчас недоступен. Выберите другой.</string>
     <string name="settings_account_add_email">Добавить почту для входа</string>
+    <string name="settings_account_add_whatsapp">Привязать WhatsApp для входа</string>
     <string name="settings_account_add_email_body">Добавьте почту, чтобы входить в этот же аккаунт и сохранить доступ к тарифу и истории.</string>
     <string name="settings_account_add_email_footer">Добавьте почту как ещё один способ входа в этот аккаунт.</string>
     <string name="legal_consent_title">Передача данных в OpenAI</string>

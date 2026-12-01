@@ -193,7 +193,7 @@ paths:
     get:
       summary: Профиль, тариф и квота (user.preferred_language — kk | ru | en | uz | "")
       security: [{ bearerAuth: [] }]
-      responses: { "200": { description: OK } }
+      responses: { "200": { description: "В user.verified_phone указан подтверждённый номер в формате E.164, если он есть" } }
     delete:
       summary: Удалить аккаунт и все его данные на сервере (сразу, без отмены)
       description: >-
@@ -323,6 +323,47 @@ paths:
         "200": { description: То же, что GET /api/v1/me }
         "400": { description: INVALID_OTP / OTP_EXPIRED / OTP_ALREADY_USED }
         "409": { description: EMAIL_ALREADY_IN_USE }
+  /api/v1/me/phone/otp/request:
+    post:
+      summary: Получить код WhatsApp для привязки номера к текущему аккаунту
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone]
+              properties:
+                phone: { type: string, example: "+7 701 123 45 67" }
+                locale: { type: string, enum: [kk, ru, en, uz] }
+      responses:
+        "200": { $ref: "#/paths/~1api~1v1~1auth~1request-otp/post/responses/200" }
+        "400": { description: INVALID_REQUEST }
+        "401": { description: UNAUTHORIZED }
+        "409": { description: CONFLICT — у текущего аккаунта другой номер }
+        "429": { description: OTP_RESEND_COOLDOWN / RATE_LIMITED }
+        "503": { description: AUTH_PROVIDER_UNAVAILABLE }
+  /api/v1/me/phone/otp/verify:
+    post:
+      summary: Подтвердить WhatsApp и привязать номер к текущему аккаунту
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone, code]
+              properties:
+                phone: { type: string }
+                code: { type: string, pattern: "^[0-9]{4}$" }
+      responses:
+        "200": { description: "Обновлённый GET /api/v1/me с user.verified_phone" }
+        "400": { description: INVALID_REQUEST / INVALID_OTP / OTP_EXPIRED / OTP_ALREADY_USED }
+        "401": { description: UNAUTHORIZED }
+        "409": { description: CONFLICT / IDENTITY_ALREADY_LINKED — другой аккаунт уже использует номер }
+        "429": { description: OTP_ATTEMPTS_EXCEEDED / RATE_LIMITED }
   /api/v1/me/usage:
     get:
       summary: Остаток генераций (тариф, бесплатные ответы, кредиты, пропуск)
@@ -1191,6 +1232,7 @@ components:
           properties:
             email_otp: { type: boolean, description: "Resend настроен (или демо-режим)" }
             whatsapp_otp: { type: boolean, description: "Вход через WhatsApp настроен" }
+            whatsapp_link: { type: boolean, description: "Доступна привязка номера к текущему аккаунту через WhatsApp" }
             google_sign_in: { type: boolean }
             apple_sign_in: { type: boolean }
             compose: { type: boolean, description: "POST /api/v1/ai/compose доступен" }

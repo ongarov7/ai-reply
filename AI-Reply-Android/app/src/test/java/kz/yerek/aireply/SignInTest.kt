@@ -1,5 +1,6 @@
 package kz.yerek.aireply
 
+import androidx.compose.ui.text.AnnotatedString
 import kz.yerek.aireply.data.account.ApiError
 import kz.yerek.aireply.data.account.ApiException
 import kz.yerek.aireply.data.account.EmailAddress
@@ -9,6 +10,7 @@ import kz.yerek.aireply.data.account.PhoneNumber
 import kz.yerek.aireply.data.account.ResendCountdown
 import kz.yerek.aireply.data.account.SignInNonce
 import kz.yerek.aireply.ui.feature.account.AccountController
+import kz.yerek.aireply.ui.feature.account.WhatsAppNumberTransformation
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -48,8 +50,45 @@ class SignInTest {
     fun `international phone keeps the country code and removes punctuation`() {
         assertEquals("+77011234567", PhoneNumber.normalized("  +7 (701) 123-45-67 "))
         assertEquals("+998901234567", PhoneNumber.normalized("00 998 90 123 45 67"))
-        listOf("87011234567", "+077011234567", "+7 701 123 ext 45", "++77011234567", "+٧٧٠١١٢٣٤٥٦٧",
-            "+7701", "+1234567890123456").forEach { assertNull(it, PhoneNumber.normalized(it)) }
+        listOf("+077011234567", "+7 701 123 ext 45", "++77011234567", "+٧٧٠١١٢٣٤٥٦٧",
+            "+7701", "+774712345678", "+1234567890123456").forEach {
+            assertNull(it, PhoneNumber.normalized(it))
+            PhoneNumber.editable(it)?.let { editable -> assertNull(it, PhoneNumber.normalized(editable)) }
+        }
+    }
+
+    @Test
+    fun `WhatsApp defaults to plus seven and pastes national digits without a second prefix`() {
+        listOf("747 123 45 67", "+7 (747) 123-45-67", "8 747 123 4567", "77471234567", "0077471234567")
+            .forEach { input ->
+                assertEquals(input, "7471234567", PhoneNumber.editable(input))
+                assertEquals(input, "+77471234567", PhoneNumber.normalized(input))
+            }
+        assertEquals("", PhoneNumber.editable("+7"))
+        assertEquals("8", PhoneNumber.editable("8"))
+        assertEquals("+998901234567", PhoneNumber.editable("00998 90 123 45 67"))
+        assertEquals("7471234567", PhoneNumber.editable("87471234567", previous = ""))
+        assertNull(PhoneNumber.editable("74712345678", previous = "7471234567"))
+        assertNull(PhoneNumber.editable("74791234567", previous = "7471234567"))
+        assertNull(PhoneNumber.editable("91234567890"))
+        assertNull(PhoneNumber.normalized(""))
+        assertNull(PhoneNumber.normalized("747123456"))
+    }
+
+    @Test
+    fun `WhatsApp local display groups digits and preserves cursor offsets`() {
+        val input = "7471234567"
+        val transformed = WhatsAppNumberTransformation.filter(AnnotatedString(input))
+        assertEquals("747 123 45 67", transformed.text.text)
+        (0..input.length).forEach { original ->
+            val displayed = transformed.offsetMapping.originalToTransformed(original)
+            assertEquals(original, transformed.offsetMapping.transformedToOriginal(displayed))
+        }
+        assertEquals(3, transformed.offsetMapping.transformedToOriginal(4))
+        assertEquals(
+            "+998901234567",
+            WhatsAppNumberTransformation.filter(AnnotatedString("+998901234567")).text.text
+        )
     }
 
     // -------------------------------------------------------------- code

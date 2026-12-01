@@ -71,7 +71,11 @@ struct SettingsView: View {
 
             PermissionStatusSection(onPasteHelp: { isShowingPasteHelp = true },
                                     onCheck: { isShowingCheck = true })
-            Section {
+            Section("tutorial.videos") {
+                NavigationLink { SetupPermissionsTutorialView() } label: {
+                    Label("tutorial.setup.title", systemImage: "play.rectangle")
+                }
+                .accessibilityIdentifier("settings.setupGuide")
                 NavigationLink { KeyboardTutorialView() } label: {
                     Label("tutorial.keyboard.title", systemImage: "play.rectangle")
                 }
@@ -83,6 +87,9 @@ struct SettingsView: View {
                 NavigationLink { PasteTutorialView() } label: {
                     Label("tutorial.paste.title", systemImage: "play.rectangle")
                 }
+            }
+
+            Section {
                 NavigationLink { PermissionsView() } label: {
                     Label("permissions.details", systemImage: "keyboard")
                 }

@@ -41,6 +41,7 @@ const (
 	CodeOTPResendCooldown   = "OTP_RESEND_COOLDOWN"
 	CodeEmailDelivery       = "EMAIL_DELIVERY_FAILED"
 	CodeEmailInUse          = "EMAIL_ALREADY_IN_USE"
+	CodePhoneInUse          = "IDENTITY_ALREADY_LINKED"
 	CodeInvalidIDToken      = "INVALID_ID_TOKEN"
 	CodeAuthProviderDown    = "AUTH_PROVIDER_UNAVAILABLE"
 
@@ -155,6 +156,8 @@ func Translate(err error) (int, string, string) {
 		return http.StatusServiceUnavailable, CodeEmailDelivery, "The e-mail could not be sent."
 	case errors.Is(err, domain.ErrEmailInUse):
 		return http.StatusConflict, CodeEmailInUse, "This e-mail belongs to another account."
+	case errors.Is(err, domain.ErrPhoneInUse):
+		return http.StatusConflict, CodePhoneInUse, "This phone number belongs to another account."
 	case errors.Is(err, domain.ErrInvalidIDToken):
 		return http.StatusUnauthorized, CodeInvalidIDToken, "The sign-in token is not valid."
 	case errors.Is(err, domain.ErrAuthProviderUnavailable):

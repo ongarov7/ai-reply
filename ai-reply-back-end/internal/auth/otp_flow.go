@@ -91,7 +91,7 @@ func (s *Service) checkOTPFailures(ctx context.Context, kind, value string, now 
 //
 // It checks the newest code that reached the user: while a WhatsApp resend is
 // still on its way, or after it failed, the previous code keeps working.
-func (s *Service) consumeOTP(ctx context.Context, kind, value, purpose, channel, codeHash string) error {
+func (s *Service) consumeOTP(ctx context.Context, kind, value, purpose, channel, codeHash string, onVerified func(string, time.Time) error) error {
 	record, err := s.repo.CurrentOTP(ctx, kind, value, channelWhatsAppPending)
 	if errors.Is(err, domain.ErrNotFound) {
 		return domain.ErrInvalidOTP
@@ -134,7 +134,12 @@ func (s *Service) consumeOTP(ctx context.Context, kind, value, purpose, channel,
 		}
 		return &domain.OTPAttemptError{Remaining: remaining}
 	}
-	if err := s.repo.CloseOTP(ctx, record.ID, domain.OTPReasonVerified, now); err != nil {
+	if onVerified == nil {
+		onVerified = func(id string, at time.Time) error {
+			return s.repo.CloseOTP(ctx, id, domain.OTPReasonVerified, at)
+		}
+	}
+	if err := onVerified(record.ID, now); err != nil {
 		if errors.Is(err, domain.ErrNotFound) {
 			return domain.ErrOTPAlreadyUsed
 		}

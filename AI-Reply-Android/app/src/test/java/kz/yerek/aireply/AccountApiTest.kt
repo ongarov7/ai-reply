@@ -66,6 +66,7 @@ class AccountApiTest {
             Triple("AI_TIMEOUT", 504, ApiError.ProviderTimeout),
             Triple("AI_PROVIDER_UNAVAILABLE", 502, ApiError.ProviderUnavailable),
             Triple("INVALID_REQUEST", 400, ApiError.InvalidRequest),
+            Triple("IDENTITY_ALREADY_LINKED", 409, ApiError.IdentityAlreadyLinked),
             Triple("CONFLICT", 409, ApiError.Conflict)
         )
         cases.forEach { (code, status, expected) ->
@@ -267,10 +268,18 @@ class AccountApiTest {
         assertEquals("the e-mail is what the user signs in with now", "aigerim@gmail.com", google.identifier)
         assertEquals(listOf("google", "phone"), google.authProviders)
         assertFalse(google.needsEmail)
+        assertFalse(google.needsWhatsApp)
+
+        val verified = json.decodeFromString(
+            AccountUser.serializer(),
+            """{"id": "u", "verified_phone": "+77471234567"}"""
+        )
+        assertFalse(verified.needsWhatsApp)
 
         val phoneOnly = json.decodeFromString(AccountUser.serializer(), """{"id": "u", "phone": "+77011234567"}""")
         assertEquals("+77011234567", phoneOnly.identifier)
         assertTrue("a phone-only account is offered to add an e-mail", phoneOnly.needsEmail)
+        assertTrue("a stored legacy number alone does not prove WhatsApp verification", phoneOnly.needsWhatsApp)
         assertNull("an older server does not send the list", phoneOnly.authProviders)
     }
 
@@ -279,10 +288,11 @@ class AccountApiTest {
         val config = json.decodeFromString(
             ServerConfigDto.serializer(),
             """{"features": {"reply_preferences": true, "email_otp": true, "google_sign_in": false,
-                "apple_sign_in": true}, "countries": [{"iso": "KZ", "dial_code": "+7"}]}"""
+                "apple_sign_in": true, "whatsapp_link": true}, "countries": [{"iso": "KZ", "dial_code": "+7"}]}"""
         )
         assertEquals(false, config.features?.googleSignIn)
         assertEquals(true, config.features?.emailOtp)
+        assertEquals(true, config.features?.whatsAppLink)
         assertNull(json.decodeFromString(ServerConfigDto.serializer(), "{}").features)
     }
 

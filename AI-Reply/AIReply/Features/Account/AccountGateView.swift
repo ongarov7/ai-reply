@@ -7,14 +7,29 @@ import SwiftUI
 struct AccountGateView<Content: View>: View {
 
     @Environment(AccountModel.self) private var account
+    @Environment(ReplyConfigurationModel.self) private var configuration
 
     @ViewBuilder var content: Content
 
+    @AppStorage("tutorial.setup.introDismissed") private var didDismissSetupIntro = false
     @State private var isCompletingRegistration = false
+    @State private var phoneForExistingAccount: WhatsAppPhoneNumber?
+    @State private var linkSuggestion: LinkSuggestion?
+    @State private var showsExistingWhatsApp = false
+
+    private struct LinkSuggestion: Identifiable {
+        let method: AccountModel.ContactMethod
+        let userID: String
+        var phone = WhatsAppPhoneNumber()
+        var id: AccountModel.ContactMethod { method }
+        var preferenceKey: String { "account.linkSuggestion.\(method.rawValue).\(userID)" }
+    }
 
     var body: some View {
         Group {
-            if !account.isBootstrapComplete {
+            if !didDismissSetupIntro && configuration.needsOnboarding && !account.hasAcceptedLegal {
+                SetupPermissionsTutorialView(onContinue: { didDismissSetupIntro = true })
+            } else if !account.isBootstrapComplete {
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(Color.dsBackground)
@@ -27,19 +42,33 @@ struct AccountGateView<Content: View>: View {
                 case .signedOut:
                     SignInView { isNewUser in isCompletingRegistration = isNewUser }
                 case .enteringEmail:
-                    SignInAddressView(method: .email)
+                    SignInAddressView(method: .email, isLinkingExistingAccount: phoneForExistingAccount != nil)
                 case .enteringWhatsApp:
-                    SignInAddressView(method: .whatsApp)
+                    SignInAddressView(method: .whatsApp, onLinkExistingWhatsApp: existingAccountAction)
                 case let .awaitingCode(challenge):
                     VerifyCodeView(challenge: challenge) { isNewUser in
-                        isCompletingRegistration = isNewUser
+                        finishCodeSignIn(challenge.destination, isNewUser: isNewUser)
                     }
                 case .signedIn:
                     content
+                        .sheet(item: $linkSuggestion) { suggestion in
+                            LinkContactView(method: suggestion.method, initialPhone: suggestion.phone, isSuggested: true)
+                                .onAppear { UserDefaults.standard.set(true, forKey: suggestion.preferenceKey) }
+                        }
                 }
             }
         }
         .animation(.default, value: account.phase)
+        .onChange(of: account.phase) { _, phase in
+            if phase == .signedOut {
+                isCompletingRegistration = false
+                phoneForExistingAccount = nil
+                linkSuggestion = nil
+            }
+        }
+        .alert("account.error.whatsappAlreadyOnAccount", isPresented: $showsExistingWhatsApp) {
+            Button("common.done", role: .cancel) {}
+        }
         // Said once, over whichever screen comes next: "your account has
         // been deleted" lands on the consent or sign-in screen.
         .alert(Text(LocalizedStringKey(account.noticeKey ?? "")), isPresented: noticeBinding) {
@@ -48,6 +77,41 @@ struct AccountGateView<Content: View>: View {
         .task {
             await account.bootstrap()
         }
+    }
+
+    private var existingAccountAction: ((WhatsAppPhoneNumber) -> Void)? {
+        guard account.offersWhatsAppLink else { return nil }
+        return { phone in
+            phoneForExistingAccount = phone
+            account.startEmailSignIn()
+        }
+    }
+
+    private func finishCodeSignIn(_ destination: AccountModel.SignInCodeDestination, isNewUser: Bool) {
+        isCompletingRegistration = isNewUser
+        defer { phoneForExistingAccount = nil }
+        switch destination {
+        case .email:
+            if account.canLinkWhatsApp {
+                let initialPhone = phoneForExistingAccount ?? WhatsAppPhoneNumber(account.user?.phone ?? "")
+                suggestLink(.whatsApp, phone: initialPhone, explicitlyRequested: phoneForExistingAccount != nil)
+            } else if let requestedPhone = phoneForExistingAccount?.normalized,
+                      let linkedPhone = account.user?.verifiedPhone, requestedPhone != linkedPhone {
+                showsExistingWhatsApp = true
+            }
+        case .whatsApp:
+            if account.user?.needsEmail == true, account.features?.emailOTP != false {
+                suggestLink(.email)
+            }
+        }
+    }
+
+    private func suggestLink(_ method: AccountModel.ContactMethod, phone: WhatsAppPhoneNumber = WhatsAppPhoneNumber(),
+                             explicitlyRequested: Bool = false) {
+        guard let userID = account.user?.id else { return }
+        let suggestion = LinkSuggestion(method: method, userID: userID, phone: phone)
+        guard explicitlyRequested || !UserDefaults.standard.bool(forKey: suggestion.preferenceKey) else { return }
+        linkSuggestion = suggestion
     }
 
     private var noticeBinding: Binding<Bool> {
