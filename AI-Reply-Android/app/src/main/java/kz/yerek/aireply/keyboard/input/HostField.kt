@@ -54,8 +54,9 @@ class HostField(private val connectionProvider: () -> InputConnection?) {
      * coming meanwhile, so what they said is kept.
      */
     fun startInput(info: EditorInfo?, restarting: Boolean) {
-        if (restarting && composingText.isNotEmpty()) connection?.finishComposingText()
+        val finishPreviousWord = restarting && composingText.isNotEmpty()
         clearComposing()
+        if (finishPreviousWord) connection?.finishComposingText()
         val shownAgain = !restarting && info != null && info === editorInfo
         editorInfo = info
         if (!shownAgain) selection.reset(info?.initialSelStart ?: -1, info?.initialSelEnd ?: -1)
@@ -76,8 +77,10 @@ class HostField(private val connectionProvider: () -> InputConnection?) {
     fun selectionChanged(selectionStart: Int, selectionEnd: Int, composingStart: Int, composingEnd: Int): Boolean {
         val external = selection.report(selectionStart, selectionEnd, composingStart, composingEnd)
         if (external && composingText.isNotEmpty()) {
-            connection?.finishComposingText()
+            // Editors can report their selection synchronously while finishing.
+            // Clear first so that callback cannot finish the same word again.
             clearComposing()
+            connection?.finishComposingText()
         }
         return external
     }
@@ -154,9 +157,9 @@ class HostField(private val connectionProvider: () -> InputConnection?) {
     /** Ends the word being typed exactly as it is; the caret stays where it is. */
     fun finishComposing() {
         if (composingText.isEmpty()) return
+        clearComposing()
         connection?.finishComposingText()
         expectCaret(if (selection.isCollapsed) selection.start else -1)
-        clearComposing()
     }
 
     private fun clearComposing() {
