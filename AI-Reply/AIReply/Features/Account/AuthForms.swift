@@ -27,22 +27,66 @@ enum EmailAddress {
 /// The editable national or international number. The server also checks the
 /// country and mobile prefix before sending a code.
 struct WhatsAppPhoneNumber: Equatable {
-    enum Format: Equatable {
-        case national, international
+    enum Format: CaseIterable, Hashable {
+        case kazakhstan
+        case uzbekistan
+        case kyrgyzstan
+        case international
 
-        var prefix: String { self == .national ? "+7" : "+" }
-        var placeholder: String { self == .national ? "747 123 45 67" : "998 90 123 45 67" }
+        var prefix: String { "+" + countryCode }
+
+        var countryCode: String {
+            switch self {
+            case .kazakhstan: "7"
+            case .uzbekistan: "998"
+            case .kyrgyzstan: "996"
+            case .international: ""
+            }
+        }
+
+        var digitGroups: [Int] {
+            switch self {
+            case .kazakhstan: [3, 3, 2, 2]
+            case .uzbekistan: [2, 3, 2, 2]
+            case .kyrgyzstan: [3, 3, 3]
+            case .international: []
+            }
+        }
+
+        var maximumDigits: Int { self == .international ? 15 : digitGroups.reduce(0, +) }
+
+        var placeholder: String {
+            switch self {
+            case .kazakhstan: "747 123 45 67"
+            case .uzbekistan: "90 123 45 67"
+            case .kyrgyzstan: "555 123 456"
+            case .international: "992 90 123 45 67"
+            }
+        }
+
+        var menuLabel: LocalizedStringKey {
+            switch self {
+            case .kazakhstan: "account.whatsapp.country.kazakhstan"
+            case .uzbekistan: "account.whatsapp.country.uzbekistan"
+            case .kyrgyzstan: "account.whatsapp.country.kyrgyzstan"
+            case .international: "account.whatsapp.otherCountryCode"
+            }
+        }
+
+        static func matching(_ internationalDigits: String) -> Format? {
+            allCases.first { $0 != .international && internationalDigits.hasPrefix($0.countryCode) }
+        }
     }
 
-    private(set) var format: Format = .national
+    private(set) var format: Format = .kazakhstan
     private var digits = ""
 
     init(_ text: String = "") { replaceText(text) }
 
     var text: String {
-        guard format == .national else { return digits }
+        guard format != .international else { return digits }
         var rest = digits[...]
-        return [3, 3, 2, 2].compactMap { width -> Substring? in
+        return format.digitGroups.compactMap { width -> Substring? in
             guard !rest.isEmpty else { return nil }
             let group = rest.prefix(width)
             rest = rest.dropFirst(group.count)
@@ -51,12 +95,14 @@ struct WhatsAppPhoneNumber: Equatable {
     }
 
     var normalized: String? {
-        switch format {
-        case .national:
-            guard digits.count == 10, digits.first != "0" else { return nil }
-        case .international:
-            guard (7...15).contains(digits.count), digits.first != "0",
-                  digits.first != "7" || digits.count == 11 else { return nil }
+        guard digits.first != "0" else { return nil }
+        if format == .international {
+            guard (7...format.maximumDigits).contains(digits.count) else { return nil }
+            if let country = Format.matching(digits) {
+                guard digits.count == country.countryCode.count + country.maximumDigits else { return nil }
+            }
+        } else {
+            guard digits.count == format.maximumDigits else { return nil }
         }
         return format.prefix + digits
     }
@@ -75,23 +121,24 @@ struct WhatsAppPhoneNumber: Equatable {
         } else {
             explicitPrefixLength = compact.hasPrefix("00") ? 2 : 0
         }
-        let entered = compact.dropFirst(explicitPrefixLength)
+        let entered = String(compact.dropFirst(explicitPrefixLength))
         guard entered.allSatisfy({ ("0"..."9").contains($0) }) else { return }
 
-        let hasDomesticPrefix = entered.first == "7" || entered.first == "8"
-        let isAppendingExtraDigit = digits.count == 10 && entered.hasPrefix(digits)
+        let hasKazakhstanTrunkPrefix = format == .kazakhstan && entered.first == "8"
+        let isFullNumberWithoutInternationalPrefix = format != .international
+            && entered.count == format.countryCode.count + format.maximumDigits
+            && (entered.hasPrefix(format.countryCode) || hasKazakhstanTrunkPrefix)
+        let isAppendingExtraDigit = digits.count == format.maximumDigits && entered.hasPrefix(digits)
         if explicitPrefixLength > 0 {
-            if entered.first == "7", entered.count <= 11 {
-                format = .national
-                digits = String(entered.dropFirst())
-            } else if entered.count <= 15 {
-                format = .international
-                digits = String(entered)
-            }
-        } else if format == .national, entered.count == 11, hasDomesticPrefix, !isAppendingExtraDigit {
-            digits = String(entered.dropFirst())
-        } else if entered.count <= (format == .national ? 10 : 15) {
-            digits = String(entered)
+            let newFormat = Format.matching(entered) ?? .international
+            let nationalDigits = entered.dropFirst(newFormat.countryCode.count)
+            guard nationalDigits.count <= newFormat.maximumDigits else { return }
+            format = newFormat
+            digits = String(nationalDigits)
+        } else if isFullNumberWithoutInternationalPrefix, !isAppendingExtraDigit {
+            digits = String(entered.dropFirst(format.countryCode.count))
+        } else if entered.count <= format.maximumDigits {
+            digits = entered
         }
     }
 }
@@ -167,8 +214,13 @@ struct WhatsAppPhoneField: View {
     var body: some View {
         HStack(spacing: DS.Spacing.s) {
             Menu {
-                Button { selectFormat(.national) } label: { Text(verbatim: "+7") }
-                Button("account.whatsapp.otherCountryCode") { selectFormat(.international) }
+                Picker("account.whatsapp.countryCode",
+                       selection: Binding(get: { number.format }, set: selectFormat)) {
+                    ForEach(WhatsAppPhoneNumber.Format.allCases, id: \.self) { format in
+                        Text(format.menuLabel).tag(format)
+                    }
+                }
+                .pickerStyle(.inline)
             } label: {
                 HStack(spacing: DS.Spacing.xxs) {
                     Text(verbatim: number.format.prefix)
@@ -182,6 +234,7 @@ struct WhatsAppPhoneField: View {
             }
             .accessibilityLabel(Text("account.whatsapp.countryCode"))
             .accessibilityValue(Text(verbatim: number.format.prefix))
+            .accessibilityIdentifier("auth.whatsapp.countryCode")
 
             Divider().frame(height: 24)
 

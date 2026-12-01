@@ -47,13 +47,14 @@ final class SignInTests: XCTestCase {
             XCTAssertEqual(phone.text, "747 123 45 67", pasted)
             XCTAssertEqual(phone.normalized, "+77471234567", pasted)
         }
-        for pasted in ["+998 90 123 45 67", " 00998 90 123.45.67 "] {
+        for pasted in ["+992 90 123 45 67", " 00992 (90) 123.45.67 "] {
             let phone = WhatsAppPhoneNumber(pasted)
             XCTAssertEqual(phone.format.prefix, "+", pasted)
-            XCTAssertEqual(phone.normalized, "+998901234567", pasted)
+            XCTAssertEqual(phone.normalized, "+992901234567", pasted)
         }
         var international = WhatsAppPhoneNumber()
         international.selectFormat(.international)
+        XCTAssertEqual(international.format.placeholder, "992 90 123 45 67")
         international.replaceText("998901234567")
         XCTAssertEqual(international.normalized, "+998901234567")
         international.replaceText("+7 747 123 45 67")
@@ -63,6 +64,61 @@ final class SignInTests: XCTestCase {
         for invalid in ["+", "+0123456789", "+7000", "+7701123456712345", "+7+7011234567",
                         "+7a7011234567", "+٧٧٠١١٢٣٤٥٦٧"] {
             XCTAssertNil(WhatsAppPhoneNumber(invalid).normalized, invalid)
+        }
+    }
+
+    func testWhatsAppPhoneFormatsSelectedUzbekAndKyrgyzNumbers() {
+        let cases: [(WhatsAppPhoneNumber.Format, String, String, String)] = [
+            (.uzbekistan, "+998", "901234567", "90 123 45 67"),
+            (.kyrgyzstan, "+996", "555123456", "555 123 456")
+        ]
+        for (format, prefix, digits, formatted) in cases {
+            var phone = WhatsAppPhoneNumber()
+            phone.selectFormat(format)
+            XCTAssertEqual(phone.format.prefix, prefix)
+            XCTAssertEqual(phone.format.placeholder, formatted)
+            for digit in digits { phone.replaceText(phone.text + String(digit)) }
+            XCTAssertEqual(phone.text, formatted)
+            XCTAssertEqual(phone.normalized, prefix + digits)
+            phone.replaceText(phone.text + "8")
+            XCTAssertEqual(phone.normalized, prefix + digits)
+            phone.replaceText(String(phone.text.dropLast()))
+            XCTAssertNil(phone.normalized)
+        }
+    }
+
+    func testWhatsAppPhonePastesIntoTheMatchingCountry() {
+        let cases: [(String, String, String)] = [
+            ("+998 (90) 123-45-67", "+998", "90 123 45 67"),
+            (" 00998 90 123.45.67 ", "+998", "90 123 45 67"),
+            ("+996 (555) 123-456", "+996", "555 123 456"),
+            ("00996 555 123 456", "+996", "555 123 456")
+        ]
+        for (pasted, prefix, formatted) in cases {
+            let phone = WhatsAppPhoneNumber(pasted)
+            XCTAssertEqual(phone.format.prefix, prefix, pasted)
+            XCTAssertEqual(phone.text, formatted, pasted)
+            XCTAssertEqual(phone.normalized, prefix + formatted.replacingOccurrences(of: " ", with: ""), pasted)
+        }
+        for invalid in ["+998 90 123 45", "+998 90 123 45 678", "+996 555 123 45", "+996 555 123 4567"] {
+            XCTAssertNil(WhatsAppPhoneNumber(invalid).normalized, invalid)
+        }
+    }
+
+    func testWhatsAppPhonePastesTheSelectedCountryWithoutAPlus() {
+        let cases: [(WhatsAppPhoneNumber.Format, String, String, String)] = [
+            (.uzbekistan, "998 99 812 34 56", "99 812 34 56", "+998998123456"),
+            (.kyrgyzstan, "996 555 123 456", "555 123 456", "+996555123456")
+        ]
+        for (format, pasted, formatted, normalized) in cases {
+            var phone = WhatsAppPhoneNumber()
+            phone.selectFormat(format)
+            phone.replaceText(pasted)
+            XCTAssertEqual(phone.format, format)
+            XCTAssertEqual(phone.text, formatted)
+            XCTAssertEqual(phone.normalized, normalized)
+            phone.replaceText(phone.text + "7")
+            XCTAssertEqual(phone.normalized, normalized)
         }
     }
 
