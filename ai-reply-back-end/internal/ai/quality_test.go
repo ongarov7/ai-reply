@@ -219,7 +219,11 @@ func (p *scriptedProvider) Generate(_ context.Context, prompt Prompt) (Completio
 	i := len(p.prompts)
 	p.prompts = append(p.prompts, prompt)
 	if i < len(p.errs) && p.errs[i] != nil {
-		return Completion{}, p.errs[i]
+		var output Completion
+		if i < len(p.outputs) {
+			output = p.outputs[i]
+		}
+		return output, p.errs[i]
 	}
 	return p.outputs[i], nil
 }
@@ -227,6 +231,56 @@ func (p *scriptedProvider) Generate(_ context.Context, prompt Prompt) (Completio
 func maleRussianPrompt() Prompt {
 	return BuildPrompt(PromptInput{Message: "Спасибо за помощь!", TemplateID: "friend",
 		Profile: Profile{GrammaticalGender: domain.GenderMale}})
+}
+
+func TestCompleteRetriesAnUnexplainedEmptyResponseOnce(t *testing.T) {
+	empty := &emptyCompletionError{reason: emptyReasonNoText}
+	prompt := maleRussianPrompt()
+	prompt.MaxOutputTokens = 180
+	first := Completion{InputTokens: 80, OutputTokens: 5, CachedTokens: 30, ReasoningTokens: 5, ProviderMS: 10}
+	second := Completion{Text: "Пожалуйста! Рад был помочь.", InputTokens: 80, OutputTokens: 12, ProviderMS: 20}
+	provider := &scriptedProvider{outputs: []Completion{first, second}, errs: []error{empty}}
+	out, err := complete(context.Background(), provider, prompt, true, true)
+	if err != nil || out.Text != second.Text || !out.EmptyRetried ||
+		out.InputTokens != 160 || out.OutputTokens != 17 || out.CachedTokens != 30 ||
+		out.ReasoningTokens != 5 || out.ProviderMS != 30 {
+		t.Fatalf("outcome = %+v, error = %v", out, err)
+	}
+	if !reflect.DeepEqual(provider.prompts, []Prompt{prompt, prompt}) {
+		t.Fatalf("retry must use the same prompt and output limit, got %d calls", len(provider.prompts))
+	}
+
+	provider = &scriptedProvider{outputs: []Completion{first, first}, errs: []error{empty, empty}}
+	out, err = complete(context.Background(), provider, prompt, true, true)
+	if !errors.Is(err, domain.ErrEmptyCompletion) || !out.EmptyRetried || len(provider.prompts) != 2 ||
+		out.InputTokens != 160 || out.OutputTokens != 10 {
+		t.Fatalf("want two attempts and both usages even on failure; outcome = %+v, error = %v", out, err)
+	}
+}
+
+func TestCompleteSkipsEmptyRetryOnKnownCauseOrCancellation(t *testing.T) {
+	for _, reason := range []emptyCompletionReason{emptyReasonRefusal, emptyReasonContentFilter, emptyReasonMaxOutputTokens} {
+		t.Run(string(reason), func(t *testing.T) {
+			provider := &scriptedProvider{errs: []error{&emptyCompletionError{reason: reason}}}
+			out, err := complete(context.Background(), provider, maleRussianPrompt(), true, true)
+			if !errors.Is(err, domain.ErrEmptyCompletion) || out.EmptyRetried || len(provider.prompts) != 1 {
+				t.Fatalf("want no retry; outcome = %+v, error = %v", out, err)
+			}
+		})
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	provider := &scriptedProvider{errs: []error{domain.ErrEmptyCompletion}}
+	out, err := complete(ctx, provider, maleRussianPrompt(), true, true)
+	if !errors.Is(err, domain.ErrEmptyCompletion) || out.EmptyRetried || len(provider.prompts) != 1 {
+		t.Fatalf("want no retry for canceled request; outcome = %+v, error = %v", out, err)
+	}
+
+	provider = &scriptedProvider{errs: []error{domain.ErrEmptyCompletion}}
+	out, err = Complete(context.Background(), provider, Prompt{Version: PromptVersionScreenshot}, true)
+	if !errors.Is(err, domain.ErrEmptyCompletion) || out.EmptyRetried || len(provider.prompts) != 1 {
+		t.Fatalf("want no retry on the screenshot path; outcome = %+v, error = %v", out, err)
+	}
 }
 
 func TestCompleteRepairsAnOutputThatFailsTheCheck(t *testing.T) {

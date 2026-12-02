@@ -475,7 +475,7 @@ func (s *Service) ScreenshotReply(ctx context.Context, req ScreenshotRequest) (S
 			}
 		}
 		s.record(ctx, c, entitlement, "error", errorCode(providerErr), prompt.Version, completion, latency)
-		s.logFailure(c, prompt.Version, providerErr, latency)
+		s.logFailure(ctx, c, prompt.Version, providerErr, latency)
 		return ScreenshotResult{Quote: quote}, providerErr
 	}
 

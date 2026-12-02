@@ -776,6 +776,8 @@ markdown, приписка модели «Примечание: …» о сам�
   `401`, `429 RATE_LIMITED` (отдельный лимит `RATE_POLISH_PER_MINUTE`, по умолчанию
   20 в минуту на пользователя — не делит лимит с генерацией), `502` / `504` от провайдера.
   Клиенты игнорируют любые ошибки polish молча.
+- Если клиент прерывает запрос, пока сервер его обрабатывает, такое прерывание
+  записывается как `499`, а не как сбой сервера.
 - Выключается `AI_POLISH_ENABLED=false`: тогда `features.instruction_polish = false`,
   а эндпоинт отвечает `404 NOT_FOUND`.
 - Дневной потолок на пользователя — `LIMIT_POLISH_PER_DAY` (100, сутки сервера): после него
@@ -868,7 +870,13 @@ markdown, приписка модели «Примечание: …» о сам�
 (сколько символов AI-профиля было в запросе). В admin JSON это поле не выводится. Структурные логи без текста и без рода:
 `ai_reply_generated` (mode, prompt_version, target_language, language_source,
 latency_ms, токены, repaired, truncated; у polish — changed), `ai_reply_failed`
-(mode, prompt_version, code, latency_ms), `ai_reply_repaired` (коды проблем, accepted);
+(request_id, mode, prompt_version, code, latency_ms; у пустого ответа провайдера — `empty_reason`),
+`ai_reply_repaired` (коды проблем, accepted), `ai_reply_empty_retry` (результат повтора).
+Для reply и compose пустой ответ без указанной причины можно запросить повторно
+один раз в пределах времени, отведённого на исправление. Ответы с явным отказом,
+фильтрацией или исчерпанным лимитом токенов не повторяются. Кредиты списываются
+только за успешную генерацию, не за каждое обращение к провайдеру.
+
 у голоса — `ai_voice_transcribed` / `ai_voice_failed` (bytes, duration_ms, client_duration_ms,
 languages, purpose, latency_ms, status, code, retried), `ai_voice_reused` (повтор `request_id`) и
 `ai_voice_rejected` (reason, bytes, duration_ms — запись не прошла проверку контейнера).

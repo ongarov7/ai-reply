@@ -3,6 +3,7 @@ package api
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"strings"
 
@@ -18,6 +19,17 @@ const (
 	deviceKey   ctxKey = "device"
 	platformKey ctxKey = "platform"
 )
+
+const statusClientClosedRequest = 499
+
+// writeClientClosed records a disconnect only when it caused the operation's error.
+func writeClientClosed(w http.ResponseWriter, r *http.Request, err error) bool {
+	if r.Context().Err() != context.Canceled || !errors.Is(err, context.Canceled) {
+		return false
+	}
+	w.WriteHeader(statusClientClosedRequest)
+	return true
+}
 
 // WithUser — контекстке қолданушыны салады.
 func WithUser(ctx context.Context, u domain.User) context.Context {
@@ -101,7 +113,9 @@ func (s *Server) requireConsent(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		user, _ := UserFrom(r.Context())
 		if err := s.users.RequireConsent(r.Context(), user.ID); err != nil {
-			httpx.Fail(w, err)
+			if !writeClientClosed(w, r, err) {
+				httpx.Fail(w, err)
+			}
 			return
 		}
 		next.ServeHTTP(w, r)

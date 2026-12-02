@@ -64,7 +64,9 @@ type fakeProvider struct {
 	mu    sync.Mutex
 	reply string
 	// replies — кезекпен қайтарылатын жауаптар; біткенде reply қолданылады.
-	replies       []string
+	replies []string
+	// Scripted generations can carry token metadata alongside an error.
+	generations   []fakeGeneration
 	err           error
 	calls         int
 	prompts       []ai.Prompt
@@ -78,6 +80,11 @@ type fakeProvider struct {
 	// count is unavailable, as on a provider without the endpoint).
 	inputTokens, outputTokens, countTokens int
 	counts                                 int
+}
+
+type fakeGeneration struct {
+	completion ai.Completion
+	err        error
 }
 
 // CountInputTokens — the provider's input-token count (image requests only).
@@ -128,6 +135,11 @@ func (f *fakeProvider) Generate(ctx context.Context, prompt ai.Prompt) (ai.Compl
 	f.lastMaxTokens = prompt.MaxOutputTokens
 	if f.err != nil {
 		return ai.Completion{}, f.err
+	}
+	if len(f.generations) > 0 {
+		next := f.generations[0]
+		f.generations = f.generations[1:]
+		return next.completion, next.err
 	}
 	text := f.reply
 	if len(f.replies) > 0 {

@@ -65,9 +65,29 @@ type responsesRequest struct {
 	Model           string `json:"model"`
 	MaxOutputTokens int    `json:"max_output_tokens"`
 	// Temperature — nil болса өріс жіберілмейді (reasoning модельдері үшін).
-	Temperature *float64         `json:"temperature,omitempty"`
-	Store       bool             `json:"store"`
-	Input       []responsesInput `json:"input"`
+	Temperature *float64            `json:"temperature,omitempty"`
+	Reasoning   *responsesReasoning `json:"reasoning,omitempty"`
+	Store       bool                `json:"store"`
+	Input       []responsesInput    `json:"input"`
+}
+
+type responsesReasoning struct {
+	Effort string `json:"effort"`
+}
+
+func responsesReasoningFor(model, promptVersion string) *responsesReasoning {
+	if model != "gpt-6-luna" {
+		return nil
+	}
+	version, _, _ := strings.Cut(promptVersion, "+")
+	switch version {
+	case PromptVersionReply, PromptVersionCompose, PromptVersionPolish:
+		// Luna defaults to medium reasoning. On short writing tasks, it can
+		// spend the entire output budget before writing any visible text.
+		return &responsesReasoning{Effort: "none"}
+	default:
+		return nil
+	}
 }
 
 // responsesInput — Content is a string, or content parts when the user
@@ -105,8 +125,11 @@ func responsesInputs(prompt Prompt) []responsesInput {
 }
 
 type responsesReply struct {
-	Model  string `json:"model"`
-	Status string `json:"status"`
+	Model             string `json:"model"`
+	Status            string `json:"status"`
+	IncompleteDetails struct {
+		Reason string `json:"reason"`
+	} `json:"incomplete_details"`
 	Output []struct {
 		Type    string `json:"type"`
 		Content []struct {
@@ -127,6 +150,44 @@ type responsesReply struct {
 	} `json:"usage"`
 }
 
+type emptyCompletionReason string
+
+const (
+	emptyReasonNoText          emptyCompletionReason = "no_text"
+	emptyReasonMaxOutputTokens emptyCompletionReason = "max_output_tokens"
+	emptyReasonContentFilter   emptyCompletionReason = "content_filter"
+	emptyReasonRefusal         emptyCompletionReason = "refusal"
+)
+
+// emptyCompletionError carries only a classified reason, never provider text.
+type emptyCompletionError struct{ reason emptyCompletionReason }
+
+func (e *emptyCompletionError) Error() string {
+	return domain.ErrEmptyCompletion.Error() + ": " + string(e.reason)
+}
+
+func (e *emptyCompletionError) Unwrap() error { return domain.ErrEmptyCompletion }
+
+func (r responsesReply) emptyReason() emptyCompletionReason {
+	if r.IncompleteDetails.Reason == string(emptyReasonContentFilter) {
+		return emptyReasonContentFilter
+	}
+	for _, item := range r.Output {
+		if item.Type != "message" {
+			continue
+		}
+		for _, part := range item.Content {
+			if part.Type == "refusal" {
+				return emptyReasonRefusal
+			}
+		}
+	}
+	if r.IncompleteDetails.Reason == string(emptyReasonMaxOutputTokens) {
+		return emptyReasonMaxOutputTokens
+	}
+	return emptyReasonNoText
+}
+
 // visionTimeout — a request with a screenshot: the upload and reading the
 // image take longer than a text reply (OPENAI_TIMEOUT stays the floor).
 const visionTimeout = 45 * time.Second
@@ -141,6 +202,7 @@ func (o *OpenAI) Generate(ctx context.Context, prompt Prompt) (Completion, error
 		Model:           o.cfg.Model,
 		MaxOutputTokens: maxTokens,
 		Temperature:     o.cfg.Temperature,
+		Reasoning:       responsesReasoningFor(o.cfg.Model, prompt.Version),
 		Store:           false,
 		Input:           responsesInputs(prompt),
 	})
@@ -199,14 +261,11 @@ func (o *OpenAI) Generate(ctx context.Context, prompt Prompt) (Completion, error
 	if truncated {
 		text = trimToSentence(text)
 	}
-	if text == "" {
-		return Completion{}, domain.ErrEmptyCompletion
-	}
 	model := parsed.Model
 	if model == "" {
 		model = o.cfg.Model
 	}
-	return Completion{
+	completion := Completion{
 		Text:            text,
 		Model:           model,
 		InputTokens:     parsed.Usage.InputTokens,
@@ -215,7 +274,11 @@ func (o *OpenAI) Generate(ctx context.Context, prompt Prompt) (Completion, error
 		ReasoningTokens: parsed.Usage.OutputTokensDetails.ReasoningTokens,
 		ProviderMS:      elapsed,
 		Truncated:       truncated,
-	}, nil
+	}
+	if text == "" {
+		return completion, &emptyCompletionError{reason: parsed.emptyReason()}
+	}
+	return completion, nil
 }
 
 // TokenCounter — a provider that can count a prompt's input tokens exactly

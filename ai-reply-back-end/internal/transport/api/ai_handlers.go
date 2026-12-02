@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"regexp"
 	"strings"
@@ -11,6 +12,7 @@ import (
 	"github.com/aireply/ai-reply-back-end/internal/ai"
 	"github.com/aireply/ai-reply-back-end/internal/aicontext"
 	"github.com/aireply/ai-reply-back-end/internal/domain"
+	"github.com/aireply/ai-reply-back-end/internal/logging"
 	"github.com/aireply/ai-reply-back-end/internal/traits"
 	"github.com/aireply/ai-reply-back-end/internal/transport/httpx"
 )
@@ -428,7 +430,13 @@ func (s *Server) handlePolish(w http.ResponseWriter, r *http.Request) {
 		AppVersion:    traits.Clamp(body.AppVersion, 32),
 	})
 	if err != nil {
+		if writeClientClosed(w, r, err) {
+			return
+		}
 		status, code, message := httpx.Translate(err)
+		if status == http.StatusInternalServerError {
+			logging.FromContext(r.Context(), s.log).Warn("polish failed", "error_type", fmt.Sprintf("%T", err))
+		}
 		details := errorDetails(err)
 		switch {
 		case errors.Is(err, domain.ErrInstructionMissing):

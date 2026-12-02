@@ -3,7 +3,6 @@ package ai
 import (
 	"context"
 	"errors"
-	"github.com/aireply/ai-reply-back-end/internal/logging"
 	"log/slog"
 	"strings"
 	"sync"
@@ -14,6 +13,7 @@ import (
 	"github.com/aireply/ai-reply-back-end/internal/aicontext"
 	"github.com/aireply/ai-reply-back-end/internal/domain"
 	"github.com/aireply/ai-reply-back-end/internal/limits"
+	"github.com/aireply/ai-reply-back-end/internal/logging"
 	"github.com/aireply/ai-reply-back-end/internal/repository"
 	"github.com/aireply/ai-reply-back-end/internal/subscriptions"
 	"github.com/aireply/ai-reply-back-end/internal/traits"
@@ -393,7 +393,7 @@ func (s *Service) generate(ctx context.Context, c call, prompt Prompt, started t
 		c.ContextChars = 0
 	}
 
-	outcome, providerErr := Complete(ctx, s.provider, prompt, s.repair)
+	outcome, providerErr := complete(ctx, s.provider, prompt, s.repair, true)
 	latency := int(s.clock.Now().Sub(started).Milliseconds())
 
 	// From here on the request may already be cancelled: what is written
@@ -401,19 +401,24 @@ func (s *Service) generate(ctx context.Context, c call, prompt Prompt, started t
 	ctx, cancel := bookkeeping(ctx)
 	defer cancel()
 
+	completion := Completion{Model: outcome.Model, InputTokens: outcome.InputTokens, OutputTokens: outcome.OutputTokens,
+		CachedTokens: outcome.CachedTokens, ReasoningTokens: outcome.ReasoningTokens, ProviderMS: outcome.ProviderMS}
+	if outcome.EmptyRetried {
+		logging.FromContext(ctx, s.log).Info("ai_reply_empty_retry", "mode", c.Mode,
+			"prompt_version", prompt.Version, "accepted", providerErr == nil, "code", errorCode(providerErr))
+	}
 	if providerErr != nil {
 		// Жауап алынбады — бронды қайтарамыз (қайталау кезінде екі рет есептелмейді).
 		s.release(ctx, c, res)
 		s.refundExtras(ctx, c, extras)
 		c.Units = 0
-		completion := Completion{Model: outcome.Model, InputTokens: outcome.InputTokens, OutputTokens: outcome.OutputTokens, ProviderMS: outcome.ProviderMS}
 		if completion.InputTokens > 0 || completion.OutputTokens > 0 {
 			if err := s.repo.AddTokens(ctx, c.User.ID, date, month, completion.InputTokens, completion.OutputTokens, s.estimateCostMicros(ctx, completion)); err != nil {
 				s.log.Error("token accounting failed", "user_id", c.User.ID, "error", err.Error())
 			}
 		}
 		s.record(ctx, c, entitlement, "error", errorCode(providerErr), prompt.Version, completion, latency)
-		s.logFailure(c, prompt.Version, providerErr, latency)
+		s.logFailure(ctx, c, prompt.Version, providerErr, latency)
 		return Result{}, providerErr
 	}
 	if !res.Replay {
@@ -431,8 +436,6 @@ func (s *Service) generate(ctx context.Context, c call, prompt Prompt, started t
 			"issues", issueCodes(outcome.Issues), "accepted", outcome.Repaired, "code", outcome.RepairError)
 	}
 
-	completion := Completion{Model: outcome.Model, InputTokens: outcome.InputTokens,
-		OutputTokens: outcome.OutputTokens, ProviderMS: outcome.ProviderMS}
 	if err := s.repo.AddTokens(ctx, c.User.ID, date, month, completion.InputTokens,
 		completion.OutputTokens, s.estimateCostMicros(ctx, completion)); err != nil {
 		s.log.Error("token accounting failed", "user_id", c.User.ID, "error", err.Error())
@@ -520,9 +523,14 @@ func (s *Service) quotaRefused(ctx context.Context, user domain.User, ent domain
 }
 
 // logFailure — сәтсіз генерация: тек режим, нұсқа, код және кідіріс.
-func (s *Service) logFailure(c call, version string, err error, latency int) {
-	s.log.Warn("ai_reply_failed", "user_id", c.User.ID, "mode", c.Mode, "prompt_version", version,
-		"code", errorCode(err), "latency_ms", latency, providerAlert(err))
+func (s *Service) logFailure(ctx context.Context, c call, version string, err error, latency int) {
+	var reason slog.Attr
+	var empty *emptyCompletionError
+	if errors.As(err, &empty) {
+		reason = slog.String("empty_reason", string(empty.reason))
+	}
+	logging.FromContext(ctx, s.log).Warn("ai_reply_failed", "user_id", c.User.ID, "mode", c.Mode, "prompt_version", version,
+		"code", errorCode(err), "latency_ms", latency, reason, providerAlert(err))
 }
 
 // providerAlert — провайдер жағындағы сәтсіздік (таймаут, 429, 5xx, бос жауап) операторға

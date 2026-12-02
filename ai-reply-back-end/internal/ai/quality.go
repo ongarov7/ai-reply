@@ -2,6 +2,7 @@ package ai
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"regexp"
 	"slices"
@@ -343,6 +344,8 @@ type Outcome struct {
 	Repaired        bool
 	// RepairError — түзету сұранысының қате коды; бірінші жауап қалады.
 	RepairError string
+	// EmptyRetried — an empty initial reply was retried within the time budget.
+	EmptyRetried bool
 	// Truncated — провайдер жауапты токен шегінде үзді.
 	Truncated bool
 }
@@ -351,13 +354,15 @@ type Outcome struct {
 // Квота мен есеп мұнда жоқ: оны Service.generate жүргізеді, ал сапа
 // бағалауының тірі тесті осы жолды тікелей шақырады.
 func Complete(ctx context.Context, provider Provider, prompt Prompt, repair bool) (Outcome, error) {
+	return complete(ctx, provider, prompt, repair, false)
+}
+
+// Only the reply/compose service retries empty output. Screenshot replies are
+// quoted by provider tokens and must not incur an extra generation.
+func complete(ctx context.Context, provider Provider, prompt Prompt, repair, retryEmpty bool) (Outcome, error) {
 	started := time.Now()
 	first, err := provider.Generate(ctx, prompt)
-	if err != nil {
-		return Outcome{}, err
-	}
 	out := Outcome{
-		Text:            CleanOutput(first.Text, prompt.Quality.Compose),
 		Model:           first.Model,
 		InputTokens:     first.InputTokens,
 		OutputTokens:    first.OutputTokens,
@@ -365,8 +370,24 @@ func Complete(ctx context.Context, provider Provider, prompt Prompt, repair bool
 		ReasoningTokens: first.ReasoningTokens,
 		ProviderMS:      first.ProviderMS,
 		Version:         prompt.Version,
-		Truncated:       first.Truncated,
 	}
+	if retryEmpty && retryableEmpty(err) && ctx.Err() == nil && time.Since(started) <= repairDeadline-minRepairWindow {
+		retryCtx, cancel := context.WithDeadline(ctx, started.Add(repairDeadline))
+		if retryCtx.Err() == nil {
+			out.EmptyRetried = true
+			first, err = provider.Generate(retryCtx, prompt)
+			out.addUsage(first)
+			if first.Model != "" {
+				out.Model = first.Model
+			}
+		}
+		cancel()
+	}
+	if err != nil {
+		return out, err
+	}
+	out.Text = CleanOutput(first.Text, prompt.Quality.Compose)
+	out.Truncated = first.Truncated
 	target, gender := prompt.Quality.verifiedLanguage(), prompt.Quality.Gender
 	out.Issues = Check(out.Text, target, gender)
 	limit := prompt.Quality.OutputCharLimit
@@ -379,7 +400,7 @@ func Complete(ctx context.Context, provider Provider, prompt Prompt, repair bool
 		}
 		return out, nil
 	}
-	if len(out.Issues) == 0 || !repair {
+	if len(out.Issues) == 0 || !repair || out.EmptyRetried {
 		return finish()
 	}
 	remaining := repairDeadline - time.Since(started)
@@ -397,11 +418,7 @@ func Complete(ctx context.Context, provider Provider, prompt Prompt, repair bool
 		out.RepairError = errorCode(err)
 		return finish()
 	}
-	out.InputTokens += second.InputTokens
-	out.OutputTokens += second.OutputTokens
-	out.CachedTokens += second.CachedTokens
-	out.ReasoningTokens += second.ReasoningTokens
-	out.ProviderMS += second.ProviderMS
+	out.addUsage(second)
 	if fixed := CleanOutput(second.Text, prompt.Quality.Compose); !second.Truncated && len(Check(fixed, target, gender)) == 0 && (limit == 0 || utf8.RuneCountInString(fixed) <= limit) {
 		out.Text = fixed
 		out.Truncated = false
@@ -409,6 +426,24 @@ func Complete(ctx context.Context, provider Provider, prompt Prompt, repair bool
 		out.Version += "+" + PromptVersionRepair
 	}
 	return finish()
+}
+
+func retryableEmpty(err error) bool {
+	if !errors.Is(err, domain.ErrEmptyCompletion) {
+		return false
+	}
+	var empty *emptyCompletionError
+	// A blank response with no stated cause can be transient. Do not retry a
+	// refusal, content filtering or a known token limit with the same inputs.
+	return !errors.As(err, &empty) || empty.reason == emptyReasonNoText
+}
+
+func (o *Outcome) addUsage(c Completion) {
+	o.InputTokens += c.InputTokens
+	o.OutputTokens += c.OutputTokens
+	o.CachedTokens += c.CachedTokens
+	o.ReasoningTokens += c.ReasoningTokens
+	o.ProviderMS += c.ProviderMS
 }
 
 // issueCodes — журналға арналған кодтар тізімі.

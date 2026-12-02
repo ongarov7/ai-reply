@@ -2,7 +2,10 @@ package apptest
 
 import (
 	"context"
+	"errors"
+	"io"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 )
@@ -11,6 +14,58 @@ const polishNote = "скажи ей что сегодня не получитс�
 
 func (h *harness) polish(token string, body map[string]any) response {
 	return h.do(http.MethodPost, "/api/v1/ai/polish", body, h.auth(token))
+}
+
+type cancelOnRead struct {
+	io.Reader
+	cancel context.CancelFunc
+}
+
+func (b cancelOnRead) Read(p []byte) (int, error) {
+	b.cancel()
+	return b.Reader.Read(p)
+}
+
+func TestPolishClientDisconnectDoesNotRaiseServerError(t *testing.T) {
+	h := newHarness(t)
+	session := h.signIn("polish-cancel@example.com")
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	// The body is read after authentication and consent. Cancel before the
+	// entitlement lookup so it returns the same error as a disconnected client.
+	body := cancelOnRead{Reader: strings.NewReader(`{"text":"fix my spelling"}`), cancel: cancel}
+	req := httptest.NewRequestWithContext(ctx, http.MethodPost, "/api/v1/ai/polish", body)
+	req.Header.Set("Authorization", "Bearer "+session.access)
+	req.Header.Set("X-Request-ID", "polish-cancel-test")
+	rec := httptest.NewRecorder()
+	h.server.Config.Handler.ServeHTTP(rec, req)
+	if rec.Code != 499 || rec.Body.Len() != 0 || h.provider.calls != 0 {
+		t.Fatalf("canceled polish: status %d, body %q, provider calls %d", rec.Code, rec.Body, h.provider.calls)
+	}
+	if logs := h.logs.String(); strings.Contains(logs, `"msg":"api request failed"`) || !strings.Contains(logs, `"status":499`) {
+		t.Fatalf("unexpected cancellation logs: %s", logs)
+	}
+}
+
+func TestPolishUnexpectedErrorHasSafeDiagnostic(t *testing.T) {
+	h := newHarness(t)
+	session := h.signIn("polish-error@example.com")
+	const privateText = "private note in downstream error"
+	h.provider.err = errors.New(privateText)
+	headers := h.auth(session.access)
+	headers["X-Request-ID"] = "polish-error-test"
+	res := h.do(http.MethodPost, "/api/v1/ai/polish", map[string]any{"text": polishNote}, headers)
+	if res.status != http.StatusInternalServerError || res.errorCode() != "INTERNAL_ERROR" {
+		t.Fatalf("polish error: %d %s", res.status, res.raw)
+	}
+	logs := h.logs.String()
+	if !strings.Contains(logs, `"msg":"api request failed"`) ||
+		!strings.Contains(logs, `"msg":"polish failed","request_id":"polish-error-test","error_type":`) {
+		t.Fatalf("missing correlated diagnostic: %s", logs)
+	}
+	if strings.Contains(logs, privateText) || strings.Contains(logs, polishNote) || strings.Contains(string(res.raw), privateText) {
+		t.Fatal("polish failure exposed private text")
+	}
 }
 
 func TestPolishSuggestsACleanerNote(t *testing.T) {
