@@ -3,10 +3,10 @@ package api
 import (
 	"context"
 	"errors"
-	"github.com/aireply/ai-reply-back-end/internal/ai"
 	"net/http"
 	"time"
 
+	"github.com/aireply/ai-reply-back-end/internal/ai"
 	"github.com/aireply/ai-reply-back-end/internal/credits"
 	"github.com/aireply/ai-reply-back-end/internal/domain"
 	"github.com/aireply/ai-reply-back-end/internal/legal"
@@ -35,17 +35,23 @@ func (s *Server) writeMe(w http.ResponseWriter, r *http.Request, user domain.Use
 	s.ensureWelcome(r.Context(), user)
 	profile, err := s.users.Profile(r.Context(), user.ID)
 	if err != nil {
-		httpx.Fail(w, err)
+		if !writeClientClosed(w, r, err) {
+			httpx.Fail(w, err)
+		}
 		return
 	}
 	entitlement, err := s.subs.Entitlement(r.Context(), user.ID)
 	if err != nil {
-		httpx.Fail(w, err)
+		if !writeClientClosed(w, r, err) {
+			httpx.Fail(w, err)
+		}
 		return
 	}
 	consent, err := s.currentLegalConsent(r, user.ID)
 	if err != nil {
-		httpx.Fail(w, err)
+		if !writeClientClosed(w, r, err) {
+			httpx.Fail(w, err)
+		}
 		return
 	}
 	usage := s.usageForDevice(r.Context(), user, DeviceFrom(r.Context()), entitlement)

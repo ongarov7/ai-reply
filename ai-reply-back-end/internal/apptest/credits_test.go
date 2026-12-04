@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"net/http/httptest"
 	"strconv"
 	"strings"
 	"sync"
@@ -13,6 +14,7 @@ import (
 
 	"github.com/aireply/ai-reply-back-end/internal/domain"
 	"github.com/aireply/ai-reply-back-end/internal/repository"
+	"github.com/mattn/go-sqlite3"
 )
 
 // generateWithKey — /ai/reply бір әрекеттің Idempotency-Key кілтімен ("" — кілтсіз).
@@ -137,6 +139,50 @@ func TestAMissedWelcomeBonusIsRepairedOnMe(t *testing.T) {
 	h.refresh(s)
 	if n := h.scalar(`SELECT COUNT(*) FROM credit_grants WHERE user_id = ?`, s.userID); n != 1 {
 		t.Fatalf("%d grants after repeated repairs, want 1", n)
+	}
+}
+
+func TestMeDisconnectDuringWelcomeCheckDoesNotRaiseServerError(t *testing.T) {
+	h := newHarness(t, withWelcomeBonus(50))
+	session := h.signIn("welcome-disconnect@example.com")
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+
+	// Cancel inside the welcome lookup, after the authenticated user was loaded.
+	reader := h.db.Reader()
+	reader.SetMaxOpenConns(1)
+	conn, err := reader.Conn(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = conn.Raw(func(driverConn any) error {
+		driverConn.(*sqlite3.SQLiteConn).RegisterAuthorizer(func(operation int, table, _, _ string) int {
+			if operation == sqlite3.SQLITE_READ && table == "credit_grants" {
+				cancel()
+			}
+			return sqlite3.SQLITE_OK
+		})
+		return nil
+	})
+	_ = conn.Close()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	req := httptest.NewRequestWithContext(ctx, http.MethodGet, "/api/v1/me", nil)
+	req.Header.Set("Authorization", "Bearer "+session.access)
+	rec := httptest.NewRecorder()
+	h.server.Config.Handler.ServeHTTP(rec, req)
+	if rec.Code != 499 || rec.Body.Len() != 0 {
+		t.Fatalf("canceled /me: status %d, body %q", rec.Code, rec.Body)
+	}
+	if logs := h.logs.String(); strings.Contains(logs, "welcome bonus check failed") ||
+		strings.Contains(logs, "api request failed") || !strings.Contains(logs, `"status":499`) {
+		t.Fatalf("unexpected cancellation logs: %s", logs)
+	}
+	me := h.do(http.MethodGet, "/api/v1/me", nil, h.auth(session.access))
+	if me.status != http.StatusOK || me.num("usage", "welcome", "remaining") != 50 {
+		t.Fatalf("/me after reconnect: %d %s", me.status, me.raw)
 	}
 }
 

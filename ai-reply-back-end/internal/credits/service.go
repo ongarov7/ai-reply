@@ -123,7 +123,9 @@ func (s *Service) WelcomeSettings(ctx context.Context) Welcome {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if err != nil {
-		s.log.Error("welcome bonus settings read failed", "error", err.Error())
+		if !requestCanceled(ctx, err) {
+			s.log.Error("welcome bonus settings read failed", "error", err.Error())
+		}
 		if s.loaded {
 			return s.welcome
 		}
@@ -245,15 +247,21 @@ func (s *Service) EnsureWelcome(ctx context.Context, user domain.User) {
 	}
 	has, err := s.repo.HasWelcomeGrant(ctx, user.ID)
 	if err != nil {
-		s.log.Error("welcome bonus check failed", "user_id", user.ID, "error", err.Error())
+		if !requestCanceled(ctx, err) {
+			s.log.Error("welcome bonus check failed", "user_id", user.ID, "error", err.Error())
+		}
 		return
 	}
 	if has {
 		return
 	}
-	if _, err := s.GrantWelcome(ctx, user); err != nil {
+	if _, err := s.GrantWelcome(ctx, user); err != nil && !requestCanceled(ctx, err) {
 		s.log.Error("welcome bonus repair failed", "user_id", user.ID, "error", err.Error())
 	}
+}
+
+func requestCanceled(ctx context.Context, err error) bool {
+	return ctx.Err() == context.Canceled && errors.Is(err, context.Canceled)
 }
 
 // ---------------------------------------------------------------- balances
