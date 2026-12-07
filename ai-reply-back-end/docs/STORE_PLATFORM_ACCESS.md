@@ -17,9 +17,11 @@ the original transaction or Google purchase lineage. An optional distinct,
 verified Mac App Store application bundle can establish a Mac subscription;
 the iOS App Store bundle never qualifies as a Mac purchase. Migration 0045
 recognizes only the shipped historical iOS Pro SKUs with a corresponding granted
-purchase record. Historical Apple records without that evidence, and manual or
-bank entitlements with no store platform, retain their prior device policy; an
-unidentified Apple subscription is logged for review.
+purchase record. Historical Apple records without that evidence, and manual
+(administrator) grants with no store platform, retain their prior device policy;
+an unidentified Apple subscription is logged for review. Website (BCC) Pro is
+sold for a computer: it is a scoped purchase with its own `web` slot, held by
+one macOS or Windows registration and never by a phone.
 
 With `PRO_STORE_PLATFORM_SCOPE_ENABLED=true` and strict device enforcement
 enabled, the verified store platform is compared with the persisted device
@@ -41,6 +43,19 @@ failure releases the reservation. A cross-platform request with no packs
 cannot reach the AI provider, even with a previously successful request key.
 Polish and transcription retain their separate existing usage caps and require
 a positive purchased balance on a cross-platform fallback.
+
+A refused platform keeps `429 DAILY_LIMIT_REACHED` (or the monthly code) with its
+usual counters, so published apps open their purchase screen. Its `details` add
+`"reason": "pro_other_platform"` and `"pro_platforms"`: where the account's
+unlimited works (`ios`, `android`, `desktop` for the website, `macos`). Updated
+iOS, Android and macOS clients show that instead of a spent-limit message.
+
+Website checkout follows the same rule: with scoping on, a new website Pro is
+refused as a duplicate only while the account already has unlimited access that
+works on a computer (website, Mac App Store, an administrator's grant or an
+unidentified historical Apple record). A phone's App Store or Google Play Pro,
+renewing or not, no longer blocks it. The account page reads this from
+`bank.unlimited_active`.
 
 The admin panel's current offers are separated by sales channel, while the
 purchase dashboard keeps historical counts and receipt prices. The iOS monthly
