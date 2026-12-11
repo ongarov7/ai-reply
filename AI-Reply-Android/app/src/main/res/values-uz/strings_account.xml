@@ -36,8 +36,8 @@
     <string name="purchase_notice_failed">Google Play xaridni amalga oshira olmadi. Qayta urinib koʻring.</string>
     <string name="purchase_notice_unavailable">Google Play hozir mavjud emas. Ulanishni tekshirib, qayta urinib koʻring.</string>
     <string name="purchase_notice_not_confirmed">Xarid tasdiqlanmadi, javoblar qoʻshilmadi.</string>
-    <string name="purchase_notice_other_account">Bu xarid boshqa AI Reply hisobiga tegishli. Undan foydalanish uchun oʻsha hisobga kiring.</string>
-    <string name="purchase_notice_retry_later">Xarid toʻlangan, lekin hali qoʻshilmagan. Ilovani qayta ochganingizda AI Reply uni yakunlaydi.</string>
+    <string name="purchase_notice_other_account">Bu xarid boshqa Reply AI hisobiga tegishli. Undan foydalanish uchun oʻsha hisobga kiring.</string>
+    <string name="purchase_notice_retry_later">Xarid toʻlangan, lekin hali qoʻshilmagan. Ilovani qayta ochganingizda Reply AI uni yakunlaydi.</string>
     <string name="purchase_unavailable_title">Hozir xarid qilib boʻlmaydi</string>
     <string name="purchase_unavailable_body">Internetga ulanishni va Google Play’ga kirganingizni tekshirib, qayta urinib koʻring.</string>
     <string name="purchase_off_body">Ilovada javob sotib olish hozircha mumkin emas. Boshqa tarif tanlash mumkin.</string>
@@ -55,7 +55,7 @@
 
     <!-- Support chat -->
     <string name="support_title">Operator bilan chat</string>
-    <string name="support_operator">AI Reply yordami</string>
+    <string name="support_operator">Reply AI yordami</string>
     <string name="support_empty">Assalomu alaykum! Qanday yordam bera olamiz? Savolingizni yozing, operator sizga javob beradi.</string>
     <string name="support_input_hint">Xabar</string>
     <string name="support_send">Yuborish</string>

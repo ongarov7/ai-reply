@@ -19,7 +19,7 @@
     <string name="plans_loading">Жүктеліп жатыр…</string>
     <string name="plans_unavailable">Қазір жауап сатып алу мүмкін емес. Кейінірек көріңіз.</string>
     <string name="plans_restore">Сатып алуларды қалпына келтіру</string>
-    <string name="plans_restore_detail">Жазылымдар Google Play арқылы қалпына келтіріледі. Сатып алынған жауаптар балансы AI Reply тіркелгісімен синхрондалады.</string>
+    <string name="plans_restore_detail">Жазылымдар Google Play арқылы қалпына келтіріледі. Сатып алынған жауаптар балансы Reply AI тіркелгісімен синхрондалады.</string>
     <string name="plans_manage">Жазылымды басқару</string>
     <string name="plans_renewal">Төлем Google Play арқылы алынады. Жазылым Google Play-де тоқтатылғанша автоматты түрде ұзартылады. Тоқтатқаннан кейін қолжетімділік төленген кезеңнің соңына дейін сақталады. Жауап пакеті үшін бір рет төленеді.</string>
     <string name="plans_footer_account">Төлем Google Play арқылы. Жауаптар %1$s аккаунтына қосылады.</string>
@@ -33,10 +33,10 @@
     <string name="plans_status_failed">Сатып алу орындалмады. Қайта көріңіз.</string>
     <string name="plans_status_unavailable">Google Play қазір қолжетімсіз. Байланысты тексеріп, қайталап көр.</string>
     <string name="plans_status_not_confirmed">Сатып алуды растау мүмкін болмады. Ақша алынса, қолдау қызметіне жаз.</string>
-    <string name="plans_status_other_account">Бұл сатып алу басқа AI Reply аккаунтына қосылған. Жауаптарды пайдалану үшін сол аккаунтқа кіріңіз.</string>
+    <string name="plans_status_other_account">Бұл сатып алу басқа Reply AI аккаунтына қосылған. Жауаптарды пайдалану үшін сол аккаунтқа кіріңіз.</string>
     <string name="plans_status_retry">Сатып алу әлі расталып жатыр. Тексеру автоматты түрде қайталанады.</string>
     <string name="plans_status_restored">Сатып алулар расталды. Қолжетімділік жаңартылды.</string>
-    <string name="plans_status_no_restore">Қалпына келтірілетін белсенді Google Play жазылымы жоқ. Сатып алынған жауаптар AI Reply тіркелгісінде сақталады.</string>
+    <string name="plans_status_no_restore">Қалпына келтірілетін белсенді Google Play жазылымы жоқ. Сатып алынған жауаптар Reply AI тіркелгісінде сақталады.</string>
     <string name="balance_admin">Бонустық жауаптар</string>
     <string name="home_description">Не деп жауап береріңді білмегенде, сөз табуға көмектеседі. Жұмысқа да, жеке әңгімеге де. Тікелей пернетақтадан.</string>
     <string name="home_usage_available">Қолжетімді жауаптар</string>

@@ -4,7 +4,7 @@
 
     One subtype per layout, mirroring KeyboardLanguage on iOS. Declaring them
     lets the system's own language switcher and the globe key's long-press list
-    show AI Reply's three layouts, instead of the keyboard looking like a single
+    show Reply AI's three layouts, instead of the keyboard looking like a single
     English input method that happens to type Cyrillic.
 
     isDefault is deliberately absent: this keyboard does not ask to be the

@@ -21,42 +21,42 @@
     <string name="permissions_last_check">Последняя проверка</string>
     <string name="permissions_recheck">Проверить снова</string>
     <string name="permissions_value_yes">Да</string>
-    <string name="permissions_value_not_enabled">Нет: включи AI Reply в списке клавиатур</string>
+    <string name="permissions_value_not_enabled">Нет: включи Reply AI в списке клавиатур</string>
     <string name="permissions_value_enable_first">Сначала включи клавиатуру</string>
     <string name="permissions_value_other_keyboard">Сейчас по умолчанию другая клавиатура</string>
     <string name="permissions_value_paste_seen">Работает · последняя вставка %1$s</string>
     <string name="permissions_value_paste_not_yet">Ещё не проверено: скопируй сообщение и нажми на собеседника в клавиатуре</string>
     <string name="permissions_value_notifications_off">Выключены в настройках телефона</string>
     <string name="permissions_action_keyboard_settings">Открыть настройки клавиатур</string>
-    <string name="permissions_action_choose">Выбрать AI Reply</string>
+    <string name="permissions_action_choose">Выбрать Reply AI</string>
     <string name="permissions_action_paste_help">Как работает вставка</string>
     <string name="permissions_help">Не получается?</string>
     <string name="permissions_footer">Статусы обновляются, когда ты возвращаешься в приложение. О клавиатуре сообщает сам Android; вставка отмечается после первой удачной вставки на этом телефоне.</string>
 
     <!-- Not working? (keyboard troubleshooting) -->
-    <string name="keyboard_help_not_listed_title">AI Reply нет в списке</string>
-    <string name="keyboard_help_not_listed_body">Открой настройки клавиатур и найди раздел «Экранная клавиатура» или «Управление клавиатурами» — названия зависят от телефона. Если AI Reply там нет, перезагрузи телефон.</string>
+    <string name="keyboard_help_not_listed_title">Reply AI нет в списке</string>
+    <string name="keyboard_help_not_listed_body">Открой настройки клавиатур и найди раздел «Экранная клавиатура» или «Управление клавиатурами» — названия зависят от телефона. Если Reply AI там нет, перезагрузи телефон.</string>
     <string name="keyboard_help_warning_title">Android показывает предупреждение</string>
-    <string name="keyboard_help_warning_body">Оно появляется для любой клавиатуры, которая не встроена в телефон. Нажми «ОК», чтобы включить AI Reply: текст уходит только когда ты нажимаешь «Ответить» или «Написать».</string>
+    <string name="keyboard_help_warning_body">Оно появляется для любой клавиатуры, которая не встроена в телефон. Нажми «ОК», чтобы включить Reply AI: текст уходит только когда ты нажимаешь «Ответить» или «Написать».</string>
     <string name="keyboard_help_other_title">Всё ещё открывается другая клавиатура</string>
-    <string name="keyboard_help_other_body">Нажми «Выбрать AI Reply» или во время набора — значок клавиатуры в панели навигации. На некоторых телефонах для этого нужно удерживать пробел.</string>
+    <string name="keyboard_help_other_body">Нажми «Выбрать Reply AI» или во время набора — значок клавиатуры в панели навигации. На некоторых телефонах для этого нужно удерживать пробел.</string>
     <string name="keyboard_help_paste_title">Скопированное сообщение не появляется</string>
     <string name="keyboard_help_paste_body">Копируй сам текст сообщения, а не фото или файл. Текст, который другое приложение пометило как личный (например, пароль), не читается.</string>
 
     <!-- Paste from other apps -->
     <string name="paste_help_title">Вставка из других приложений</string>
-    <string name="paste_help_intro">AI Reply отвечает на скопированное сообщение. Вот как это устроено на Android.</string>
+    <string name="paste_help_intro">Reply AI отвечает на скопированное сообщение. Вот как это устроено на Android.</string>
     <string name="paste_help_steps_title">Как вставить</string>
     <string name="paste_help_step_copy">В чате нажми и удерживай сообщение, затем выбери «Копировать».</string>
-    <string name="paste_help_step_switch">Нажми на поле ввода и переключись на AI Reply.</string>
-    <string name="paste_help_step_recipient">Нажми, кому отвечаешь: в этот момент AI Reply прочитает скопированное.</string>
+    <string name="paste_help_step_switch">Нажми на поле ввода и переключись на Reply AI.</string>
+    <string name="paste_help_step_recipient">Нажми, кому отвечаешь: в этот момент Reply AI прочитает скопированное.</string>
     <string name="paste_help_rules_title">Как Android защищает буфер обмена</string>
-    <string name="paste_help_rule_focus">Android даёт читать буфер обмена только приложению на экране или клавиатуре, которая сейчас используется. Поэтому AI Reply читает его как клавиатура и только по твоему нажатию — никогда в фоне.</string>
-    <string name="paste_help_rule_private">Начиная с Android 13 текст, который другое приложение пометило как личный (пароль, код из банка), система не показывает в окошке предпросмотра после копирования. AI Reply такой текст никогда не читает — скопируй само сообщение.</string>
-    <string name="paste_help_rule_notice">Начиная с Android 12 телефон может ненадолго показать, что AI Reply вставил текст из буфера обмена. Так система подтверждает твоё нажатие.</string>
+    <string name="paste_help_rule_focus">Android даёт читать буфер обмена только приложению на экране или клавиатуре, которая сейчас используется. Поэтому Reply AI читает его как клавиатура и только по твоему нажатию — никогда в фоне.</string>
+    <string name="paste_help_rule_private">Начиная с Android 13 текст, который другое приложение пометило как личный (пароль, код из банка), система не показывает в окошке предпросмотра после копирования. Reply AI такой текст никогда не читает — скопируй само сообщение.</string>
+    <string name="paste_help_rule_notice">Начиная с Android 12 телефон может ненадолго показать, что Reply AI вставил текст из буфера обмена. Так система подтверждает твоё нажатие.</string>
     <string name="paste_help_rule_no_switch">Отдельного переключателя «Разрешить вставку» на Android нет — включать ничего не нужно.</string>
     <string name="paste_help_last">Последняя удачная вставка: %1$s</string>
-    <string name="paste_help_never">На этом телефоне вставки в AI Reply ещё не было.</string>
+    <string name="paste_help_never">На этом телефоне вставки в Reply AI ещё не было.</string>
 
     <!-- Create a reply -->
     <string name="compose_dictate">Надиктовать</string>
@@ -64,7 +64,7 @@
     <string name="compose_example_message">Добрый день! Подскажите, пожалуйста, сколько стоит доставка в Алматы и когда сможете привезти?</string>
     <string name="compose_hint_empty">Добавь сообщение или выбери пример</string>
     <string name="compose_paste_empty">В буфере обмена нет текста. Скопируй сообщение и нажми «Вставить».</string>
-    <string name="compose_paste_private">Скопированный текст помечен как личный (например, пароль), поэтому AI Reply его не вставляет. Скопируй само сообщение.</string>
+    <string name="compose_paste_private">Скопированный текст помечен как личный (например, пароль), поэтому Reply AI его не вставляет. Скопируй само сообщение.</string>
     <string name="compose_paste_unreadable">Не удалось прочитать скопированный текст. Скопируй сообщение ещё раз.</string>
 
     <!-- Onboarding: welcome -->
@@ -102,22 +102,22 @@
     <string name="onboarding_demo_reply_colleague">Добрый день! Да, конечно. Что именно уточнить?</string>
     <string name="onboarding_demo_reply_partner">Добрый день! Безусловно. Предлагаю обсудить детали — когда Вам удобно созвониться?</string>
     <string name="onboarding_success">Получилось!</string>
-    <string name="onboarding_success_body">Так AI Reply отвечает в любом мессенджере: ответ появляется в клавиатуре, а отправляешь его ты сам.</string>
+    <string name="onboarding_success_body">Так Reply AI отвечает в любом мессенджере: ответ появляется в клавиатуре, а отправляешь его ты сам.</string>
     <string name="onboarding_start_using">Начать пользоваться</string>
 
     <!-- Onboarding: connect the keyboard -->
-    <string name="onboarding_connect_title">Подключи AI Reply</string>
-    <string name="onboarding_connect_prompt">Пара шагов в настройках Android — и AI Reply появится в любом мессенджере.</string>
+    <string name="onboarding_connect_title">Подключи Reply AI</string>
+    <string name="onboarding_connect_prompt">Пара шагов в настройках Android — и Reply AI появится в любом мессенджере.</string>
     <string name="onboarding_connect_step_open">Открой настройки клавиатур</string>
-    <string name="onboarding_connect_step_enable">Включи AI Reply</string>
-    <string name="onboarding_connect_step_default">Выбери AI Reply как клавиатуру по умолчанию</string>
+    <string name="onboarding_connect_step_enable">Включи Reply AI</string>
+    <string name="onboarding_connect_step_default">Выбери Reply AI как клавиатуру по умолчанию</string>
     <string name="onboarding_connect_ready">Клавиатура подключена</string>
     <string name="onboarding_connect_why_title">Зачем нужен доступ?</string>
-    <string name="onboarding_connect_why_body">Android показывает одно и то же предупреждение для любой клавиатуры, которая не встроена в телефон: она «может собирать весь вводимый текст». AI Reply отправляет текст, только когда ты нажимаешь «%1$s» или «%2$s» (скопированное сообщение и твою просьбу), а с умной коррекцией — ещё и просьбу, пока ты пишешь её в поле AI Reply. Остальное, что ты печатаешь, никуда не уходит.</string>
+    <string name="onboarding_connect_why_body">Android показывает одно и то же предупреждение для любой клавиатуры, которая не встроена в телефон: она «может собирать весь вводимый текст». Reply AI отправляет текст, только когда ты нажимаешь «%1$s» или «%2$s» (скопированное сообщение и твою просьбу), а с умной коррекцией — ещё и просьбу, пока ты пишешь её в поле Reply AI. Остальное, что ты печатаешь, никуда не уходит.</string>
     <string name="onboarding_connect_privacy_link">Как обрабатываются данные</string>
     <string name="onboarding_connect_later">Настроить позже</string>
-    <string name="onboarding_practice_field_prompt">Проверь: нажми на поле — должна появиться клавиатура AI Reply.</string>
+    <string name="onboarding_practice_field_prompt">Проверь: нажми на поле — должна появиться клавиатура Reply AI.</string>
     <string name="onboarding_practice_field_placeholder">Напиши что-нибудь…</string>
-    <string name="onboarding_practice_confirmed">Клавиатура AI Reply на экране — всё работает.</string>
+    <string name="onboarding_practice_confirmed">Клавиатура Reply AI на экране — всё работает.</string>
 
 </resources>

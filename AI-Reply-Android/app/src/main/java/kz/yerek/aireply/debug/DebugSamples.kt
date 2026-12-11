@@ -124,7 +124,7 @@ object DebugSamples {
     fun supportApi(): SupportApi = object : SupportApi {
         private val messages = mutableListOf(
             message("user", "Здравствуйте! Клавиатура не вставляет скопированное сообщение.", minutesAgo = 42),
-            message("operator", "Здравствуйте! Откройте AI Reply ▸ Настройки ▸ «Настройка клавиатуры и разрешений» и проверьте строку «Вставка».", minutesAgo = 38),
+            message("operator", "Здравствуйте! Откройте Reply AI ▸ Настройки ▸ «Настройка клавиатуры и разрешений» и проверьте строку «Вставка».", minutesAgo = 38),
             message("operator", "Если там «Ещё не проверено», скопируйте сообщение заново и нажмите «Ответить».", minutesAgo = 37),
             message("user", "Спасибо, теперь работает!", minutesAgo = 5)
         )

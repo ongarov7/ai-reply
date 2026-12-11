@@ -81,7 +81,7 @@ fun HomeScreen(onOpen: (String) -> Unit) {
     val unread by services.support.unread.collectAsStateWithLifecycle()
 
     AppScreen(
-        title = stringResource(R.string.home_title),
+        title = stringResource(R.string.app_name),
         actions = {
             IconButton(onClick = { onOpen(Routes.Settings) }) {
                 // An operator's unread reply waits in Settings ▸ Chat with support.
@@ -107,7 +107,7 @@ fun HomeScreen(onOpen: (String) -> Unit) {
                 AppMark(size = 64.dp)
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
                     Text(
-                        stringResource(R.string.home_title),
+                        stringResource(R.string.app_name),
                         style = MaterialTheme.typography.headlineLarge
                     )
                     Text(

@@ -28,8 +28,8 @@
     <string name="kb_err_message_too_long">Хабарлама тым ұзын. %1$d таңбаға дейінгі мәтінді көшіріңіз.</string>
     <string name="kb_copied_message_too_long">Көшірілген мәтін %1$d таңбадан ұзын.</string>
     <string name="kb_err_clipboard_unavailable">Көшірілген хабарламаны оқу мүмкін болмады.</string>
-    <string name="kb_paste_private">Бұл мәтін құпия деп белгіленген, AI Reply оны оқымайды. Хабарламаның өзін көшіріңіз.</string>
-    <string name="kb_err_not_configured">AI Reply қолданбасын ашып, баптауды аяқтаңыз.</string>
+    <string name="kb_paste_private">Бұл мәтін құпия деп белгіленген, Reply AI оны оқымайды. Хабарламаның өзін көшіріңіз.</string>
+    <string name="kb_err_not_configured">Reply AI қолданбасын ашып, баптауды аяқтаңыз.</string>
     <string name="kb_err_offline">Интернет байланысы жоқ.</string>
     <string name="kb_err_timed_out">Тым ұзаққа созылды. Қайталап көріңіз.</string>
     <string name="kb_err_empty_response">Жауап келмеді. Қайталап көріңіз.</string>
@@ -39,14 +39,14 @@
     <string name="kb_instruction_placeholder">Қалай жауап беру керегін айтыңыз…</string>
     <string name="kb_instruction_optional">Міндетті емес</string>
     <string name="kb_context_label">Контекст</string>
-    <string name="kb_secure_field">Құпия сөз өрістерінде AI Reply өшірулі.</string>
+    <string name="kb_secure_field">Құпия сөз өрістерінде Reply AI өшірулі.</string>
 
     <string name="voice_kb_start">Нұсқауды айтып беру</string>
     <string name="voice_kb_stop">Айтып жазуды тоқтату</string>
     <string name="voice_kb_listening">Тыңдап тұрмын…</string>
     <string name="voice_kb_processing">Танып жатырмын…</string>
     <string name="voice_kb_permission_needed">Микрофонға рұқсат беру үшін түртіңіз</string>
-    <string name="voice_kb_permission_denied">Микрофонға рұқсат өшірулі. Параметрлер ▸ Қолданбалар ▸ AI Reply ▸ Рұқсаттар ішінен қосыңыз.</string>
+    <string name="voice_kb_permission_denied">Микрофонға рұқсат өшірулі. Параметрлер ▸ Қолданбалар ▸ Reply AI ▸ Рұқсаттар ішінен қосыңыз.</string>
     <string name="voice_kb_no_speech">Ештеңе естілмеді. Қайталап көріңіз.</string>
     <string name="voice_kb_failed">Тану мүмкін болмады. Қайталап көріңіз.</string>
     <string name="voice_kb_unavailable">Бұл құрылғыда сөзді тану қолжетімсіз.</string>
@@ -62,15 +62,15 @@
     <string name="android_checklist_enabled">Пернетақта қосулы</string>
     <string name="android_checklist_selected">Пернетақта таңдалған</string>
     <string name="android_checklist_footer">Android екі күйді де тікелей хабарлайды, сондықтан бұл тізім әрқашан дәл.</string>
-    <string name="android_step_enable">Экрандық пернетақталар тізімінде AI Reply қосыңыз</string>
-    <string name="android_step_select">Пернетақта ауыстыру түймесімен AI Reply-ға ауысыңыз</string>
+    <string name="android_step_enable">Экрандық пернетақталар тізімінде Reply AI қосыңыз</string>
+    <string name="android_step_select">Пернетақта ауыстыру түймесімен Reply AI-ға ауысыңыз</string>
     <string name="android_step_test">Осында оралып, теріп көріңіз</string>
     <string name="android_open_keyboard_settings">Пернетақта параметрлерін ашу</string>
     <string name="android_switch_keyboard">Пернетақтаны ауыстыру</string>
-    <string name="android_keyboard_ready">AI Reply пернетақтасы дайын</string>
-    <string name="android_keyboard_enabled_not_selected">AI Reply қосулы, бірақ таңдалмаған</string>
-    <string name="android_keyboard_not_enabled">AI Reply пернетақтасы әлі қосылмаған</string>
-    <string name="android_howitworks_clipboard">Чаттағы хабарламаны көшіріп, AI Reply пернетақтасына ауысыңыз да, алушыны немесе «Қою» түймесін түртіңіз. Android белсенді пернетақтаға көшірілген мәтінді оқуға рұқсат береді — алмасу буферіне бөлек рұқсат қосудың қажеті жоқ. AI Reply мәтінді тек сіз түрткеннен кейін оқиды, фонда ешқашан оқымайды.</string>
+    <string name="android_keyboard_ready">Reply AI пернетақтасы дайын</string>
+    <string name="android_keyboard_enabled_not_selected">Reply AI қосулы, бірақ таңдалмаған</string>
+    <string name="android_keyboard_not_enabled">Reply AI пернетақтасы әлі қосылмаған</string>
+    <string name="android_howitworks_clipboard">Чаттағы хабарламаны көшіріп, Reply AI пернетақтасына ауысыңыз да, алушыны немесе «Қою» түймесін түртіңіз. Android белсенді пернетақтаға көшірілген мәтінді оқуға рұқсат береді — алмасу буферіне бөлек рұқсат қосудың қажеті жоқ. Reply AI мәтінді тек сіз түрткеннен кейін оқиды, фонда ешқашан оқымайды.</string>
     <string name="android_privacy_sensitive">Басқа қолданба құпия деп белгілеген мәтін, мысалы құпия сөз менеджеріндегі жазба, ешқашан оқылмайды.</string>
     <string name="android_open_settings">Қолданба параметрлерін ашу</string>
 
@@ -171,7 +171,7 @@
     <!-- Onboarding v2 on Android: keyboard status and setup, switching, clipboard; smart correction -->
     <string name="onboarding_switch_note">Пернетақтаны ауыстыру үшін навигация панеліндегі пернетақта белгішесін басыңыз немесе бос орын не тіл пернесін басып тұрыңыз — бұл телефонға байланысты.</string>
     <string name="settings_smart_correction">Ақылды түзету</string>
-    <string name="settings_smart_correction_footer">Қателер телефонның өзінде түзетіліп, сөздер сонда ұсынылады: бұл үшін басқа қолданбаларда терген ештеңеңіз жіберілмейді. AI\u00A0Reply өрісіне нұсқау жазғанда, тазарақ нұсқасын ұсыну үшін сол мәтін AI\u00A0Reply сервері арқылы OpenAI-ға жіберілуі мүмкін.</string>
+    <string name="settings_smart_correction_footer">Қателер телефонның өзінде түзетіліп, сөздер сонда ұсынылады: бұл үшін басқа қолданбаларда терген ештеңеңіз жіберілмейді. Reply AI өрісіне нұсқау жазғанда, тазарақ нұсқасын ұсыну үшін сол мәтін Reply AI сервері арқылы OpenAI-ға жіберілуі мүмкін.</string>
     <string name="settings_smart_correction_attribution">Сөздіктер: Leipzig Corpora Collection (CC BY).</string>
 
     <!-- Push notifications (2026-10). -->
@@ -190,7 +190,7 @@
     <string name="push_settings_status_not_asked">Бапталмаған</string>
     <string name="push_settings_allow">Хабарламаларға рұқсат беру</string>
     <string name="push_settings_open_system">Телефон баптауларын ашу</string>
-    <string name="push_settings_enabled">AI\u00A0Reply хабарламалары</string>
+    <string name="push_settings_enabled">Reply AI хабарламалары</string>
     <string name="push_settings_footer">Тіркелгі мен жауап лимиттері туралы хабарламалар, сервис жаңалықтары.</string>
     <string name="push_category_account">Тіркелгі</string>
     <string name="push_category_subscription">Жауап лимиттері</string>
@@ -207,7 +207,7 @@
     <string name="debug_push_body">Сынақ хабарлама: тарифті ашу үшін басыңыз.</string>
 
     <!-- Release readiness (2026-10): AI consent, account deletion, reports, support. -->
-    <string name="legal_consent_ai_disclosure">«%1$s»: басқан кезде көшірілген не белгіленген хабарлама, нұсқау, таңдалған үлгі, профиль (сипаттама, рөл, үн, бизнес деректері, жауап тілі және грамматикалық тек) және жұмыс уақытының мәнмәтіні.\n\n«%2$s»: басқан кезде нұсқау мен грамматикалық тек.\n\nАқылды түзету: қосулы болса, AI Reply өрісіндегі нұсқау теру кезінде.\n\nДауыспен енгізу: пернетақтада жасалған жазба мәтінге айналдыру үшін. Хабарлама, жазба және профильде сіздің және басқа адамдардың жеке деректері болуы мүмкін.</string>
+    <string name="legal_consent_ai_disclosure">«%1$s»: басқан кезде көшірілген не белгіленген хабарлама, нұсқау, таңдалған үлгі, профиль (сипаттама, рөл, үн, бизнес деректері, жауап тілі және грамматикалық тек) және жұмыс уақытының мәнмәтіні.\n\n«%2$s»: басқан кезде нұсқау мен грамматикалық тек.\n\nАқылды түзету: қосулы болса, Reply AI өрісіндегі нұсқау теру кезінде.\n\nДауыспен енгізу: пернетақтада жасалған жазба мәтінге айналдыру үшін. Хабарлама, жазба және профильде сіздің және басқа адамдардың жеке деректері болуы мүмкін.</string>
     <string name="legal_consent_ai_checkbox">Жоғарыда аталған деректерді AI өңдеу үшін OpenAI-ға жіберуге нақты келісемін.</string>
     <string name="kb_err_quota_monthly">Осы айдағы жауаптар бітті. Келесі айда жаңарады.</string>
     <string name="kb_err_pro_device_limit">Pro шексіз жоспары басқа құрылғыда қолданылуда. Оны осында ауыстыру үшін қолдау қызметіне жазыңыз.</string>
@@ -221,9 +221,9 @@
     <string name="kb_pro_platform_other">басқа құрылғы</string>
     <string name="kb_pro_platform_and">және</string>
     <string name="kb_limit_title">Жауаптар лимиті таусылды</string>
-    <string name="kb_limit_body">Қосымша жауап сатып алу немесе тариф таңдау үшін AI\u00A0Reply қолданбасын ашыңыз.</string>
-    <string name="kb_limit_open">AI\u00A0Reply-ды ашу</string>
-    <string name="kb_err_consent_required">AI жауаптары үшін AI Reply қолданбасын ашып, шарттарды қабылдаңыз.</string>
+    <string name="kb_limit_body">Қосымша жауап сатып алу немесе тариф таңдау үшін Reply AI қолданбасын ашыңыз.</string>
+    <string name="kb_limit_open">Reply AI-ды ашу</string>
+    <string name="kb_err_consent_required">AI жауаптары үшін Reply AI қолданбасын ашып, шарттарды қабылдаңыз.</string>
     <string name="settings_account_delete">Тіркелгіні жою</string>
     <string name="settings_account_delete_title">Тіркелгіні жоясыз ба?</string>
     <string name="settings_account_delete_body">Тіркелгі, профиль, келісімдер, қолданыс тарихы мен құрылғылар біздің серверден бірден жойылады. Мұны қайтару мүмкін емес. Пернетақта мәтін теру үшін жұмыс істей береді.</string>

@@ -30,14 +30,14 @@ class LocalizationParityTest {
             ?.sortedBy { it.name }
             .orEmpty()
 
-    private fun strings(folder: String): Map<String, String> {
+    private fun strings(folder: String, includeNonTranslatable: Boolean = false): Map<String, String> {
         val result = LinkedHashMap<String, String>()
         files(folder).forEach { file ->
             val document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
             val nodes = document.getElementsByTagName("string")
             for (index in 0 until nodes.length) {
                 val element = nodes.item(index) as org.w3c.dom.Element
-                if (element.getAttribute("translatable") == "false") continue
+                if (!includeNonTranslatable && element.getAttribute("translatable") == "false") continue
                 result[element.getAttribute("name")] = element.textContent
             }
         }
@@ -73,6 +73,22 @@ class LocalizationParityTest {
     }
 
     @Test
+    fun `system labels and localized setup use the product name`() {
+        val defaults = strings("values", includeNonTranslatable = true)
+        assertEquals("Reply AI", defaults["app_name"])
+        assertEquals("Reply AI Sandbox", defaults["app_name_sandbox"])
+        for (folder in listOf("values-ru", "values-kk", "values-uz")) {
+            val translations = strings(folder, includeNonTranslatable = true)
+            assertTrue(folder, "app_name" !in translations && "app_name_sandbox" !in translations)
+        }
+        for (table in listOf(english, russian, kazakh, uzbek)) {
+            for (key in listOf("onboarding_connect_title", "tutorial_keyboard_title", "support_operator")) {
+                assertTrue(key, table.getValue(key).contains("Reply AI"))
+            }
+        }
+    }
+
+    @Test
     fun `russian covers every translatable english key`() {
         val missing = english.keys - russian.keys
         assertEquals("missing Russian translations", emptySet<String>(), missing)
@@ -95,7 +111,7 @@ class LocalizationParityTest {
     fun `uzbek covers every production entry point`() {
         val required = setOf(
             "account_sign_in_title", "account_code_title", "legal_consent_title",
-            "registration_title", "home_title", "settings_title", "profile_title",
+            "registration_title", "settings_title", "profile_title",
             "templates_title", "hours_title", "android_setup_title", "onboarding_welcome_headline",
             "onboarding_tutorial_title", "onboarding_connect_title", "permissions_title", "paste_help_title",
             "compose_title", "balance_welcome_title", "exhausted_body", "purchase_title", "support_title",

@@ -19,7 +19,7 @@
     <string name="plans_loading">Загружаем…</string>
     <string name="plans_unavailable">Сейчас купить ответы нельзя. Попробуй позже.</string>
     <string name="plans_restore">Восстановить покупки</string>
-    <string name="plans_restore_detail">Подписки восстанавливаются через Google Play. Баланс купленных ответов синхронизируется с аккаунтом AI Reply.</string>
+    <string name="plans_restore_detail">Подписки восстанавливаются через Google Play. Баланс купленных ответов синхронизируется с аккаунтом Reply AI.</string>
     <string name="plans_manage">Управлять подпиской</string>
     <string name="plans_renewal">Оплата списывается через Google Play. Подписка продлевается автоматически до отмены в Google Play. После отмены доступ сохраняется до конца оплаченного периода. Пакеты ответов оплачиваются один раз.</string>
     <string name="plans_footer_account">Оплата через Google Play. Ответы начисляются на аккаунт %1$s.</string>
@@ -33,10 +33,10 @@
     <string name="plans_status_failed">Покупка не прошла. Попробуй ещё раз.</string>
     <string name="plans_status_unavailable">Google Play сейчас недоступен. Проверь соединение и попробуй ещё раз.</string>
     <string name="plans_status_not_confirmed">Не удалось подтвердить покупку. Если деньги списаны, напиши в поддержку.</string>
-    <string name="plans_status_other_account">Эта покупка уже начислена другому аккаунту AI Reply. Войди в тот аккаунт, чтобы пользоваться ответами.</string>
+    <string name="plans_status_other_account">Эта покупка уже начислена другому аккаунту Reply AI. Войди в тот аккаунт, чтобы пользоваться ответами.</string>
     <string name="plans_status_retry">Покупка ещё подтверждается. Мы повторим проверку автоматически.</string>
     <string name="plans_status_restored">Покупки подтверждены. Доступ обновлён.</string>
-    <string name="plans_status_no_restore">Активных подписок Google Play для восстановления нет. Купленные ответы сохраняются в аккаунте AI Reply.</string>
+    <string name="plans_status_no_restore">Активных подписок Google Play для восстановления нет. Купленные ответы сохраняются в аккаунте Reply AI.</string>
     <string name="balance_admin">Бонусные ответы</string>
     <string name="home_description">Поможет подобрать слова, когда не знаешь, что ответить. Для рабочих вопросов и личных разговоров. Прямо с клавиатуры.</string>
     <string name="home_usage_available">Доступные ответы</string>

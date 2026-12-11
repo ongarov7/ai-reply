@@ -1,15 +1,15 @@
 {
   "welcome": {
-    "kk": "AI Reply қолданбасын ашып, «Пернетақтаны баптау» түймесін түртіңіз.",
-    "ru": "Откройте AI Reply после установки и нажмите «Настроить клавиатуру».",
-    "en": "After installing AI Reply, open the app and tap “Set up the keyboard”.",
-    "uz": "AI Reply ni oʻrnatgach, ilovani oching va «Klaviaturani sozlash» tugmasini bosing."
+    "kk": "Reply AI қолданбасын ашып, «Пернетақтаны баптау» түймесін түртіңіз.",
+    "ru": "Откройте Reply AI после установки и нажмите «Настроить клавиатуру».",
+    "en": "After installing Reply AI, open the app and tap “Set up the keyboard”.",
+    "uz": "Reply AI’ni oʻrnatgach, ilovani oching va «Klaviaturani sozlash» tugmasini bosing."
   },
   "enable": {
-    "kk": "Жүйенің пернетақта баптауларын ашып, AI Reply пернетақтасын қосыңыз.",
-    "ru": "Откройте системные настройки клавиатуры и включите AI Reply.",
-    "en": "Open the system keyboard settings and turn on AI Reply.",
-    "uz": "Tizimning klaviatura sozlamalarini oching va AI Reply ni yoqing."
+    "kk": "Жүйенің пернетақта баптауларын ашып, Reply AI пернетақтасын қосыңыз.",
+    "ru": "Откройте системные настройки клавиатуры и включите Reply AI.",
+    "en": "Open the system keyboard settings and turn on Reply AI.",
+    "uz": "Tizimning klaviatura sozlamalarini oching va Reply AI’ni yoqing."
   },
   "warning": {
     "kk": "Android әр пернетақтаның терілген мәтінді көре алатынын ескертеді. Ескертуді оқып, келіссеңіз, растаңыз.",
@@ -18,10 +18,10 @@
     "uz": "Android klaviatura kiritilgan matnni koʻra olishini eslatadi. Ogohlantirishni oʻqing va rozi boʻlsangiz, tasdiqlang."
   },
   "select": {
-    "kk": "Қолданбаға оралып, пернетақталар тізімінен AI Reply пернетақтасын таңдаңыз.",
-    "ru": "Вернитесь в приложение и выберите AI Reply в списке клавиатур.",
-    "en": "Return to the app and select AI Reply in the keyboard picker.",
-    "uz": "Ilovaga qayting va klaviaturalar roʻyxatidan AI Reply ni tanlang."
+    "kk": "Қолданбаға оралып, пернетақталар тізімінен Reply AI пернетақтасын таңдаңыз.",
+    "ru": "Вернитесь в приложение и выберите Reply AI в списке клавиатур.",
+    "en": "Return to the app and select Reply AI in the keyboard picker.",
+    "uz": "Ilovaga qayting va klaviaturalar roʻyxatidan Reply AI’ni tanlang."
   },
   "copy": {
     "kk": "Жауап бергіңіз келген хабарламаны басып тұрып, «Көшіру» пәрменін таңдаңыз.",
@@ -30,10 +30,10 @@
     "uz": "Javob bermoqchi boʻlgan xabarni bosib turing, soʻng «Nusxalash»ni tanlang."
   },
   "paste": {
-    "kk": "AI Reply ішінен алушыны не «Қою» түймесін түртіңіз. Мәтін сол кезде оқылады. Қоюға бөлек рұқсат қажет емес.",
-    "ru": "В AI Reply нажмите получателя или «Вставить». Текст читается после нажатия. Отдельное разрешение на вставку не нужно.",
-    "en": "Switch to AI Reply. Tap a recipient or “Paste” to read the copied text. No separate paste permission is needed.",
-    "uz": "AI Reply ga oʻting. Qabul qiluvchi yoki «Qoʻyish»ni bosing: matn shunda oʻqiladi. Qoʻyish uchun alohida ruxsat kerak emas."
+    "kk": "Reply AI ішінен алушыны не «Қою» түймесін түртіңіз. Мәтін сол кезде оқылады. Қоюға бөлек рұқсат қажет емес.",
+    "ru": "В Reply AI нажмите получателя или «Вставить». Текст читается после нажатия. Отдельное разрешение на вставку не нужно.",
+    "en": "Switch to Reply AI. Tap a recipient or “Paste” to read the copied text. No separate paste permission is needed.",
+    "uz": "Reply AI’ga oʻting. Qabul qiluvchi yoki «Qoʻyish»ni bosing: matn shunda oʻqiladi. Qoʻyish uchun alohida ruxsat kerak emas."
   },
   "instruction": {
     "kk": "Кімге жауап беретініңізді таңдаңыз. Нұсқауды жазыңыз немесе дайын ұсынысты таңдаңыз.",

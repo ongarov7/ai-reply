@@ -28,8 +28,8 @@
     <string name="kb_err_message_too_long">Сообщение слишком длинное. Скопируйте не более %1$d символов.</string>
     <string name="kb_copied_message_too_long">Скопировано больше %1$d символов.</string>
     <string name="kb_err_clipboard_unavailable">Не удалось прочитать скопированное сообщение.</string>
-    <string name="kb_paste_private">Этот текст отмечен как конфиденциальный, AI Reply его не читает. Скопируйте само сообщение.</string>
-    <string name="kb_err_not_configured">Откройте приложение AI Reply и завершите настройку.</string>
+    <string name="kb_paste_private">Этот текст отмечен как конфиденциальный, Reply AI его не читает. Скопируйте само сообщение.</string>
+    <string name="kb_err_not_configured">Откройте приложение Reply AI и завершите настройку.</string>
     <string name="kb_err_offline">Нет подключения к интернету.</string>
     <string name="kb_err_timed_out">Слишком долго. Попробуйте ещё раз.</string>
     <string name="kb_err_empty_response">Ответ не получен. Попробуйте ещё раз.</string>
@@ -39,14 +39,14 @@
     <string name="kb_instruction_placeholder">Скажите, как ответить…</string>
     <string name="kb_instruction_optional">Необязательно</string>
     <string name="kb_context_label">Контекст</string>
-    <string name="kb_secure_field">В полях пароля AI Reply не работает.</string>
+    <string name="kb_secure_field">В полях пароля Reply AI не работает.</string>
 
     <string name="voice_kb_start">Продиктовать инструкцию</string>
     <string name="voice_kb_stop">Остановить диктовку</string>
     <string name="voice_kb_listening">Слушаю…</string>
     <string name="voice_kb_processing">Распознаю…</string>
     <string name="voice_kb_permission_needed">Нажмите, чтобы разрешить доступ к микрофону</string>
-    <string name="voice_kb_permission_denied">Доступ к микрофону выключен. Включите его в Настройках ▸ Приложения ▸ AI Reply ▸ Разрешения.</string>
+    <string name="voice_kb_permission_denied">Доступ к микрофону выключен. Включите его в Настройках ▸ Приложения ▸ Reply AI ▸ Разрешения.</string>
     <string name="voice_kb_no_speech">Ничего не распознано. Попробуйте ещё раз.</string>
     <string name="voice_kb_failed">Не удалось распознать. Попробуйте ещё раз.</string>
     <string name="voice_kb_unavailable">Распознавание речи на этом устройстве недоступно.</string>
@@ -62,15 +62,15 @@
     <string name="android_checklist_enabled">Клавиатура включена</string>
     <string name="android_checklist_selected">Клавиатура выбрана</string>
     <string name="android_checklist_footer">Android сообщает об обоих состояниях напрямую, поэтому список всегда актуален.</string>
-    <string name="android_step_enable">Включите AI Reply в списке экранных клавиатур</string>
-    <string name="android_step_select">Переключитесь на AI Reply кнопкой смены клавиатуры</string>
+    <string name="android_step_enable">Включите Reply AI в списке экранных клавиатур</string>
+    <string name="android_step_select">Переключитесь на Reply AI кнопкой смены клавиатуры</string>
     <string name="android_step_test">Вернитесь сюда и попробуйте напечатать</string>
     <string name="android_open_keyboard_settings">Открыть настройки клавиатуры</string>
     <string name="android_switch_keyboard">Сменить клавиатуру</string>
-    <string name="android_keyboard_ready">Клавиатура AI Reply готова</string>
-    <string name="android_keyboard_enabled_not_selected">AI Reply включена, но не выбрана</string>
-    <string name="android_keyboard_not_enabled">Клавиатура AI Reply ещё не включена</string>
-    <string name="android_howitworks_clipboard">Скопируйте сообщение в чате, переключитесь на AI Reply и нажмите получателя или «Вставить». Android разрешает активной клавиатуре читать скопированный текст — отдельное разрешение для буфера обмена включать не нужно. AI Reply читает текст только после вашего нажатия, никогда в фоне.</string>
+    <string name="android_keyboard_ready">Клавиатура Reply AI готова</string>
+    <string name="android_keyboard_enabled_not_selected">Reply AI включена, но не выбрана</string>
+    <string name="android_keyboard_not_enabled">Клавиатура Reply AI ещё не включена</string>
+    <string name="android_howitworks_clipboard">Скопируйте сообщение в чате, переключитесь на Reply AI и нажмите получателя или «Вставить». Android разрешает активной клавиатуре читать скопированный текст — отдельное разрешение для буфера обмена включать не нужно. Reply AI читает текст только после вашего нажатия, никогда в фоне.</string>
     <string name="android_privacy_sensitive">Текст, помеченный другим приложением как конфиденциальный (например, запись из менеджера паролей), не читается никогда.</string>
     <string name="android_open_settings">Открыть настройки приложения</string>
 
@@ -171,7 +171,7 @@
     <!-- Onboarding v2 on Android: keyboard status and setup, switching, clipboard; smart correction -->
     <string name="onboarding_switch_note">Чтобы сменить клавиатуру, нажми значок клавиатуры на панели навигации или удерживай пробел либо клавишу языка — зависит от телефона.</string>
     <string name="settings_smart_correction">Умная коррекция</string>
-    <string name="settings_smart_correction_footer">Опечатки исправляются, а слова подсказываются прямо на телефоне: для этого ничего из того, что вы печатаете в других приложениях, не отправляется. Когда вы пишете инструкцию в поле AI\u00A0Reply, этот текст может отправляться через сервер AI\u00A0Reply в OpenAI, чтобы предложить более аккуратный вариант.</string>
+    <string name="settings_smart_correction_footer">Опечатки исправляются, а слова подсказываются прямо на телефоне: для этого ничего из того, что вы печатаете в других приложениях, не отправляется. Когда вы пишете инструкцию в поле Reply AI, этот текст может отправляться через сервер Reply AI в OpenAI, чтобы предложить более аккуратный вариант.</string>
     <string name="settings_smart_correction_attribution">Словари: Leipzig Corpora Collection (CC BY).</string>
 
     <!-- Push notifications (2026-10). -->
@@ -190,7 +190,7 @@
     <string name="push_settings_status_not_asked">Не настроены</string>
     <string name="push_settings_allow">Разрешить уведомления</string>
     <string name="push_settings_open_system">Открыть настройки телефона</string>
-    <string name="push_settings_enabled">Уведомления AI\u00A0Reply</string>
+    <string name="push_settings_enabled">Уведомления Reply AI</string>
     <string name="push_settings_footer">Уведомления об аккаунте и лимитах ответов, новости сервиса.</string>
     <string name="push_category_account">Аккаунт</string>
     <string name="push_category_subscription">Лимиты ответов</string>
@@ -207,7 +207,7 @@
     <string name="debug_push_body">Тестовое уведомление: нажмите, чтобы открыть тариф.</string>
 
     <!-- Release readiness (2026-10): AI consent, account deletion, reports, support. -->
-    <string name="legal_consent_ai_disclosure">«%1$s»: скопированное или выделенное сообщение, инструкция, выбранный шаблон, профиль (описание, роль, тон, сведения о бизнесе, язык ответа и грамматический род) и контекст рабочего времени — при нажатии.\n\n«%2$s»: инструкция и грамматический род — при нажатии.\n\nУмная коррекция: инструкция в поле AI Reply во время набора, если функция включена.\n\nГолосовой ввод: запись, сделанная в клавиатуре, — для преобразования в текст. Сообщения, записи и профиль могут содержать персональные данные о вас и других людях.</string>
+    <string name="legal_consent_ai_disclosure">«%1$s»: скопированное или выделенное сообщение, инструкция, выбранный шаблон, профиль (описание, роль, тон, сведения о бизнесе, язык ответа и грамматический род) и контекст рабочего времени — при нажатии.\n\n«%2$s»: инструкция и грамматический род — при нажатии.\n\nУмная коррекция: инструкция в поле Reply AI во время набора, если функция включена.\n\nГолосовой ввод: запись, сделанная в клавиатуре, — для преобразования в текст. Сообщения, записи и профиль могут содержать персональные данные о вас и других людях.</string>
     <string name="legal_consent_ai_checkbox">Я явно соглашаюсь на передачу перечисленных выше данных в OpenAI для AI-обработки.</string>
     <string name="kb_err_quota_monthly">Ответы на этот месяц закончились. Они обновятся в следующем месяце.</string>
     <string name="kb_err_pro_device_limit">Безлимит Pro уже работает на другом устройстве. Чтобы перенести его сюда, напишите в поддержку.</string>
@@ -221,9 +221,9 @@
     <string name="kb_pro_platform_other">другого устройства</string>
     <string name="kb_pro_platform_and">и</string>
     <string name="kb_limit_title">Лимит ответов исчерпан</string>
-    <string name="kb_limit_body">Откройте AI\u00A0Reply, чтобы докупить ответы или выбрать тариф.</string>
-    <string name="kb_limit_open">Открыть AI\u00A0Reply</string>
-    <string name="kb_err_consent_required">Откройте AI Reply и примите условия, чтобы пользоваться AI-ответами.</string>
+    <string name="kb_limit_body">Откройте Reply AI, чтобы докупить ответы или выбрать тариф.</string>
+    <string name="kb_limit_open">Открыть Reply AI</string>
+    <string name="kb_err_consent_required">Откройте Reply AI и примите условия, чтобы пользоваться AI-ответами.</string>
     <string name="settings_account_delete">Удалить аккаунт</string>
     <string name="settings_account_delete_title">Удалить аккаунт?</string>
     <string name="settings_account_delete_body">Аккаунт, профиль, согласия, история использования и устройства сразу удаляются с нашего сервера. Это нельзя отменить. Клавиатура продолжит работать для набора текста.</string>

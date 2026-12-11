@@ -36,8 +36,8 @@
     <string name="purchase_notice_failed">Google Play сатып алуды өткізе алмады. Қайта көріңіз.</string>
     <string name="purchase_notice_unavailable">Google Play қазір қолжетімсіз. Байланысты тексеріп, қайта көріңіз.</string>
     <string name="purchase_notice_not_confirmed">Сатып алу расталмады, жауаптар қосылмады.</string>
-    <string name="purchase_notice_other_account">Бұл сатып алу басқа AI Reply тіркелгісіне тиесілі. Оны пайдалану үшін сол тіркелгіге кіріңіз.</string>
-    <string name="purchase_notice_retry_later">Сатып алу төленді, бірақ әлі қосылмады. Қолданбаны қайта ашқанда AI Reply оны аяқтайды.</string>
+    <string name="purchase_notice_other_account">Бұл сатып алу басқа Reply AI тіркелгісіне тиесілі. Оны пайдалану үшін сол тіркелгіге кіріңіз.</string>
+    <string name="purchase_notice_retry_later">Сатып алу төленді, бірақ әлі қосылмады. Қолданбаны қайта ашқанда Reply AI оны аяқтайды.</string>
     <string name="purchase_unavailable_title">Қазір сатып алу қолжетімсіз</string>
     <string name="purchase_unavailable_body">Интернетке қосылуды және Google Play-ге кіруді тексеріп, қайта көріңіз.</string>
     <string name="purchase_off_body">Қолданбада жауап сатып алу әзірге мүмкін емес. Басқа тариф таңдауға болады.</string>
@@ -57,7 +57,7 @@
 
     <!-- Support chat -->
     <string name="support_title">Оператормен чат</string>
-    <string name="support_operator">AI Reply қолдауы</string>
+    <string name="support_operator">Reply AI қолдауы</string>
     <string name="support_empty">Сәлеметсіз бе! Қалай көмектесе аламыз? Сұрағыңызды жазыңыз, оператор сізге жауап береді.</string>
     <string name="support_input_hint">Хабарлама</string>
     <string name="support_send">Жіберу</string>

@@ -21,42 +21,42 @@
     <string name="permissions_last_check">Соңғы тексеру</string>
     <string name="permissions_recheck">Қайта тексеру</string>
     <string name="permissions_value_yes">Иә</string>
-    <string name="permissions_value_not_enabled">Жоқ: пернетақталар тізімінде AI Reply қосыңыз</string>
+    <string name="permissions_value_not_enabled">Жоқ: пернетақталар тізімінде Reply AI қосыңыз</string>
     <string name="permissions_value_enable_first">Алдымен пернетақтаны қосыңыз</string>
     <string name="permissions_value_other_keyboard">Қазір әдепкісі — басқа пернетақта</string>
     <string name="permissions_value_paste_seen">Жұмыс істейді · соңғы қою %1$s</string>
     <string name="permissions_value_paste_not_yet">Әлі тексерілмеген: хабарламаны көшіріп, пернетақтада алушыны басыңыз</string>
     <string name="permissions_value_notifications_off">Телефон баптауларында өшірулі</string>
     <string name="permissions_action_keyboard_settings">Пернетақта баптауларын ашу</string>
-    <string name="permissions_action_choose">AI Reply таңдау</string>
+    <string name="permissions_action_choose">Reply AI таңдау</string>
     <string name="permissions_action_paste_help">Қою қалай жұмыс істейді</string>
     <string name="permissions_help">Шықпай жатыр ма?</string>
     <string name="permissions_footer">Күйлер қолданбаға оралған сайын қайта оқылады. Пернетақта туралы Android өзі хабарлайды; қою осы телефондағы алғашқы сәтті қоюдан кейін белгіленеді.</string>
 
     <!-- Not working? (keyboard troubleshooting) -->
-    <string name="keyboard_help_not_listed_title">Тізімде AI Reply жоқ</string>
-    <string name="keyboard_help_not_listed_body">Пернетақта баптауларын ашып, «Экрандық пернетақта» немесе «Пернетақталарды басқару» бөлімін табыңыз — атаулары телефонға байланысты. AI Reply әлі жоқ болса, телефонды қайта қосыңыз.</string>
+    <string name="keyboard_help_not_listed_title">Тізімде Reply AI жоқ</string>
+    <string name="keyboard_help_not_listed_body">Пернетақта баптауларын ашып, «Экрандық пернетақта» немесе «Пернетақталарды басқару» бөлімін табыңыз — атаулары телефонға байланысты. Reply AI әлі жоқ болса, телефонды қайта қосыңыз.</string>
     <string name="keyboard_help_warning_title">Android ескерту көрсетеді</string>
-    <string name="keyboard_help_warning_body">Ол телефонға кірістірілмеген кез келген пернетақта үшін шығады. AI Reply қосу үшін «OK» басыңыз: мәтін тек «Жауап беру» не «Жазу» басқанда жіберіледі.</string>
+    <string name="keyboard_help_warning_body">Ол телефонға кірістірілмеген кез келген пернетақта үшін шығады. Reply AI қосу үшін «OK» басыңыз: мәтін тек «Жауап беру» не «Жазу» басқанда жіберіледі.</string>
     <string name="keyboard_help_other_title">Әлі де басқа пернетақта ашылады</string>
-    <string name="keyboard_help_other_body">«AI Reply таңдау» түймесін басыңыз немесе теру кезінде навигация панеліндегі пернетақта белгішесін басыңыз. Кейбір телефондарда бос орын пернесін басып тұру керек.</string>
+    <string name="keyboard_help_other_body">«Reply AI таңдау» түймесін басыңыз немесе теру кезінде навигация панеліндегі пернетақта белгішесін басыңыз. Кейбір телефондарда бос орын пернесін басып тұру керек.</string>
     <string name="keyboard_help_paste_title">Көшірілген хабарлама шықпайды</string>
     <string name="keyboard_help_paste_body">Хабарламаның мәтінін көшіріңіз, сурет не файлды емес. Басқа қолданба құпия деп белгілеген мәтін (мысалы, құпиясөз) оқылмайды.</string>
 
     <!-- Paste from other apps -->
     <string name="paste_help_title">Басқа қолданбалардан қою</string>
-    <string name="paste_help_intro">AI Reply көшірілген хабарламаға жауап береді. Android-та бұл былай жұмыс істейді.</string>
+    <string name="paste_help_intro">Reply AI көшірілген хабарламаға жауап береді. Android-та бұл былай жұмыс істейді.</string>
     <string name="paste_help_steps_title">Қалай қою керек</string>
     <string name="paste_help_step_copy">Чатта хабарламаны басып тұрып, «Көшіру» таңдаңыз.</string>
-    <string name="paste_help_step_switch">Хабарлама өрісін басып, AI Reply пернетақтасына ауысыңыз.</string>
-    <string name="paste_help_step_recipient">Кімге жауап беретініңізді басыңыз: дәл сол сәтте AI Reply көшірілген мәтінді оқиды.</string>
+    <string name="paste_help_step_switch">Хабарлама өрісін басып, Reply AI пернетақтасына ауысыңыз.</string>
+    <string name="paste_help_step_recipient">Кімге жауап беретініңізді басыңыз: дәл сол сәтте Reply AI көшірілген мәтінді оқиды.</string>
     <string name="paste_help_rules_title">Android алмасу буферін қалай қорғайды</string>
-    <string name="paste_help_rule_focus">Android алмасу буферін тек экрандағы қолданбаға немесе қазір қолданылып тұрған пернетақтаға оқуға рұқсат береді. Сондықтан AI Reply оны пернетақта ретінде және тек сіз басқанда оқиды — ешқашан фонда емес.</string>
-    <string name="paste_help_rule_private">Android 13-тен бастап жүйе басқа қолданба құпия деп белгілеген мәтінді (құпиясөз, банк коды) көшіргеннен кейін шығатын алдын ала қарау терезесінде көрсетпейді. AI Reply мұндай мәтінді ешқашан оқымайды — хабарламаның өзін көшіріңіз.</string>
-    <string name="paste_help_rule_notice">Android 12-ден бастап телефон AI Reply алмасу буферінен мәтін қойғанын қысқа уақыт көрсетуі мүмкін. Осылай жүйе сіздің басқаныңызды растайды.</string>
+    <string name="paste_help_rule_focus">Android алмасу буферін тек экрандағы қолданбаға немесе қазір қолданылып тұрған пернетақтаға оқуға рұқсат береді. Сондықтан Reply AI оны пернетақта ретінде және тек сіз басқанда оқиды — ешқашан фонда емес.</string>
+    <string name="paste_help_rule_private">Android 13-тен бастап жүйе басқа қолданба құпия деп белгілеген мәтінді (құпиясөз, банк коды) көшіргеннен кейін шығатын алдын ала қарау терезесінде көрсетпейді. Reply AI мұндай мәтінді ешқашан оқымайды — хабарламаның өзін көшіріңіз.</string>
+    <string name="paste_help_rule_notice">Android 12-ден бастап телефон Reply AI алмасу буферінен мәтін қойғанын қысқа уақыт көрсетуі мүмкін. Осылай жүйе сіздің басқаныңызды растайды.</string>
     <string name="paste_help_rule_no_switch">Android-та «Қоюға рұқсат беру» деген бөлек ауыстырғыш жоқ — ештеңе қосудың қажеті жоқ.</string>
     <string name="paste_help_last">Соңғы сәтті қою: %1$s</string>
-    <string name="paste_help_never">Бұл телефонда AI Reply ішінде әлі қою болған жоқ.</string>
+    <string name="paste_help_never">Бұл телефонда Reply AI ішінде әлі қою болған жоқ.</string>
 
     <!-- Create a reply -->
     <string name="compose_dictate">Айтып жазу</string>
@@ -64,7 +64,7 @@
     <string name="compose_example_message">Қайырлы күн! Алматыға жеткізу қанша тұрады және қашан әкеле аласыздар?</string>
     <string name="compose_hint_empty">Хабарлама қосыңыз немесе мысалды таңдаңыз</string>
     <string name="compose_paste_empty">Алмасу буферінде мәтін жоқ. Хабарламаны көшіріп, «Қою» түймесін басыңыз.</string>
-    <string name="compose_paste_private">Көшірілген мәтін құпия деп белгіленген (мысалы, құпиясөз), сондықтан AI Reply оны қоймайды. Хабарламаның өзін көшіріңіз.</string>
+    <string name="compose_paste_private">Көшірілген мәтін құпия деп белгіленген (мысалы, құпиясөз), сондықтан Reply AI оны қоймайды. Хабарламаның өзін көшіріңіз.</string>
     <string name="compose_paste_unreadable">Көшірілген мәтінді оқу мүмкін болмады. Хабарламаны қайта көшіріңіз.</string>
 
     <!-- Onboarding: welcome -->
@@ -102,22 +102,22 @@
     <string name="onboarding_demo_reply_colleague">Сәлеметсіз бе! Иә, әрине. Нақты нені нақтылайын?</string>
     <string name="onboarding_demo_reply_partner">Қайырлы күн! Әрине. Толығырақ талқылайық — сізге қашан қоңырау шалу ыңғайлы?</string>
     <string name="onboarding_success">Тамаша, шықты!</string>
-    <string name="onboarding_success_body">AI Reply кез келген мессенджерде осылай жұмыс істейді: жауап пернетақтада шығады, ал оны өзіңіз жібересіз.</string>
+    <string name="onboarding_success_body">Reply AI кез келген мессенджерде осылай жұмыс істейді: жауап пернетақтада шығады, ал оны өзіңіз жібересіз.</string>
     <string name="onboarding_start_using">Қолдануды бастау</string>
 
     <!-- Onboarding: connect the keyboard -->
-    <string name="onboarding_connect_title">AI Reply қосыңыз</string>
-    <string name="onboarding_connect_prompt">Android баптауларында бірнеше қадам — және AI Reply кез келген мессенджерде пайда болады.</string>
+    <string name="onboarding_connect_title">Reply AI қосыңыз</string>
+    <string name="onboarding_connect_prompt">Android баптауларында бірнеше қадам — және Reply AI кез келген мессенджерде пайда болады.</string>
     <string name="onboarding_connect_step_open">Пернетақта баптауларын ашыңыз</string>
-    <string name="onboarding_connect_step_enable">AI Reply қосыңыз</string>
-    <string name="onboarding_connect_step_default">AI Reply пернетақтасын әдепкі етіп таңдаңыз</string>
+    <string name="onboarding_connect_step_enable">Reply AI қосыңыз</string>
+    <string name="onboarding_connect_step_default">Reply AI пернетақтасын әдепкі етіп таңдаңыз</string>
     <string name="onboarding_connect_ready">Пернетақта қосылды</string>
     <string name="onboarding_connect_why_title">Рұқсат не үшін керек?</string>
-    <string name="onboarding_connect_why_body">Android телефонға кірістірілмеген кез келген пернетақта үшін бірдей ескерту көрсетеді: ол «терілген барлық мәтінді жинауы мүмкін». AI Reply мәтінді тек «%1$s» не «%2$s» басқанда жібереді (көшірілген хабарлама мен өтінішіңізді), ал ақылды түзету қосулы болса — AI Reply өрісінде жазылып жатқан өтінішті де. Басқа терген мәтініңіз ешқайда кетпейді.</string>
+    <string name="onboarding_connect_why_body">Android телефонға кірістірілмеген кез келген пернетақта үшін бірдей ескерту көрсетеді: ол «терілген барлық мәтінді жинауы мүмкін». Reply AI мәтінді тек «%1$s» не «%2$s» басқанда жібереді (көшірілген хабарлама мен өтінішіңізді), ал ақылды түзету қосулы болса — Reply AI өрісінде жазылып жатқан өтінішті де. Басқа терген мәтініңіз ешқайда кетпейді.</string>
     <string name="onboarding_connect_privacy_link">Деректер қалай өңделеді</string>
     <string name="onboarding_connect_later">Кейінірек баптау</string>
-    <string name="onboarding_practice_field_prompt">Тексеріңіз: өрісті басыңыз — AI Reply пернетақтасы шығуы керек.</string>
+    <string name="onboarding_practice_field_prompt">Тексеріңіз: өрісті басыңыз — Reply AI пернетақтасы шығуы керек.</string>
     <string name="onboarding_practice_field_placeholder">Бірдеңе жазыңыз…</string>
-    <string name="onboarding_practice_confirmed">AI Reply пернетақтасы экранда — бәрі жұмыс істейді.</string>
+    <string name="onboarding_practice_confirmed">Reply AI пернетақтасы экранда — бәрі жұмыс істейді.</string>
 
 </resources>

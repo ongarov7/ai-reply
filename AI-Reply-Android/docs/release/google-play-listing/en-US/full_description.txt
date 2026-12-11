@@ -1,0 +1,24 @@
+Reply AI is a keyboard with an AI writing assistant. Draft replies, write new messages, and find the right wording in the app where you are chatting.
+
+HOW IT WORKS
+Copy a message, switch to the Reply AI keyboard, and choose a template. Add your instructions, generate a reply, edit it if needed, and insert it into your conversation. You decide when to send the message.
+
+REPLIES FOR YOUR TASK
+Set up your profile, communication style, and work details. Use templates for friends, clients, and colleagues, or create your own instructions.
+
+WRITE NEW TEXTS
+Describe what you want to write. Reply AI creates a draft from your instructions. Edit the result or generate another version.
+
+A FAMILIAR KEYBOARD
+Russian, Kazakh, and English keyboard layouts are available, along with numbers and symbols. The app interface is available in English, Russian, Kazakh, and Uzbek. Enable Reply AI in Android's keyboard settings to use it in other apps. AI features require sign-in and an internet connection.
+
+REPLY PACKS AND PRO
+Start with the welcome allowance. A one-time pack adds 30 replies to your account without a subscription. Purchased reply packs do not expire.
+Pro is available as a monthly or yearly subscription and provides unlimited replies while the subscription is active. Payments are handled by Google Play. Subscriptions renew automatically unless canceled. Manage or cancel your subscription in Google Play. Purchase restoration is available in the app.
+Available offers and prices are shown in the app before you confirm a purchase.
+
+CONTROL YOUR DATA
+AI features start after you give consent. Request text is processed through the Reply AI server by OpenAI. The keyboard does not send all of your conversations: a copied message is used when you choose a reply action. You can withdraw AI consent and delete your account in the app settings.
+
+Privacy policy: https://ai-reply.kz/privacy
+Support: https://ai-reply.kz/support

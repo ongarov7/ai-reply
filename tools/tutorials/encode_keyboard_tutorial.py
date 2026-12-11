@@ -10,7 +10,7 @@ or localized system label is created or replaced by this tool.
 
 Example manifest:
 {"clips": [{"path": "settings.mov", "start": 1, "seconds": 6,
-            "captions": {"en": "Open Keyboards, then enable AI Reply."}}]}
+            "captions": {"en": "Open Keyboards, then enable Reply AI."}}]}
 """
 
 from __future__ import annotations

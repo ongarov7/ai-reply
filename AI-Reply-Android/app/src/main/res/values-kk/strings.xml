@@ -34,23 +34,23 @@
     <string name="compose_template">Кімге жауап береміз?</string>
     <string name="compose_title">Жауап жасау</string>
 
-    <string name="home_howitworks_body">WhatsApp, Telegram, Instagram немесе кез келген басқа қолданбада хабарламаны көшіріңіз, AI Reply пернетақтасына ауысып, кімге жауап беретініңізді таңдаңыз да, «Жауап беру» түймесін басыңыз.</string>
+    <string name="home_howitworks_body">WhatsApp, Telegram, Instagram немесе кез келген басқа қолданбада хабарламаны көшіріңіз, Reply AI пернетақтасына ауысып, кімге жауап беретініңізді таңдаңыз да, «Жауап беру» түймесін басыңыз.</string>
     <string name="home_howitworks_fullaccess">iOS-та кез келген бөгде пернетақта көшірілген мәтінді оқуы үшін «Толық рұқсат» қажет. Пернетақта алмасу буферін тек «Жауап беру» түймесін басқанда ғана оқиды — фонда ешқашан оқымайды.</string>
     <string name="home_howitworks_title">Қалай жұмыс істейді</string>
     <string name="home_keyboard_fullaccessoff">Толық рұқсат өшірулі — көшірілген хабарламалар оқылмайды</string>
     <string name="home_keyboard_fullaccesson">Толық рұқсат қосулы</string>
-    <string name="home_keyboard_notready">AI Reply пернетақтасы әлі қосылмаған</string>
+    <string name="home_keyboard_notready">Reply AI пернетақтасы әлі қосылмаған</string>
     <string name="home_keyboard_opensettings">iOS параметрлерін ашу</string>
-    <string name="home_keyboard_ready">AI Reply пернетақтасы қосулы</string>
+    <string name="home_keyboard_ready">Reply AI пернетақтасы қосулы</string>
     <string name="home_keyboard_title">Пернетақта</string>
-    <string name="home_privacy_body">Мәтін тек жауап сұраған кезде өңделеді. Ол AI Reply арқылы OpenAI-ға жіберіледі, бірақ дерекқорда сақталмайды және журналға жазылмайды.</string>
+    <string name="home_privacy_body">Мәтін тек жауап сұраған кезде өңделеді. Ол Reply AI арқылы OpenAI-ға жіберіледі, бірақ дерекқорда сақталмайды және журналға жазылмайды.</string>
     <string name="home_privacy_title">Құпиялылық</string>
     <string name="home_profile_edit">Профиль</string>
     <string name="home_profile_hours">Жұмыс уақыты</string>
     <string name="home_profile_templates">Жауап үлгілері</string>
     <string name="home_profile_title">Сіздің баптауыңыз</string>
     <string name="home_setup_step_addnew">Жаңа пернетақта қосу</string>
-    <string name="home_setup_step_choose">AI Reply таңдаңыз</string>
+    <string name="home_setup_step_choose">Reply AI таңдаңыз</string>
     <string name="home_setup_step_fullaccess">«Толық рұқсатты» қосыңыз</string>
     <string name="home_setup_step_general">Негізгі</string>
     <string name="home_setup_step_keyboard">Пернетақта</string>
@@ -58,7 +58,6 @@
     <string name="home_setup_step_settings">«Параметрлер» бөлімін ашыңыз</string>
     <string name="home_setup_title">Пернетақтаны қосу</string>
     <string name="home_subtitle">Хат алмасудағы жеке көмекшің.</string>
-    <string name="home_title">AI Reply</string>
     <string name="home_tryit">Жауап жасау</string>
 
     <string name="hours_closed">Демалыс</string>
@@ -75,14 +74,14 @@
     <string name="onboarding_conversations_footer">Олар пернетақтаның үлгі панелінде көрінеді. Кейін өзгертуге болады.</string>
     <string name="onboarding_conversations_prompt">Бұл пернетақтаны қандай әңгімелер үшін қолданасыз?</string>
     <string name="onboarding_conversations_title">Сіздің әңгімелеріңіз</string>
-    <string name="onboarding_done_body">Кез келген чатта хабарламаны көшіріп, AI\u00A0Reply-ға ауысыңыз да, үлгіні басыңыз. Жауапты әрқашан өзіңіз жібересіз.</string>
-    <string name="onboarding_done_title">Бәрі дайын — AI\u00A0Reply-ды қолдана беріңіз</string>
+    <string name="onboarding_done_body">Кез келген чатта хабарламаны көшіріп, Reply AI-ға ауысыңыз да, үлгіні басыңыз. Жауапты әрқашан өзіңіз жібересіз.</string>
+    <string name="onboarding_done_title">Бәрі дайын — Reply AI-ды қолдана беріңіз</string>
     <string name="onboarding_finish">Дайын</string>
     <string name="onboarding_hours_footer">Міндетті емес. Орнатылса, клиенттер мен серіктестерге жауаптар тәулік уақытын ескереді.</string>
     <string name="onboarding_hours_prompt">Сізде жұмыс уақыты бар ма?</string>
     <string name="onboarding_hours_title">Жұмыс уақыты</string>
-    <string name="onboarding_keyboard_prompt">Android баптауларында екі қысқа қадам жасаңыз — AI\u00A0Reply кез келген мессенджерде дайын болады.</string>
-    <string name="onboarding_keyboard_title">AI\u00A0Reply пернетақтасын қосыңыз</string>
+    <string name="onboarding_keyboard_prompt">Android баптауларында екі қысқа қадам жасаңыз — Reply AI кез келген мессенджерде дайын болады.</string>
+    <string name="onboarding_keyboard_title">Reply AI пернетақтасын қосыңыз</string>
     <string name="onboarding_next">Әрі қарай</string>
     <string name="onboarding_profile_placeholder">Мен шағын логистика компаниясын басқарамын және әдетте клиенттермен және серіктестермен сөйлесемін.</string>
     <string name="onboarding_profile_prompt">Өз сөзіңізбен жауап беріңіз. Қолданба мұны жауаптарға арналған контекстке айналдырады.</string>
@@ -92,17 +91,17 @@
     <string name="onboarding_step">%1$d-қадам, барлығы %2$d</string>
     <string name="onboarding_test_hint">Пернетақтаны ауыстыру үшін глобус пернесін басып ұстаңыз.</string>
     <string name="onboarding_test_placeholder">Бірдеңе жазыңыз…</string>
-    <string name="onboarding_test_prompt">Осында байқап көріңіз: өрісті басып, AI\u00A0Reply-ға ауысыңыз.</string>
+    <string name="onboarding_test_prompt">Осында байқап көріңіз: өрісті басып, Reply AI-ға ауысыңыз.</string>
     <string name="onboarding_tone_footer">Бастапқы нүкте. Әр үлгі оны өзгерте алады.</string>
     <string name="onboarding_tone_prompt">Қандай үнді ұнатасыз?</string>
     <string name="onboarding_tone_title">Сіздің үніңіз</string>
     <string name="onboarding_usage_prompt">Пернетақта өзіңіз көшірген хабарламаға жауап береді. Ол чаттарыңызды оқи алмайды.</string>
     <string name="onboarding_usage_step_copy">WhatsApp, Telegram немесе Instagram-да хабарламаны басып тұрып, «Көшіру» пәрменін таңдаңыз</string>
     <string name="onboarding_usage_step_insert">Қажет болса жауапты өңдеп, «Кірістіру» түймесін басыңыз да, өзіңіз жіберіңіз</string>
-    <string name="onboarding_usage_step_open">Хабарлама өрісін басып, AI\u00A0Reply пернетақтасына ауысыңыз</string>
+    <string name="onboarding_usage_step_open">Хабарлама өрісін басып, Reply AI пернетақтасына ауысыңыз</string>
     <string name="onboarding_usage_step_template">Қажетті үлгіні таңдаңыз: «Дос», «Клиент», «Әріптес» немесе «Серіктес»</string>
     <string name="onboarding_usage_title">Көшіріп, жауап беріңіз</string>
-    <string name="onboarding_welcome_body">AI\u00A0Reply жауапты тікелей пернетақтадан жазады — WhatsApp, Telegram, Instagram, «Хабарлар» және басқа қолданбаларда. Хабарламаны көшіріп, кімге жауап беретініңізді таңдаңыз — жауап дайын.</string>
+    <string name="onboarding_welcome_body">Reply AI жауапты тікелей пернетақтадан жазады — WhatsApp, Telegram, Instagram, «Хабарлар» және басқа қолданбаларда. Хабарламаны көшіріп, кімге жауап беретініңізді таңдаңыз — жауап дайын.</string>
     <string name="onboarding_welcome_point_copy">Кез келген мессенджерде хабарламаны көшіріңіз</string>
     <string name="onboarding_welcome_point_edit">Жауапты өңдеп, өзіңіз жіберіңіз</string>
     <string name="onboarding_welcome_point_templates">Кімге жауап беретініңізді таңдаңыз</string>
@@ -144,10 +143,10 @@
     <string name="settings_appgroup_unavailable">Қолданба мен пернетақта әзірге параметрлермен алмаса алмайды. App Group қолданылуы үшін қолданбаны қайта жинаңыз.</string>
     <string name="settings_language">Тіл</string>
     <string name="settings_language_footer">Осы қолданбаның тілін өзгертеді. Пернетақтадағы жазулар пернетақтада таңдалған орналасуға сәйкес келеді.</string>
-    <string name="settings_privacy_body">«%1$s» түймесі көшірілген не белгіленген хабарлама мен нұсқауыңызды, «%2$s» түймесі тек нұсқауды жібереді. Ақылды түзету қосулы болса, AI\u00A0Reply өрісіне жазған нұсқауыңыз түзету ұсыну үшін де жіберілуі мүмкін. Мәтін AI\u00A0Reply сервері арқылы OpenAI-ға беріледі, дерекқорда сақталмайды және журналға жазылмайды, тек өзіңіз жіберген шағымдағы мәтін қалады.</string>
+    <string name="settings_privacy_body">«%1$s» түймесі көшірілген не белгіленген хабарлама мен нұсқауыңызды, «%2$s» түймесі тек нұсқауды жібереді. Ақылды түзету қосулы болса, Reply AI өрісіне жазған нұсқауыңыз түзету ұсыну үшін де жіберілуі мүмкін. Мәтін Reply AI сервері арқылы OpenAI-ға беріледі, дерекқорда сақталмайды және журналға жазылмайды, тек өзіңіз жіберген шағымдағы мәтін қалады.</string>
     <string name="settings_privacy_title">Құпиялылық</string>
     <string name="settings_setup">Баптау</string>
-    <string name="settings_setup_footer">Пернетақта күйі, қадамдық баптау және AI\u00A0Reply көшірілген мәтінді қалай оқитыны.</string>
+    <string name="settings_setup_footer">Пернетақта күйі, қадамдық баптау және Reply AI көшірілген мәтінді қалай оқитыны.</string>
     <string name="settings_setup_guide">Пернетақтаны баптау</string>
     <string name="settings_storage_unavailable">Ортақ контейнер қолжетімсіз, пернетақта профиліңізді көрмейді. Қолданбаны App Group мүмкіндігімен қайта жинаңыз.</string>
     <string name="settings_title">Параметрлер</string>
@@ -156,7 +155,7 @@
     <string name="setup_checklist_fullaccess">Толық қолжетімділік</string>
     <string name="setup_checklist_title">Күйі</string>
     <string name="setup_checklist_unknown_footer">iOS қолданбаға пернетақтасының қосылғанын хабарламайды. Белгі пернетақта алғаш іске қосылғанда пайда болады.</string>
-    <string name="setup_fullaccess_manual">Оны тек өзіңіз қоса аласыз: «Баптаулар» ▸ «Негізгі» ▸ «Пернетақта» ▸ «Пернетақталар» ▸ AI Reply. Мұны ешбір қолданба сіздің орныңызға жасай алмайды.</string>
+    <string name="setup_fullaccess_manual">Оны тек өзіңіз қоса аласыз: «Баптаулар» ▸ «Негізгі» ▸ «Пернетақта» ▸ «Пернетақталар» ▸ Reply AI. Мұны ешбір қолданба сіздің орныңызға жасай алмайды.</string>
     <string name="setup_fullaccess_title">Толық қолжетімділік</string>
     <string name="setup_fullaccess_why">Толық қолжетімділік пернетақтаға сіз көшірген хабарламаны оқып, жауап алу үшін интернетке шығуға мүмкіндік береді. Онсыз да пернетақта әдеттегідей жаза береді.</string>
     <string name="setup_paste_body">iOS көшірілген мәтінді қоюға рұқсат сұраса, «Рұқсат беру» таңдаңыз. Бұл сіз көшірген хабарламаны өңдеу үшін қажет.</string>
@@ -174,7 +173,7 @@
     <string name="setup_checklist_microphone">Микрофонға рұқсат</string>
     <string name="setup_checklist_speech">Сөйлеуді тану</string>
     <string name="setup_voice_title">Дауыспен енгізу</string>
-    <string name="setup_voice_body">Пернетақтада дауыспен енгізу дыбысты тек жазу панелі ашық тұрғанда және 40 секундтан аспай жазады. Жазба мәтінге айналдыру үшін AI Reply сервері арқылы OpenAI қызметіне жіберіледі және сақталмайды.</string>
+    <string name="setup_voice_body">Пернетақтада дауыспен енгізу дыбысты тек жазу панелі ашық тұрғанда және 40 секундтан аспай жазады. Жазба мәтінге айналдыру үшін Reply AI сервері арқылы OpenAI қызметіне жіберіледі және сақталмайды.</string>
     <string name="setup_voice_enable">Микрофонға рұқсат беру</string>
     <string name="setup_steps_footer">iOS тек қолданбаның өз бетін аша алады, сондықтан пернетақталар тізімін қолмен ашу керек.</string>
     <string name="setup_steps_title">Қалай қосу керек</string>
@@ -348,7 +347,7 @@
     <string name="home_usage_title">Бүгінгі жауаптар</string>
     <string name="home_usage_title_month">Осы айдағы жауаптар</string>
     <string name="home_usage_left">%1$d-тен қалды</string>
-    <string name="kb_err_sign_in_required">Жалғастыру үшін AI Reply қолданбасын ашып, кіріңіз.</string>
+    <string name="kb_err_sign_in_required">Жалғастыру үшін Reply AI қолданбасын ашып, кіріңіз.</string>
     <string name="kb_err_quota_exhausted">Қолжетімді жауаптар бітті.</string>
 
     <!-- Onboarding v2, the sender's grammatical gender, the tutorial row -->
@@ -361,7 +360,7 @@
     <string name="profile_gender_female">Әйел адам</string>
     <string name="profile_gender_unspecified">Көрсетілмеген</string>
     <string name="profile_gender_footer">Тек орыс тілінің грамматикасы үшін керек: «рад/рада», «сделал/сделала». Біз мұны атыңыздан не аккаунтыңыздан ешқашан болжамаймыз.</string>
-    <string name="settings_tutorial">AI\u00A0Reply-ды қалай қолдануға болады</string>
+    <string name="settings_tutorial">Reply AI-ды қалай қолдануға болады</string>
     <string name="settings_tutorial_footer">Қысқа нұсқаулық: хабарламаны көшіру, пернетақтадан жауап беру, жаттығу. Ешқандай параметр өзгермейді.</string>
 
 </resources>

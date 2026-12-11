@@ -19,7 +19,7 @@
     <string name="plans_loading">Loading…</string>
     <string name="plans_unavailable">Replies can\'t be bought right now. Please try again later.</string>
     <string name="plans_restore">Restore purchases</string>
-    <string name="plans_restore_detail">Subscriptions are restored through Google Play. Purchased reply balances are synced with your AI Reply account.</string>
+    <string name="plans_restore_detail">Subscriptions are restored through Google Play. Purchased reply balances are synced with your Reply AI account.</string>
     <string name="plans_manage">Manage subscription</string>
     <string name="plans_renewal">Payment is charged to your Google Play account. Subscriptions renew automatically until cancelled in Google Play. Cancellation keeps access until the end of the paid period. Extra reply packs are a one-time purchase.</string>
     <string name="plans_footer_account">Paid through Google Play. The replies go to the account %1$s.</string>
@@ -33,10 +33,10 @@
     <string name="plans_status_failed">The purchase did not go through. Please try again.</string>
     <string name="plans_status_unavailable">Google Play is not available right now. Check the connection and try again.</string>
     <string name="plans_status_not_confirmed">The purchase could not be confirmed. If you were charged, contact support.</string>
-    <string name="plans_status_other_account">This purchase was already added to another AI Reply account. Sign in to that account to use the replies.</string>
+    <string name="plans_status_other_account">This purchase was already added to another Reply AI account. Sign in to that account to use the replies.</string>
     <string name="plans_status_retry">Your purchase is still being confirmed. We will retry automatically.</string>
     <string name="plans_status_restored">Purchases confirmed. Your access is up to date.</string>
-    <string name="plans_status_no_restore">No active Google Play subscriptions to restore. Purchased replies stay with your AI Reply account.</string>
+    <string name="plans_status_no_restore">No active Google Play subscriptions to restore. Purchased replies stay with your Reply AI account.</string>
     <string name="balance_admin">Bonus replies</string>
     <string name="home_description">Find the right words when you’re not sure what to say. For work and personal conversations. Right from your keyboard.</string>
     <string name="home_usage_available">Available replies</string>

@@ -1,8 +1,8 @@
-# AI Reply — Android
+# Reply AI — Android
 
-A native Kotlin port of the AI Reply iOS app: a messaging keyboard that writes
+A native Kotlin port of the Reply AI iOS app: a messaging keyboard that writes
 the reply for you. You copy a message in WhatsApp, Telegram, Instagram or
-anywhere else, switch to the AI Reply keyboard, say who you are replying to and
+anywhere else, switch to the Reply AI keyboard, say who you are replying to and
 what you want to say, and it drafts the message. You edit it, insert it, and
 send it yourself.
 
@@ -132,7 +132,7 @@ The default backend is production. To build the isolated billing sandbox:
 ```
 
 `aireply.backend` accepts only `production` or `sandbox`. Sandbox uses
-`https://ai-reply.kz/sandbox`, displays **AI Reply Sandbox**, and keeps its
+`https://ai-reply.kz/sandbox`, displays **Reply AI Sandbox**, and keeps its
 credentials, account/profile cache, consent, installation and push binding in
 separate local storage. Production storage names remain compatible with released
 apps. The package stays `kz.yerek.aireply` so existing Play product IDs work.
@@ -146,7 +146,7 @@ the device must be a license tester, and the purchase dialog must show a test
 purchase/payment method. Test-track membership alone does not prevent real
 charges. See [Google's testing guide](https://developer.android.com/google/play/billing/test).
 
-Sign in to a dedicated sandbox AI Reply account. The sandbox server must already
+Sign in to a dedicated sandbox Reply AI account. The sandbox server must already
 have Google verification credentials, enabled test purchases and an active test
 catalog; a client build does not enable any of these. Verify purchase, grant,
 acknowledgement, restore and account switching against sandbox records before
@@ -306,11 +306,11 @@ Firebase or a server that delivers.
 
 ## Setting the keyboard up
 
-1. Open AI Reply and go through onboarding (or Settings ▸ Keyboard setup).
+1. Open Reply AI and go through onboarding (or Settings ▸ Keyboard setup).
 2. Tap **Open keyboard settings** — this lands on the system's on-screen
-   keyboard list. Turn **AI Reply** on. Android will warn you that a keyboard
+   keyboard list. Turn **Reply AI** on. Android will warn you that a keyboard
    can see what you type; that warning is shown for every third-party keyboard.
-3. Tap **Switch keyboard** and pick AI Reply, or use the keyboard button in the
+3. Tap **Switch keyboard** and pick Reply AI, or use the keyboard button in the
    navigation bar.
 4. The checklist on the setup screen turns green as each step completes. It is
    read from the system, not guessed.

@@ -65,7 +65,7 @@ class LimitNoticeTest {
     }
 
     @Test
-    fun `Open AI Reply goes through the push link path to a screen with more replies`() {
+    fun `Open Reply AI goes through the push link path to a screen with more replies`() {
         val selling = AIFeatures.NONE.copy(iapAndroid = true)
         listOf(selling to AppScreen.PURCHASE, AIFeatures.NONE to AppScreen.SUBSCRIPTION).forEach { (features, expected) ->
             val link = KeyboardAppLink.limit(features)
@@ -100,12 +100,12 @@ class LimitNoticeTest {
             listOf("kb_limit_title", "kb_limit_body", "kb_limit_open").forEach { key ->
                 assertTrue("$folder $key", strings[key].orEmpty().isNotBlank())
             }
-            assertTrue("$folder", strings.getValue("kb_limit_body").contains("AI Reply"))
+            assertTrue("$folder", strings.getValue("kb_limit_body").contains("Reply AI"))
             assertFalse("$folder", strings.getValue("kb_err_quota_exhausted").lowercase().contains(word))
         }
         assertEquals("Лимит ответов исчерпан", strings("values-ru")["kb_limit_title"])
-        assertEquals("Откройте AI Reply, чтобы докупить ответы или выбрать тариф.", strings("values-ru")["kb_limit_body"])
-        assertEquals("Открыть AI Reply", strings("values-ru")["kb_limit_open"])
+        assertEquals("Откройте Reply AI, чтобы докупить ответы или выбрать тариф.", strings("values-ru")["kb_limit_body"])
+        assertEquals("Открыть Reply AI", strings("values-ru")["kb_limit_open"])
     }
 
     private fun strings(folder: String): Map<String, String> {
@@ -116,8 +116,7 @@ class LimitNoticeTest {
             val nodes = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file).getElementsByTagName("string")
             for (index in 0 until nodes.length) {
                 val element = nodes.item(index) as org.w3c.dom.Element
-                // Android's   escape, as the resource compiler reads it.
-                result[element.getAttribute("name")] = element.textContent.replace("\\u00A0", " ")
+                result[element.getAttribute("name")] = element.textContent
             }
         }
         return result

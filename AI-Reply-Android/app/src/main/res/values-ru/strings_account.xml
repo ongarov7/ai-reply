@@ -40,8 +40,8 @@
     <string name="purchase_notice_failed">Google Play не смог провести покупку. Попробуй ещё раз.</string>
     <string name="purchase_notice_unavailable">Google Play сейчас недоступен. Проверь подключение и попробуй ещё раз.</string>
     <string name="purchase_notice_not_confirmed">Покупка не подтверждена, ответы не начислены.</string>
-    <string name="purchase_notice_other_account">Эта покупка относится к другому аккаунту AI Reply. Войди в него, чтобы её использовать.</string>
-    <string name="purchase_notice_retry_later">Покупка оплачена, но ещё не начислена. AI Reply завершит её, когда ты снова откроешь приложение.</string>
+    <string name="purchase_notice_other_account">Эта покупка относится к другому аккаунту Reply AI. Войди в него, чтобы её использовать.</string>
+    <string name="purchase_notice_retry_later">Покупка оплачена, но ещё не начислена. Reply AI завершит её, когда ты снова откроешь приложение.</string>
     <string name="purchase_unavailable_title">Покупки сейчас недоступны</string>
     <string name="purchase_unavailable_body">Проверь подключение к интернету и вход в Google Play, затем попробуй снова.</string>
     <string name="purchase_off_body">Докупить ответы в приложении пока нельзя. Можно выбрать другой тариф.</string>
@@ -61,7 +61,7 @@
 
     <!-- Support chat -->
     <string name="support_title">Чат с оператором</string>
-    <string name="support_operator">Поддержка AI Reply</string>
+    <string name="support_operator">Поддержка Reply AI</string>
     <string name="support_empty">Здравствуйте! Чем можем помочь? Напишите свой вопрос, и оператор ответит вам.</string>
     <string name="support_input_hint">Сообщение</string>
     <string name="support_send">Отправить</string>

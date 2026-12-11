@@ -15,7 +15,8 @@
 -->
 <resources>
 
-    <string name="app_name" translatable="false">AI Reply</string>
+    <string name="app_name" translatable="false">Reply AI</string>
+    <string name="app_name_sandbox" translatable="false">Reply AI Sandbox</string>
 
     <!-- IME subtype labels. Each layout is named in its own language, always. -->
     <string name="subtype_en" translatable="false">English</string>
@@ -52,8 +53,8 @@
     <string name="kb_err_message_too_long">Message is too long. Please select or copy up to %1$d characters.</string>
     <string name="kb_copied_message_too_long">Copied text exceeds %1$d characters.</string>
     <string name="kb_err_clipboard_unavailable">The copied message could not be read.</string>
-    <string name="kb_paste_private">This text is marked private, so AI Reply does not read it. Copy the message itself.</string>
-    <string name="kb_err_not_configured">Open the AI Reply app and finish setup first.</string>
+    <string name="kb_paste_private">This text is marked private, so Reply AI does not read it. Copy the message itself.</string>
+    <string name="kb_err_not_configured">Open the Reply AI app and finish setup first.</string>
     <string name="kb_err_offline">No internet connection.</string>
     <string name="kb_err_timed_out">That took too long. Try again.</string>
     <string name="kb_err_empty_response">No reply came back. Try again.</string>
@@ -64,7 +65,7 @@
     <string name="kb_instruction_placeholder">Tell AI how to reply…</string>
     <string name="kb_instruction_optional">Optional</string>
     <string name="kb_context_label">Context</string>
-    <string name="kb_secure_field">AI Reply stays off in password fields.</string>
+    <string name="kb_secure_field">Reply AI stays off in password fields.</string>
 
     <!-- Dictation from inside the keyboard. -->
     <string name="voice_kb_start">Dictate the instruction</string>
@@ -72,7 +73,7 @@
     <string name="voice_kb_listening">Listening…</string>
     <string name="voice_kb_processing">Recognising…</string>
     <string name="voice_kb_permission_needed">Tap to allow microphone access</string>
-    <string name="voice_kb_permission_denied">Microphone access is off. Turn it on in Settings ▸ Apps ▸ AI Reply ▸ Permissions.</string>
+    <string name="voice_kb_permission_denied">Microphone access is off. Turn it on in Settings ▸ Apps ▸ Reply AI ▸ Permissions.</string>
     <string name="voice_kb_no_speech">Nothing was heard. Try again.</string>
     <string name="voice_kb_failed">Could not recognise that. Try again.</string>
     <string name="voice_kb_unavailable">Speech recognition is unavailable on this device.</string>
@@ -89,15 +90,15 @@
     <string name="android_checklist_enabled">Keyboard enabled</string>
     <string name="android_checklist_selected">Keyboard selected</string>
     <string name="android_checklist_footer">Android reports both of these directly, so this list is always current.</string>
-    <string name="android_step_enable">Turn on AI Reply in the on-screen keyboard list</string>
-    <string name="android_step_select">Switch to AI Reply with the keyboard button</string>
+    <string name="android_step_enable">Turn on Reply AI in the on-screen keyboard list</string>
+    <string name="android_step_select">Switch to Reply AI with the keyboard button</string>
     <string name="android_step_test">Come back here and try typing</string>
     <string name="android_open_keyboard_settings">Open keyboard settings</string>
     <string name="android_switch_keyboard">Switch keyboard</string>
-    <string name="android_keyboard_ready">AI Reply keyboard is ready</string>
-    <string name="android_keyboard_enabled_not_selected">AI Reply is enabled but not selected</string>
-    <string name="android_keyboard_not_enabled">AI Reply keyboard is not enabled yet</string>
-    <string name="android_howitworks_clipboard">Copy a message in your chat, switch to AI Reply, then tap a recipient or Paste. Android lets the active keyboard read copied text; there is no separate clipboard permission to enable. AI Reply reads it only after your tap, never in the background.</string>
+    <string name="android_keyboard_ready">Reply AI keyboard is ready</string>
+    <string name="android_keyboard_enabled_not_selected">Reply AI is enabled but not selected</string>
+    <string name="android_keyboard_not_enabled">Reply AI keyboard is not enabled yet</string>
+    <string name="android_howitworks_clipboard">Copy a message in your chat, switch to Reply AI, then tap a recipient or Paste. Android lets the active keyboard read copied text; there is no separate clipboard permission to enable. Reply AI reads it only after your tap, never in the background.</string>
     <string name="android_privacy_sensitive">Text another app marked as sensitive, such as a password manager entry, is never read.</string>
     <string name="android_open_settings">Open app settings</string>
 
@@ -200,7 +201,7 @@
     <!-- Onboarding v2 on Android: keyboard status and setup, switching, clipboard; smart correction -->
     <string name="onboarding_switch_note">To switch keyboards, tap the keyboard icon in the navigation bar, or press and hold the space bar or the language key — it depends on the phone.</string>
     <string name="settings_smart_correction">Smart correction</string>
-    <string name="settings_smart_correction_footer">Typos are fixed and words suggested on your phone: nothing you type in other apps is sent for this. While you write an instruction in AI\u00A0Reply\'s own field, that text may be sent through the AI\u00A0Reply server to OpenAI to suggest a cleaner version.</string>
+    <string name="settings_smart_correction_footer">Typos are fixed and words suggested on your phone: nothing you type in other apps is sent for this. While you write an instruction in Reply AI\'s own field, that text may be sent through the Reply AI server to OpenAI to suggest a cleaner version.</string>
     <string name="settings_smart_correction_attribution">Word lists: Leipzig Corpora Collection (CC BY).</string>
 
     <!-- Push notifications (2026-10). -->
@@ -219,7 +220,7 @@
     <string name="push_settings_status_not_asked">Not set up</string>
     <string name="push_settings_allow">Allow notifications</string>
     <string name="push_settings_open_system">Open phone settings</string>
-    <string name="push_settings_enabled">Notifications from AI\u00A0Reply</string>
+    <string name="push_settings_enabled">Notifications from Reply AI</string>
     <string name="push_settings_footer">Alerts about your account and reply limits, and service news.</string>
     <string name="push_category_account">Account</string>
     <string name="push_category_subscription">Reply limits</string>
@@ -236,7 +237,7 @@
     <string name="debug_push_body">Sample notification: tap to open your plan.</string>
 
     <!-- Release readiness (2026-10): AI consent, account deletion, reports, support. -->
-    <string name="legal_consent_ai_disclosure">%1$s: your copied or selected message, instruction, chosen template, profile (description, role, tone, business details, reply language and grammatical gender) and working-hours context, when you tap %1$s.\n\n%2$s: your instruction and grammatical gender, when you tap %2$s.\n\nSmart correction: the instruction in AI Reply’s own field while you type, if enabled.\n\nVoice input: the recording you make in the keyboard, to turn it into text. Messages, recordings and profile text may contain personal data about you or other people.</string>
+    <string name="legal_consent_ai_disclosure">%1$s: your copied or selected message, instruction, chosen template, profile (description, role, tone, business details, reply language and grammatical gender) and working-hours context, when you tap %1$s.\n\n%2$s: your instruction and grammatical gender, when you tap %2$s.\n\nSmart correction: the instruction in Reply AI’s own field while you type, if enabled.\n\nVoice input: the recording you make in the keyboard, to turn it into text. Messages, recordings and profile text may contain personal data about you or other people.</string>
     <string name="legal_consent_ai_checkbox">I explicitly agree to send the data described above to OpenAI for AI processing.</string>
     <string name="kb_err_quota_monthly">You have used this month\'s replies. They come back next month.</string>
     <!-- Unlimited Pro serves one device per purchase platform: why it does not work here. -->
@@ -252,10 +253,10 @@
     <string name="kb_pro_platform_and">and</string>
     <!-- The keyboard when the replies are spent: it sells nothing, the app does. -->
     <string name="kb_limit_title">Reply limit reached</string>
-    <string name="kb_limit_body">Open AI\u00A0Reply to buy more replies or choose a plan.</string>
-    <string name="kb_limit_open">Open AI\u00A0Reply</string>
+    <string name="kb_limit_body">Open Reply AI to buy more replies or choose a plan.</string>
+    <string name="kb_limit_open">Open Reply AI</string>
 
-    <string name="kb_err_consent_required">Open AI Reply and accept the terms to use AI replies.</string>
+    <string name="kb_err_consent_required">Open Reply AI and accept the terms to use AI replies.</string>
     <string name="settings_account_delete">Delete account</string>
     <string name="settings_account_delete_title">Delete your account?</string>
     <string name="settings_account_delete_body">Your account, profile, consents, usage history and devices are deleted from our server right away. This cannot be undone. The keyboard keeps working for typing.</string>

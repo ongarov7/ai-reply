@@ -19,8 +19,8 @@
     <string name="kb_err_message_too_long">Xabar juda uzun. %1$d belgigacha matnni nusxalang.</string>
     <string name="kb_copied_message_too_long">Nusxalangan xabar %1$d belgidan uzun.</string>
     <string name="kb_err_clipboard_unavailable">Nusxalangan xabarni oʻqib boʻlmadi.</string>
-    <string name="kb_paste_private">Bu matn maxfiy deb belgilangan, AI Reply uni oʻqimaydi. Xabarning oʻzini nusxalang.</string>
-    <string name="kb_err_not_configured">AI Reply ilovasini ochib, sozlashni yakunlang.</string>
+    <string name="kb_paste_private">Bu matn maxfiy deb belgilangan, Reply AI uni oʻqimaydi. Xabarning oʻzini nusxalang.</string>
+    <string name="kb_err_not_configured">Reply AI ilovasini ochib, sozlashni yakunlang.</string>
     <string name="kb_err_offline">Internet aloqasi yoʻq.</string>
     <string name="kb_err_timed_out">Juda uzoq davom etdi. Qayta urinib koʻring.</string>
     <string name="kb_err_empty_response">Javob kelmadi. Qayta urinib koʻring.</string>
@@ -30,14 +30,14 @@
     <string name="kb_instruction_placeholder">Qanday javob berishni ayting…</string>
     <string name="kb_instruction_optional">Ixtiyoriy</string>
     <string name="kb_context_label">Kontekst</string>
-    <string name="kb_secure_field">Parol maydonlarida AI Reply ishlamaydi.</string>
+    <string name="kb_secure_field">Parol maydonlarida Reply AI ishlamaydi.</string>
 
     <string name="voice_kb_start">Koʻrsatmani aytib yozish</string>
     <string name="voice_kb_stop">Aytib yozishni toʻxtatish</string>
     <string name="voice_kb_listening">Tinglanmoqda…</string>
     <string name="voice_kb_processing">Aniqlanmoqda…</string>
     <string name="voice_kb_permission_needed">Mikrofonga ruxsat berish uchun bosing</string>
-    <string name="voice_kb_permission_denied">Mikrofonga ruxsat oʻchirilgan. Sozlamalar ▸ Ilovalar ▸ AI Reply ▸ Ruxsatlar boʻlimida yoqing.</string>
+    <string name="voice_kb_permission_denied">Mikrofonga ruxsat oʻchirilgan. Sozlamalar ▸ Ilovalar ▸ Reply AI ▸ Ruxsatlar boʻlimida yoqing.</string>
     <string name="voice_kb_no_speech">Hech narsa eshitilmadi. Qayta urinib koʻring.</string>
     <string name="voice_kb_failed">Nutqni aniqlab boʻlmadi. Qayta urinib koʻring.</string>
     <string name="voice_kb_unavailable">Bu qurilmada nutqni aniqlash mavjud emas.</string>
@@ -53,15 +53,15 @@
     <string name="android_checklist_enabled">Klaviatura yoqilgan</string>
     <string name="android_checklist_selected">Klaviatura tanlangan</string>
     <string name="android_checklist_footer">Android bu holatlarni toʻgʻridan-toʻgʻri koʻrsatadi, shuning uchun roʻyxat doim yangilanadi.</string>
-    <string name="android_step_enable">Ekran klaviaturalari roʻyxatida AI Replyni yoqing</string>
-    <string name="android_step_select">Klaviatura tugmasi bilan AI Replyga oʻting</string>
+    <string name="android_step_enable">Ekran klaviaturalari roʻyxatida Reply AI’ni yoqing</string>
+    <string name="android_step_select">Klaviatura tugmasi bilan Reply AI’ga oʻting</string>
     <string name="android_step_test">Shu yerga qaytib, yozib koʻring</string>
     <string name="android_open_keyboard_settings">Klaviatura sozlamalarini ochish</string>
     <string name="android_switch_keyboard">Klaviaturani almashtirish</string>
-    <string name="android_keyboard_ready">AI Reply klaviaturasi tayyor</string>
-    <string name="android_keyboard_enabled_not_selected">AI Reply yoqilgan, ammo tanlanmagan</string>
-    <string name="android_keyboard_not_enabled">AI Reply klaviaturasi hali yoqilmagan</string>
-    <string name="android_howitworks_clipboard">Chatdagi xabarni nusxalang, AI Reply klaviaturasiga oʻting va qabul qiluvchi yoki «Qoʻyish» tugmasini bosing. Android faol klaviaturaga nusxalangan matnni oʻqishga ruxsat beradi; alohida bufer ruxsatini yoqish shart emas. AI Reply matnni faqat bosganingizdan keyin oʻqiydi, fonda hech qachon oʻqimaydi.</string>
+    <string name="android_keyboard_ready">Reply AI klaviaturasi tayyor</string>
+    <string name="android_keyboard_enabled_not_selected">Reply AI yoqilgan, ammo tanlanmagan</string>
+    <string name="android_keyboard_not_enabled">Reply AI klaviaturasi hali yoqilmagan</string>
+    <string name="android_howitworks_clipboard">Chatdagi xabarni nusxalang, Reply AI klaviaturasiga oʻting va qabul qiluvchi yoki «Qoʻyish» tugmasini bosing. Android faol klaviaturaga nusxalangan matnni oʻqishga ruxsat beradi; alohida bufer ruxsatini yoqish shart emas. Reply AI matnni faqat bosganingizdan keyin oʻqiydi, fonda hech qachon oʻqimaydi.</string>
     <string name="android_privacy_sensitive">Boshqa ilova maxfiy deb belgilagan matn, masalan parol menejeridagi yozuv, hech qachon oʻqilmaydi.</string>
 
     <string name="compose_instruction">Koʻrsatma</string>
@@ -161,7 +161,7 @@
     <!-- Onboarding v2 on Android: keyboard status and setup, switching, clipboard; smart correction -->
     <string name="onboarding_switch_note">Klaviaturani almashtirish uchun navigatsiya panelidagi klaviatura belgisini bosing yoki boʻsh joy yoxud til tugmasini bosib turing — bu telefonga bogʻliq.</string>
     <string name="settings_smart_correction">Aqlli tuzatish</string>
-    <string name="settings_smart_correction_footer">Xatolar tuzatiladi va soʻzlar toʻgʻridan-toʻgʻri telefonda taklif qilinadi: buning uchun boshqa ilovalarda yozganlaringiz yuborilmaydi. AI\u00A0Reply maydonida koʻrsatma yozayotganingizda, tozaroq variant taklif qilish uchun bu matn AI\u00A0Reply serveri orqali OpenAI’ga yuborilishi mumkin.</string>
+    <string name="settings_smart_correction_footer">Xatolar tuzatiladi va soʻzlar toʻgʻridan-toʻgʻri telefonda taklif qilinadi: buning uchun boshqa ilovalarda yozganlaringiz yuborilmaydi. Reply AI maydonida koʻrsatma yozayotganingizda, tozaroq variant taklif qilish uchun bu matn Reply AI serveri orqali OpenAI’ga yuborilishi mumkin.</string>
     <string name="settings_smart_correction_attribution">Lugʻatlar: Leipzig Corpora Collection (CC BY).</string>
 
     <!-- Push notifications (2026-10). -->
@@ -180,7 +180,7 @@
     <string name="push_settings_status_not_asked">Sozlanmagan</string>
     <string name="push_settings_allow">Bildirishnomalarga ruxsat berish</string>
     <string name="push_settings_open_system">Telefon sozlamalarini ochish</string>
-    <string name="push_settings_enabled">AI\u00A0Reply bildirishnomalari</string>
+    <string name="push_settings_enabled">Reply AI bildirishnomalari</string>
     <string name="push_settings_footer">Hisob va javob limitlari haqidagi bildirishnomalar, xizmat yangiliklari.</string>
     <string name="push_category_account">Hisob</string>
     <string name="push_category_subscription">Javob limitlari</string>
@@ -197,7 +197,7 @@
     <string name="debug_push_body">Sinov bildirishnomasi: tarifni ochish uchun bosing.</string>
 
     <!-- Release readiness (2026-10): AI consent, account deletion, reports, support. -->
-    <string name="legal_consent_ai_disclosure">«%1$s»: bosilganda nusxalangan yoki belgilangan xabar, koʻrsatma, tanlangan shablon, profil (tavsif, rol, ohang, biznes maʼlumotlari, javob tili va grammatik jins) va ish vaqti konteksti.\n\n«%2$s»: bosilganda koʻrsatma va grammatik jins.\n\nAqlli tuzatish: yoqilgan boʻlsa, AI Reply maydonidagi koʻrsatma yozish paytida.\n\nOvozli kiritish: klaviaturada qilingan yozuv matnga aylantirish uchun. Xabarlar, yozuvlar va profilda siz va boshqa odamlar haqidagi shaxsiy maʼlumotlar boʻlishi mumkin.</string>
+    <string name="legal_consent_ai_disclosure">«%1$s»: bosilganda nusxalangan yoki belgilangan xabar, koʻrsatma, tanlangan shablon, profil (tavsif, rol, ohang, biznes maʼlumotlari, javob tili va grammatik jins) va ish vaqti konteksti.\n\n«%2$s»: bosilganda koʻrsatma va grammatik jins.\n\nAqlli tuzatish: yoqilgan boʻlsa, Reply AI maydonidagi koʻrsatma yozish paytida.\n\nOvozli kiritish: klaviaturada qilingan yozuv matnga aylantirish uchun. Xabarlar, yozuvlar va profilda siz va boshqa odamlar haqidagi shaxsiy maʼlumotlar boʻlishi mumkin.</string>
     <string name="legal_consent_ai_checkbox">Yuqorida koʻrsatilgan maʼlumotlarni AI qayta ishlashi uchun OpenAI’ga yuborishga aniq roziman.</string>
     <string name="kb_err_quota_monthly">Bu oygi javoblar tugadi. Keyingi oyda yangilanadi.</string>
     <string name="kb_err_pro_device_limit">Cheksiz Pro boshqa qurilmada ishlatilmoqda. Uni bu yerga oʻtkazish uchun qoʻllab-quvvatlash xizmatiga yozing.</string>
@@ -211,9 +211,9 @@
     <string name="kb_pro_platform_other">boshqa qurilma</string>
     <string name="kb_pro_platform_and">va</string>
     <string name="kb_limit_title">Javoblar limiti tugadi</string>
-    <string name="kb_limit_body">Qoʻshimcha javoblar sotib olish yoki tarif tanlash uchun AI\u00A0Reply ilovasini oching.</string>
-    <string name="kb_limit_open">AI\u00A0Replyni ochish</string>
-    <string name="kb_err_consent_required">AI javoblar uchun AI Reply ilovasini ochib, shartlarni qabul qiling.</string>
+    <string name="kb_limit_body">Qoʻshimcha javoblar sotib olish yoki tarif tanlash uchun Reply AI ilovasini oching.</string>
+    <string name="kb_limit_open">Reply AI’ni ochish</string>
+    <string name="kb_err_consent_required">AI javoblar uchun Reply AI ilovasini ochib, shartlarni qabul qiling.</string>
     <string name="settings_account_delete">Hisobni oʻchirish</string>
     <string name="settings_account_delete_title">Hisob oʻchirilsinmi?</string>
     <string name="settings_account_delete_body">Hisob, profil, roziliklar, foydalanish tarixi va qurilmalar serverimizdan darhol oʻchiriladi. Buni bekor qilib boʻlmaydi. Klaviatura matn yozish uchun ishlashda davom etadi.</string>

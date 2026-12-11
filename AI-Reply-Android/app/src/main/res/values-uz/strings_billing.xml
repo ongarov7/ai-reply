@@ -19,7 +19,7 @@
     <string name="plans_loading">Yuklanmoqda…</string>
     <string name="plans_unavailable">Hozir javob sotib olib boʻlmaydi. Keyinroq urinib koʻring.</string>
     <string name="plans_restore">Xaridlarni tiklash</string>
-    <string name="plans_restore_detail">Obunalar Google Play orqali tiklanadi. Sotib olingan javoblar balansi AI Reply hisobingiz bilan sinxronlanadi.</string>
+    <string name="plans_restore_detail">Obunalar Google Play orqali tiklanadi. Sotib olingan javoblar balansi Reply AI hisobingiz bilan sinxronlanadi.</string>
     <string name="plans_manage">Obunani boshqarish</string>
     <string name="plans_renewal">To‘lov Google Play orqali olinadi. Obuna Google Play’da bekor qilinmaguncha avtomatik uzaytiriladi. Bekor qilingandan keyin foydalanish to‘langan davr oxirigacha davom etadi. Javoblar paketi uchun bir marta to‘lanadi.</string>
     <string name="plans_footer_account">Toʻlov Google Play orqali. Javoblar %1$s hisobiga qoʻshiladi.</string>
@@ -33,10 +33,10 @@
     <string name="plans_status_failed">Xarid amalga oshmadi. Qayta urinib koʻring.</string>
     <string name="plans_status_unavailable">Google Play hozir mavjud emas. Ulanishni tekshirib, qayta urinib koʻring.</string>
     <string name="plans_status_not_confirmed">Xaridni tasdiqlab bo‘lmadi. Pul yechilgan bo‘lsa, yordam xizmatiga yozing.</string>
-    <string name="plans_status_other_account">Bu xarid boshqa AI Reply hisobiga qoʻshilgan. Javoblardan foydalanish uchun oʻsha hisobga kiring.</string>
+    <string name="plans_status_other_account">Bu xarid boshqa Reply AI hisobiga qoʻshilgan. Javoblardan foydalanish uchun oʻsha hisobga kiring.</string>
     <string name="plans_status_retry">Xarid hali tasdiqlanmoqda. Tekshiruv avtomatik takrorlanadi.</string>
     <string name="plans_status_restored">Xaridlar tasdiqlandi. Foydalanish huquqi yangilandi.</string>
-    <string name="plans_status_no_restore">Tiklash uchun faol Google Play obunasi topilmadi. Sotib olingan javoblar AI Reply hisobingizda saqlanadi.</string>
+    <string name="plans_status_no_restore">Tiklash uchun faol Google Play obunasi topilmadi. Sotib olingan javoblar Reply AI hisobingizda saqlanadi.</string>
     <string name="balance_admin">Bonus javoblar</string>
     <string name="home_description">Nima deb javob berishni bilmaganingizda kerakli so‘zlarni topishga yordam beradi. Ish va shaxsiy suhbatlar uchun. Bevosita klaviaturadan.</string>
     <string name="home_usage_available">Mavjud javoblar</string>

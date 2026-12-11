@@ -21,7 +21,7 @@
     <string name="compose_template">Kimga javob beramiz?</string>
     <string name="compose_title">Javob yaratish</string>
 
-    <string name="home_howitworks_body">WhatsApp, Telegram, Instagram yoki boshqa ilovada xabarni nusxalang, AI Reply klaviaturasiga oʻting, kimga javob berayotganingizni tanlang va «Javob berish»ni bosing.</string>
+    <string name="home_howitworks_body">WhatsApp, Telegram, Instagram yoki boshqa ilovada xabarni nusxalang, Reply AI klaviaturasiga oʻting, kimga javob berayotganingizni tanlang va «Javob berish»ni bosing.</string>
     <string name="home_howitworks_title">Qanday ishlaydi</string>
     <string name="home_keyboard_title">Klaviatura</string>
     <string name="home_privacy_title">Maxfiylik</string>
@@ -30,7 +30,6 @@
     <string name="home_profile_templates">Javob shablonlari</string>
     <string name="home_profile_title">Sizning sozlamalaringiz</string>
     <string name="home_subtitle">Yozishmalardagi shaxsiy yordamchingiz.</string>
-    <string name="home_title">AI Reply</string>
     <string name="home_tryit">Javob yaratish</string>
     <string name="home_usage_title">Bugungi javoblar</string>
     <string name="home_usage_title_month">Bu oydagi javoblar</string>
@@ -45,25 +44,25 @@
     <string name="hours_title">Ish vaqti</string>
 
     <string name="onboarding_back">Orqaga</string>
-    <string name="onboarding_done_body">Istalgan chatda xabarni nusxalang, AI\u00A0Replyga oʻting va shablonni bosing. Javobni har doim oʻzingiz yuborasiz.</string>
-    <string name="onboarding_done_title">Hammasi tayyor — AI\u00A0Replydan foydalaning</string>
+    <string name="onboarding_done_body">Istalgan chatda xabarni nusxalang, Reply AI’ga oʻting va shablonni bosing. Javobni har doim oʻzingiz yuborasiz.</string>
+    <string name="onboarding_done_title">Hammasi tayyor — Reply AI’dan foydalaning</string>
     <string name="onboarding_finish">Tugatish</string>
     <string name="onboarding_keyboard_prompt">Messenjerlarda javob yaratish uchun Android sozlamalarida klaviaturani yoqing.</string>
-    <string name="onboarding_keyboard_title">AI\u00A0Reply klaviaturasini yoqing</string>
+    <string name="onboarding_keyboard_title">Reply AI klaviaturasini yoqing</string>
     <string name="onboarding_next">Davom etish</string>
     <string name="onboarding_profile_placeholder">Men kichik logistika kompaniyasini boshqaraman va mijozlar hamda hamkorlar bilan ishlayman.</string>
     <string name="onboarding_skip">Oʻtkazib yuborish</string>
     <string name="onboarding_start">Boshlash</string>
     <string name="onboarding_step">%2$d qadamdan %1$d-qadam</string>
     <string name="onboarding_test_placeholder">Biror narsa yozing…</string>
-    <string name="onboarding_test_prompt">Shu yerda sinang: AI\u00A0Reply klaviaturasiga oʻting va matn kiriting.</string>
+    <string name="onboarding_test_prompt">Shu yerda sinang: Reply AI klaviaturasiga oʻting va matn kiriting.</string>
     <string name="onboarding_usage_prompt">Klaviatura faqat siz nusxalagan xabarga javob beradi. U chatlaringizni oʻqiy olmaydi.</string>
     <string name="onboarding_usage_step_copy">WhatsApp, Telegram yoki Instagramda xabarni bosib turing va Nusxalashni tanlang</string>
     <string name="onboarding_usage_step_insert">Qoralamani tekshiring, Kiritish tugmasini bosing va oʻzingiz yuboring</string>
-    <string name="onboarding_usage_step_open">Xabar maydoniga bosing va AI\u00A0Reply klaviaturasiga oʻting</string>
+    <string name="onboarding_usage_step_open">Xabar maydoniga bosing va Reply AI klaviaturasiga oʻting</string>
     <string name="onboarding_usage_step_template">Mos shablonni tanlang: Doʻst, Mijoz, Hamkasb yoki Hamkor</string>
     <string name="onboarding_usage_title">Nusxalang va javob bering</string>
-    <string name="onboarding_welcome_body">AI\u00A0Reply javoblarni toʻgʻridan-toʻgʻri klaviaturadan yozadi — WhatsApp, Telegram, Instagram, Xabarlar va boshqa ilovalarda. Xabarni nusxalang, kimga javob berayotganingizni tanlang — javob tayyor.</string>
+    <string name="onboarding_welcome_body">Reply AI javoblarni toʻgʻridan-toʻgʻri klaviaturadan yozadi — WhatsApp, Telegram, Instagram, Xabarlar va boshqa ilovalarda. Xabarni nusxalang, kimga javob berayotganingizni tanlang — javob tayyor.</string>
     <string name="onboarding_welcome_point_copy">Istalgan chat ilovasida xabarni nusxalang</string>
     <string name="onboarding_welcome_point_edit">Javobni yuborishdan oldin tahrirlang</string>
     <string name="onboarding_welcome_point_templates">Kimga javob berayotganingizni tanlang</string>
@@ -105,7 +104,7 @@
     <string name="settings_appearance_system">Tizim</string>
     <string name="settings_language">Til</string>
     <string name="settings_language_footer">Ilova tilini oʻzgartiradi. Klaviatura tugmalari tanlangan klaviatura tartibiga mos keladi.</string>
-    <string name="settings_privacy_body">«%1$s» tugmasi nusxalangan yoki belgilangan xabar va koʻrsatmangizni, «%2$s» tugmasi esa faqat koʻrsatmani yuboradi. Aqlli tuzatish yoqilgan boʻlsa, AI\u00A0Reply maydoniga yozgan koʻrsatmangiz tuzatish taklif qilish uchun ham yuborilishi mumkin. Matn AI\u00A0Reply serveri orqali OpenAI’ga uzatiladi, bazada saqlanmaydi va jurnallarga yozilmaydi, faqat oʻzingiz yuborgan shikoyatdagi matn bundan mustasno.</string>
+    <string name="settings_privacy_body">«%1$s» tugmasi nusxalangan yoki belgilangan xabar va koʻrsatmangizni, «%2$s» tugmasi esa faqat koʻrsatmani yuboradi. Aqlli tuzatish yoqilgan boʻlsa, Reply AI maydoniga yozgan koʻrsatmangiz tuzatish taklif qilish uchun ham yuborilishi mumkin. Matn Reply AI serveri orqali OpenAI’ga uzatiladi, bazada saqlanmaydi va jurnallarga yozilmaydi, faqat oʻzingiz yuborgan shikoyatdagi matn bundan mustasno.</string>
     <string name="settings_privacy_title">Maxfiylik</string>
     <string name="settings_setup">Sozlash</string>
     <string name="settings_setup_footer">Klaviatura, mikrofon va nusxalangan matn uchun bosqichma-bosqich yoʻriqnoma.</string>
@@ -126,7 +125,7 @@
     <string name="setup_state_unavailable">Mavjud emas</string>
     <string name="setup_steps_title">Qanday yoqiladi</string>
     <string name="setup_voice_title">Ovozli kiritish</string>
-    <string name="setup_voice_body">Klaviaturada ovozli kiritish ovozni faqat yozish paneli ochiq turganda va 40 soniyadan oshmasdan yozadi. Yozuv matnga aylantirish uchun AI Reply serveri orqali OpenAI xizmatiga yuboriladi va saqlanmaydi.</string>
+    <string name="setup_voice_body">Klaviaturada ovozli kiritish ovozni faqat yozish paneli ochiq turganda va 40 soniyadan oshmasdan yozadi. Yozuv matnga aylantirish uchun Reply AI serveri orqali OpenAI xizmatiga yuboriladi va saqlanmaydi.</string>
     <string name="setup_voice_enable">Mikrofonga ruxsat berish</string>
 
     <string name="templates_add">Yangi shablon</string>
@@ -271,7 +270,7 @@
     <string name="settings_account_sign_out_confirm">Bu hisobdan chiqilsinmi?</string>
     <string name="settings_account_signed_out">Hisobga kirilmagan</string>
     <string name="settings_account_footer">Klaviatura ham shu hisobdan foydalanadi. Chiqsangiz, qayta kirguningizcha javoblar ishlamaydi.</string>
-    <string name="kb_err_sign_in_required">Javob berishni davom ettirish uchun AI Reply ilovasini ochib, hisobga kiring.</string>
+    <string name="kb_err_sign_in_required">Javob berishni davom ettirish uchun Reply AI ilovasini ochib, hisobga kiring.</string>
     <string name="kb_err_quota_exhausted">Mavjud javoblar tugadi.</string>
 
     <!-- Onboarding v2, the sender's grammatical gender, the tutorial row -->
@@ -284,7 +283,7 @@
     <string name="profile_gender_female">Ayol</string>
     <string name="profile_gender_unspecified">Koʻrsatilmagan</string>
     <string name="profile_gender_footer">Faqat rus tili grammatikasi uchun kerak: «рад/рада», «сделал/сделала». Biz buni hech qachon ismingiz yoki akkauntingizdan taxmin qilmaymiz.</string>
-    <string name="settings_tutorial">AI\u00A0Replydan qanday foydalanish</string>
+    <string name="settings_tutorial">Reply AI’dan qanday foydalanish</string>
     <string name="settings_tutorial_footer">Qisqa qoʻllanma: xabarni nusxalash, klaviaturadan javob berish, mashq. Hech qanday sozlama oʻzgarmaydi.</string>
 
 </resources>

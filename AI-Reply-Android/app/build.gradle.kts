@@ -101,7 +101,7 @@ android {
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
         buildConfigField("String", "BACKEND_ENVIRONMENT", "\"$backendEnvironment\"")
         buildConfigField("String", "BACKEND_BASE_URL", "\"$backendBaseUrl\"")
-        manifestPlaceholders["appLabel"] = if (backendEnvironment == "sandbox") "AI Reply Sandbox" else "@string/app_name"
+        manifestPlaceholders["appLabel"] = if (backendEnvironment == "sandbox") "@string/app_name_sandbox" else "@string/app_name"
     }
 
     buildTypes {

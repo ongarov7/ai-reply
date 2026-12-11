@@ -21,42 +21,42 @@
     <string name="permissions_last_check">Oxirgi tekshiruv</string>
     <string name="permissions_recheck">Qayta tekshirish</string>
     <string name="permissions_value_yes">Ha</string>
-    <string name="permissions_value_not_enabled">Yoʻq: klaviaturalar roʻyxatida AI Replyni yoqing</string>
+    <string name="permissions_value_not_enabled">Yoʻq: klaviaturalar roʻyxatida Reply AI’ni yoqing</string>
     <string name="permissions_value_enable_first">Avval klaviaturani yoqing</string>
     <string name="permissions_value_other_keyboard">Hozir standart — boshqa klaviatura</string>
     <string name="permissions_value_paste_seen">Ishlayapti · oxirgi joylash %1$s</string>
     <string name="permissions_value_paste_not_yet">Hali tekshirilmagan: xabarni nusxalang va klaviaturada suhbatdoshni bosing</string>
     <string name="permissions_value_notifications_off">Telefon sozlamalarida oʻchirilgan</string>
     <string name="permissions_action_keyboard_settings">Klaviatura sozlamalarini ochish</string>
-    <string name="permissions_action_choose">AI Replyni tanlash</string>
+    <string name="permissions_action_choose">Reply AI’ni tanlash</string>
     <string name="permissions_action_paste_help">Joylash qanday ishlaydi</string>
     <string name="permissions_help">Ishlamayaptimi?</string>
     <string name="permissions_footer">Holatlar ilovaga qaytganingizda qayta oʻqiladi. Klaviatura haqida Android oʻzi xabar beradi; joylash shu telefondagi birinchi muvaffaqiyatli joylashdan keyin belgilanadi.</string>
 
     <!-- Not working? (keyboard troubleshooting) -->
-    <string name="keyboard_help_not_listed_title">Roʻyxatda AI Reply yoʻq</string>
-    <string name="keyboard_help_not_listed_body">Klaviatura sozlamalarini oching va «Ekran klaviaturasi» yoki «Klaviaturalarni boshqarish» boʻlimini toping — nomlari telefonga qarab farq qiladi. AI Reply hali ham boʻlmasa, telefonni qayta yoqing.</string>
+    <string name="keyboard_help_not_listed_title">Roʻyxatda Reply AI yoʻq</string>
+    <string name="keyboard_help_not_listed_body">Klaviatura sozlamalarini oching va «Ekran klaviaturasi» yoki «Klaviaturalarni boshqarish» boʻlimini toping — nomlari telefonga qarab farq qiladi. Reply AI hali ham boʻlmasa, telefonni qayta yoqing.</string>
     <string name="keyboard_help_warning_title">Android ogohlantirish koʻrsatadi</string>
-    <string name="keyboard_help_warning_body">U telefonga oʻrnatilmagan har qanday klaviatura uchun chiqadi. AI Replyni yoqish uchun «OK»ni bosing: matn faqat «Javob berish» yoki «Yozish»ni bosganingizda yuboriladi.</string>
+    <string name="keyboard_help_warning_body">U telefonga oʻrnatilmagan har qanday klaviatura uchun chiqadi. Reply AI’ni yoqish uchun «OK»ni bosing: matn faqat «Javob berish» yoki «Yozish»ni bosganingizda yuboriladi.</string>
     <string name="keyboard_help_other_title">Hali ham boshqa klaviatura ochilyapti</string>
-    <string name="keyboard_help_other_body">«AI Replyni tanlash»ni bosing yoki yozayotganda navigatsiya panelidagi klaviatura belgisini bosing. Baʼzi telefonlarda probel tugmasini bosib turish kerak.</string>
+    <string name="keyboard_help_other_body">«Reply AI’ni tanlash»ni bosing yoki yozayotganda navigatsiya panelidagi klaviatura belgisini bosing. Baʼzi telefonlarda probel tugmasini bosib turish kerak.</string>
     <string name="keyboard_help_paste_title">Nusxalangan xabar chiqmayapti</string>
     <string name="keyboard_help_paste_body">Rasm yoki faylni emas, xabar matnini nusxalang. Boshqa ilova maxfiy deb belgilagan matn (masalan, parol) oʻqilmaydi.</string>
 
     <!-- Paste from other apps -->
     <string name="paste_help_title">Boshqa ilovalardan joylash</string>
-    <string name="paste_help_intro">AI Reply nusxalangan xabarga javob beradi. Android’da bu shunday ishlaydi.</string>
+    <string name="paste_help_intro">Reply AI nusxalangan xabarga javob beradi. Android’da bu shunday ishlaydi.</string>
     <string name="paste_help_steps_title">Qanday joylash kerak</string>
     <string name="paste_help_step_copy">Chatda xabarni bosib turing va «Nusxalash»ni tanlang.</string>
-    <string name="paste_help_step_switch">Xabar maydonini bosing va AI Replyga oʻting.</string>
-    <string name="paste_help_step_recipient">Kimga javob berayotganingizni bosing: aynan shu paytda AI Reply nusxalangan matnni oʻqiydi.</string>
+    <string name="paste_help_step_switch">Xabar maydonini bosing va Reply AI’ga oʻting.</string>
+    <string name="paste_help_step_recipient">Kimga javob berayotganingizni bosing: aynan shu paytda Reply AI nusxalangan matnni oʻqiydi.</string>
     <string name="paste_help_rules_title">Android almashish buferini qanday himoya qiladi</string>
-    <string name="paste_help_rule_focus">Android almashish buferini faqat ekrandagi ilovaga yoki hozir ishlatilayotgan klaviaturaga oʻqishga ruxsat beradi. Shuning uchun AI Reply uni klaviatura sifatida va faqat siz bosganingizda oʻqiydi — hech qachon fonda emas.</string>
-    <string name="paste_help_rule_private">Android 13 dan boshlab tizim boshqa ilova maxfiy deb belgilagan matnni (parol, bank kodi) nusxalashdan keyin chiqadigan oldindan koʻrish oynasida koʻrsatmaydi. AI Reply bunday matnni hech qachon oʻqimaydi — xabarning oʻzini nusxalang.</string>
-    <string name="paste_help_rule_notice">Android 12 dan boshlab telefon AI Reply almashish buferidan matn joylaganini qisqa koʻrsatishi mumkin. Shu tarzda tizim bosganingizni tasdiqlaydi.</string>
+    <string name="paste_help_rule_focus">Android almashish buferini faqat ekrandagi ilovaga yoki hozir ishlatilayotgan klaviaturaga oʻqishga ruxsat beradi. Shuning uchun Reply AI uni klaviatura sifatida va faqat siz bosganingizda oʻqiydi — hech qachon fonda emas.</string>
+    <string name="paste_help_rule_private">Android 13 dan boshlab tizim boshqa ilova maxfiy deb belgilagan matnni (parol, bank kodi) nusxalashdan keyin chiqadigan oldindan koʻrish oynasida koʻrsatmaydi. Reply AI bunday matnni hech qachon oʻqimaydi — xabarning oʻzini nusxalang.</string>
+    <string name="paste_help_rule_notice">Android 12 dan boshlab telefon Reply AI almashish buferidan matn joylaganini qisqa koʻrsatishi mumkin. Shu tarzda tizim bosganingizni tasdiqlaydi.</string>
     <string name="paste_help_rule_no_switch">Android’da alohida «Joylashga ruxsat berish» tugmasi yoʻq — hech narsani yoqish shart emas.</string>
     <string name="paste_help_last">Oxirgi muvaffaqiyatli joylash: %1$s</string>
-    <string name="paste_help_never">Bu telefonda AI Replyda hali joylash boʻlmagan.</string>
+    <string name="paste_help_never">Bu telefonda Reply AI’da hali joylash boʻlmagan.</string>
 
     <!-- Create a reply -->
     <string name="compose_dictate">Aytib yozish</string>
@@ -64,7 +64,7 @@
     <string name="compose_example_message">Assalomu alaykum! Toshkentga yetkazib berish qancha turadi va qachon olib kela olasiz?</string>
     <string name="compose_hint_empty">Xabar qoʻshing yoki misolni tanlang</string>
     <string name="compose_paste_empty">Almashish buferida matn yoʻq. Xabarni nusxalang va «Joylash»ni bosing.</string>
-    <string name="compose_paste_private">Nusxalangan matn maxfiy deb belgilangan (masalan, parol), shuning uchun AI Reply uni joylamaydi. Xabarning oʻzini nusxalang.</string>
+    <string name="compose_paste_private">Nusxalangan matn maxfiy deb belgilangan (masalan, parol), shuning uchun Reply AI uni joylamaydi. Xabarning oʻzini nusxalang.</string>
     <string name="compose_paste_unreadable">Nusxalangan matnni oʻqib boʻlmadi. Xabarni qaytadan nusxalang.</string>
 
     <!-- Onboarding: welcome -->
@@ -102,22 +102,22 @@
     <string name="onboarding_demo_reply_colleague">Salom! Ha, albatta. Aynan nimani aniqlashtiray?</string>
     <string name="onboarding_demo_reply_partner">Assalomu alaykum! Albatta. Tafsilotlarni muhokama qilaylik — sizga qachon qoʻngʻiroq qilish qulay?</string>
     <string name="onboarding_success">Ajoyib, chiqdi!</string>
-    <string name="onboarding_success_body">AI Reply istalgan messenjerda shunday ishlaydi: javob klaviaturada chiqadi, uni esa oʻzingiz yuborasiz.</string>
+    <string name="onboarding_success_body">Reply AI istalgan messenjerda shunday ishlaydi: javob klaviaturada chiqadi, uni esa oʻzingiz yuborasiz.</string>
     <string name="onboarding_start_using">Foydalanishni boshlash</string>
 
     <!-- Onboarding: connect the keyboard -->
-    <string name="onboarding_connect_title">AI Replyni ulang</string>
-    <string name="onboarding_connect_prompt">Android sozlamalarida bir necha qadam — va AI Reply istalgan messenjerda paydo boʻladi.</string>
+    <string name="onboarding_connect_title">Reply AI’ni ulang</string>
+    <string name="onboarding_connect_prompt">Android sozlamalarida bir necha qadam — va Reply AI istalgan messenjerda paydo boʻladi.</string>
     <string name="onboarding_connect_step_open">Klaviatura sozlamalarini oching</string>
-    <string name="onboarding_connect_step_enable">AI Replyni yoqing</string>
-    <string name="onboarding_connect_step_default">AI Replyni standart klaviatura qilib tanlang</string>
+    <string name="onboarding_connect_step_enable">Reply AI’ni yoqing</string>
+    <string name="onboarding_connect_step_default">Reply AI’ni standart klaviatura qilib tanlang</string>
     <string name="onboarding_connect_ready">Klaviatura ulandi</string>
     <string name="onboarding_connect_why_title">Ruxsat nima uchun kerak?</string>
-    <string name="onboarding_connect_why_body">Android telefonga oʻrnatilmagan har qanday klaviatura uchun bir xil ogohlantirish koʻrsatadi: u «yozgan barcha matningizni yigʻishi mumkin». AI Reply matnni faqat «%1$s» yoki «%2$s»ni bosganingizda yuboradi (nusxalangan xabar va soʻrovingizni), aqlli tuzatish yoqilgan boʻlsa — AI Reply maydonida yozayotgan soʻrovingizni ham. Yozgan boshqa matnlaringiz hech qayerga ketmaydi.</string>
+    <string name="onboarding_connect_why_body">Android telefonga oʻrnatilmagan har qanday klaviatura uchun bir xil ogohlantirish koʻrsatadi: u «yozgan barcha matningizni yigʻishi mumkin». Reply AI matnni faqat «%1$s» yoki «%2$s»ni bosganingizda yuboradi (nusxalangan xabar va soʻrovingizni), aqlli tuzatish yoqilgan boʻlsa — Reply AI maydonida yozayotgan soʻrovingizni ham. Yozgan boshqa matnlaringiz hech qayerga ketmaydi.</string>
     <string name="onboarding_connect_privacy_link">Maʼlumotlar qanday qayta ishlanadi</string>
     <string name="onboarding_connect_later">Keyinroq sozlash</string>
-    <string name="onboarding_practice_field_prompt">Tekshiring: maydonni bosing — AI Reply klaviaturasi chiqishi kerak.</string>
+    <string name="onboarding_practice_field_prompt">Tekshiring: maydonni bosing — Reply AI klaviaturasi chiqishi kerak.</string>
     <string name="onboarding_practice_field_placeholder">Biror narsa yozing…</string>
-    <string name="onboarding_practice_confirmed">AI Reply klaviaturasi ekranda — hammasi ishlayapti.</string>
+    <string name="onboarding_practice_confirmed">Reply AI klaviaturasi ekranda — hammasi ishlayapti.</string>
 
 </resources>

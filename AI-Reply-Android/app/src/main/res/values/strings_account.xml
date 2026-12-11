@@ -41,8 +41,8 @@
     <string name="purchase_notice_failed">Google Play could not complete the purchase. Try again.</string>
     <string name="purchase_notice_unavailable">Google Play is not available right now. Check the connection and try again.</string>
     <string name="purchase_notice_not_confirmed">The purchase was not confirmed, so no replies were added.</string>
-    <string name="purchase_notice_other_account">This purchase belongs to another AI Reply account. Sign in to that account to use it.</string>
-    <string name="purchase_notice_retry_later">The purchase is paid but not added yet. AI Reply finishes it the next time you open the app.</string>
+    <string name="purchase_notice_other_account">This purchase belongs to another Reply AI account. Sign in to that account to use it.</string>
+    <string name="purchase_notice_retry_later">The purchase is paid but not added yet. Reply AI finishes it the next time you open the app.</string>
     <string name="purchase_unavailable_title">Purchases are not available right now</string>
     <string name="purchase_unavailable_body">Check the connection and that Google Play is signed in, then try again.</string>
     <string name="purchase_off_body">Replies cannot be bought in the app yet. You can choose another plan.</string>
@@ -62,7 +62,7 @@
 
     <!-- Support chat -->
     <string name="support_title">Chat with support</string>
-    <string name="support_operator">AI Reply Support</string>
+    <string name="support_operator">Reply AI Support</string>
     <string name="support_empty">Hello! How can we help? Write your question and an operator will answer you.</string>
     <string name="support_input_hint">Message</string>
     <string name="support_send">Send</string>

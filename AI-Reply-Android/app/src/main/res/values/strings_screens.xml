@@ -21,42 +21,42 @@
     <string name="permissions_last_check">Last check</string>
     <string name="permissions_recheck">Check again</string>
     <string name="permissions_value_yes">Yes</string>
-    <string name="permissions_value_not_enabled">No: turn on AI Reply in the list of keyboards</string>
+    <string name="permissions_value_not_enabled">No: turn on Reply AI in the list of keyboards</string>
     <string name="permissions_value_enable_first">Turn the keyboard on first</string>
     <string name="permissions_value_other_keyboard">Another keyboard is the default now</string>
     <string name="permissions_value_paste_seen">Works · last paste %1$s</string>
     <string name="permissions_value_paste_not_yet">Not checked yet: copy a message and tap a recipient in the keyboard</string>
     <string name="permissions_value_notifications_off">Off in phone settings</string>
     <string name="permissions_action_keyboard_settings">Open keyboard settings</string>
-    <string name="permissions_action_choose">Choose AI Reply</string>
+    <string name="permissions_action_choose">Choose Reply AI</string>
     <string name="permissions_action_paste_help">How paste works</string>
     <string name="permissions_help">Not working?</string>
     <string name="permissions_footer">The statuses are read again whenever you come back to the app. Android reports the keyboard itself; paste shows as working after the first successful paste on this phone.</string>
 
     <!-- Not working? (keyboard troubleshooting) -->
-    <string name="keyboard_help_not_listed_title">AI Reply is not in the list</string>
-    <string name="keyboard_help_not_listed_body">Open keyboard settings and look under On-screen keyboard or Manage keyboards; the names differ from phone to phone. If AI Reply is still missing, restart the phone.</string>
+    <string name="keyboard_help_not_listed_title">Reply AI is not in the list</string>
+    <string name="keyboard_help_not_listed_body">Open keyboard settings and look under On-screen keyboard or Manage keyboards; the names differ from phone to phone. If Reply AI is still missing, restart the phone.</string>
     <string name="keyboard_help_warning_title">Android shows a warning</string>
-    <string name="keyboard_help_warning_body">It appears for every keyboard that did not come with the phone. Tap OK to turn AI Reply on: it sends text only when you tap Reply or Write.</string>
+    <string name="keyboard_help_warning_body">It appears for every keyboard that did not come with the phone. Tap OK to turn Reply AI on: it sends text only when you tap Reply or Write.</string>
     <string name="keyboard_help_other_title">Another keyboard still opens</string>
-    <string name="keyboard_help_other_body">Tap Choose AI Reply, or, while typing, tap the keyboard icon in the navigation bar. On some phones you press and hold the space bar instead.</string>
+    <string name="keyboard_help_other_body">Tap Choose Reply AI, or, while typing, tap the keyboard icon in the navigation bar. On some phones you press and hold the space bar instead.</string>
     <string name="keyboard_help_paste_title">The copied message does not appear</string>
     <string name="keyboard_help_paste_body">Copy the text of the message, not a photo or a file. Text another app marked private, such as a password, is never read.</string>
 
     <!-- Paste from other apps -->
     <string name="paste_help_title">Paste from other apps</string>
-    <string name="paste_help_intro">AI Reply replies to the message you copy. This is how Android handles it.</string>
+    <string name="paste_help_intro">Reply AI replies to the message you copy. This is how Android handles it.</string>
     <string name="paste_help_steps_title">How to paste</string>
     <string name="paste_help_step_copy">In the chat, press and hold the message and tap Copy.</string>
-    <string name="paste_help_step_switch">Tap the message field and switch to AI Reply.</string>
-    <string name="paste_help_step_recipient">Tap who you are replying to: AI Reply reads the copied text at that moment.</string>
+    <string name="paste_help_step_switch">Tap the message field and switch to Reply AI.</string>
+    <string name="paste_help_step_recipient">Tap who you are replying to: Reply AI reads the copied text at that moment.</string>
     <string name="paste_help_rules_title">How Android protects the clipboard</string>
-    <string name="paste_help_rule_focus">Android lets only the app on screen, or the keyboard in use, read the clipboard. So AI Reply reads it as your keyboard and only when you tap: never in the background.</string>
-    <string name="paste_help_rule_private">From Android 13 the system leaves text another app marks private, like a password or a bank code, out of the preview it shows after you copy. AI Reply never reads such text: copy the message itself.</string>
-    <string name="paste_help_rule_notice">From Android 12 the phone may briefly say that AI Reply pasted from the clipboard. That is the system confirming your tap.</string>
+    <string name="paste_help_rule_focus">Android lets only the app on screen, or the keyboard in use, read the clipboard. So Reply AI reads it as your keyboard and only when you tap: never in the background.</string>
+    <string name="paste_help_rule_private">From Android 13 the system leaves text another app marks private, like a password or a bank code, out of the preview it shows after you copy. Reply AI never reads such text: copy the message itself.</string>
+    <string name="paste_help_rule_notice">From Android 12 the phone may briefly say that Reply AI pasted from the clipboard. That is the system confirming your tap.</string>
     <string name="paste_help_rule_no_switch">There is no separate “allow paste” switch on Android: nothing needs to be turned on.</string>
     <string name="paste_help_last">Last successful paste: %1$s</string>
-    <string name="paste_help_never">No paste in AI Reply on this phone yet.</string>
+    <string name="paste_help_never">No paste in Reply AI on this phone yet.</string>
 
     <!-- Create a reply -->
     <string name="compose_dictate">Dictate</string>
@@ -64,7 +64,7 @@
     <string name="compose_example_message">Good afternoon! Could you tell me how much delivery to Almaty costs and when you could bring it?</string>
     <string name="compose_hint_empty">Add a message or try the example</string>
     <string name="compose_paste_empty">There is no text on the clipboard. Copy the message, then tap Paste.</string>
-    <string name="compose_paste_private">The copied text is marked private, such as a password, so AI Reply does not paste it. Copy the message itself.</string>
+    <string name="compose_paste_private">The copied text is marked private, such as a password, so Reply AI does not paste it. Copy the message itself.</string>
     <string name="compose_paste_unreadable">The copied text could not be read. Copy the message again.</string>
 
     <!-- Onboarding: welcome -->
@@ -102,22 +102,22 @@
     <string name="onboarding_demo_reply_colleague">Hi! Yes, of course. What exactly should I clarify?</string>
     <string name="onboarding_demo_reply_partner">Good afternoon! Certainly. Let’s go over the details: when would be a good time for a call?</string>
     <string name="onboarding_success">That’s it!</string>
-    <string name="onboarding_success_body">This is how AI Reply works in any messenger: the reply appears in the keyboard, and you send it yourself.</string>
+    <string name="onboarding_success_body">This is how Reply AI works in any messenger: the reply appears in the keyboard, and you send it yourself.</string>
     <string name="onboarding_start_using">Start using</string>
 
     <!-- Onboarding: connect the keyboard -->
-    <string name="onboarding_connect_title">Connect AI Reply</string>
-    <string name="onboarding_connect_prompt">A couple of steps in Android settings, and AI Reply is there in every messenger.</string>
+    <string name="onboarding_connect_title">Connect Reply AI</string>
+    <string name="onboarding_connect_prompt">A couple of steps in Android settings, and Reply AI is there in every messenger.</string>
     <string name="onboarding_connect_step_open">Open keyboard settings</string>
-    <string name="onboarding_connect_step_enable">Turn on AI Reply</string>
-    <string name="onboarding_connect_step_default">Choose AI Reply as the default keyboard</string>
+    <string name="onboarding_connect_step_enable">Turn on Reply AI</string>
+    <string name="onboarding_connect_step_default">Choose Reply AI as the default keyboard</string>
     <string name="onboarding_connect_ready">The keyboard is connected</string>
     <string name="onboarding_connect_why_title">Why does it need access?</string>
-    <string name="onboarding_connect_why_body">Android shows the same warning for every keyboard that did not come with the phone: it “may be able to collect all the text you type”. AI Reply sends text only when you tap %1$s or %2$s (the copied message and your request) and, with Smart correction on, the request while you type it in AI Reply’s own field. Nothing else you type leaves the phone.</string>
+    <string name="onboarding_connect_why_body">Android shows the same warning for every keyboard that did not come with the phone: it “may be able to collect all the text you type”. Reply AI sends text only when you tap %1$s or %2$s (the copied message and your request) and, with Smart correction on, the request while you type it in Reply AI’s own field. Nothing else you type leaves the phone.</string>
     <string name="onboarding_connect_privacy_link">How data is handled</string>
     <string name="onboarding_connect_later">Set up later</string>
-    <string name="onboarding_practice_field_prompt">Check it: tap the field, and the AI Reply keyboard should appear.</string>
+    <string name="onboarding_practice_field_prompt">Check it: tap the field, and the Reply AI keyboard should appear.</string>
     <string name="onboarding_practice_field_placeholder">Type something…</string>
-    <string name="onboarding_practice_confirmed">The AI Reply keyboard is on screen: everything works.</string>
+    <string name="onboarding_practice_confirmed">The Reply AI keyboard is on screen: everything works.</string>
 
 </resources>
