@@ -394,14 +394,14 @@ final class AccountModel {
         defer { isBusy = false }
 
         do {
-            let session: AccountAPI.Session
             switch challenge.destination {
             case let .email(email):
-                session = try await service.verifyEmailCode(email: email, code: code)
+                let session = try await service.verifyEmailCode(email: email, code: code)
+                return completeSignIn(session, registrationMethod: "Email")
             case let .whatsApp(phone):
-                session = try await service.verifyWhatsAppCode(phone: phone, code: code)
+                let session = try await service.verifyWhatsAppCode(phone: phone, code: code)
+                return completeSignIn(session, registrationMethod: "WhatsApp")
             }
-            return completeSignIn(session)
         } catch {
             errorKey = Self.message(for: error)
             return .failed(clearCode: Self.codeIsSpent(error))
@@ -419,7 +419,7 @@ final class AccountModel {
             let session = try await service.signInWithApple(
                 identityToken: credential.identityToken, rawNonce: rawNonce, fullName: credential.fullName)
             AppleSignIn.remember(userID: credential.userID)
-            return completeSignIn(session)
+            return completeSignIn(session, registrationMethod: "Apple")
         } catch {
             errorKey = Self.message(for: error)
             return .failed(clearCode: false)
@@ -446,7 +446,7 @@ final class AccountModel {
 
         do {
             let session = try await service.signInWithGoogle(idToken: token.idToken, nonce: token.nonce)
-            return completeSignIn(session)
+            return completeSignIn(session, registrationMethod: "Google")
         } catch {
             errorKey = Self.message(for: error)
             return .failed(clearCode: false)
@@ -468,7 +468,7 @@ final class AccountModel {
     /// The session is stored and the screens switch now. Device registration
     /// and the consent sync follow on their own, so a new account goes straight
     /// to the short profile step instead of flashing the home screen first.
-    private func completeSignIn(_ session: AccountAPI.Session) -> SignInOutcome {
+    private func completeSignIn(_ session: AccountAPI.Session, registrationMethod: String) -> SignInOutcome {
         apply(user: session.user, subscription: session.subscription, usage: session.usage)
         // Before the phase flips: onboarding decides its steps from what the
         // device knows at that moment.
@@ -478,6 +478,9 @@ final class AccountModel {
         pendingEmail = ""
         pendingPhone = ""
         hasUnansweredDeletion = false
+        if session.isNewUser {
+            MetaAppEvents.logRegistration(method: registrationMethod)
+        }
         Task {
             // Best effort: a failed device registration must not block sign-in.
             try? await service.registerDevice()

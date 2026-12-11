@@ -1,4 +1,4 @@
-{{define "title"}}AI Reply — {{call .T "app.tagline"}}{{end}}
+{{define "title"}}{{call .T "app.name"}} — {{call .T "app.tagline"}}{{end}}
 {{define "content"}}
 
 <section class="hero">
@@ -30,7 +30,7 @@
             <div class="bubble bubble-out" data-field="reply">{{call .T "hero.demo_reply"}}</div>
           </div>
           <div class="kbd-hint">
-            <span>AI Reply</span>
+            <span>{{call .T "app.name"}}</span>
             <span class="kbd-keys"><i></i><i></i><i></i><i></i><i></i></span>
           </div>
         </div>

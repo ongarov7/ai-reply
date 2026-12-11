@@ -1,3 +1,4 @@
+import AppTrackingTransparency
 import Foundation
 import Observation
 
@@ -190,6 +191,8 @@ final class PurchaseStore {
     @ObservationIgnored private let backend: PurchaseBackend
     @ObservationIgnored private let preferences: UserDefaults
     @ObservationIgnored private let allowsNewPurchases: Bool
+    @ObservationIgnored private let canReportPurchases: @MainActor () -> Bool
+    @ObservationIgnored private let reportPurchase: @MainActor (StoreTransaction, StoreTransaction.Conversion) -> Void
     @ObservationIgnored private var accountToken: UUID?
     /// Invalidates requests across account changes and sales closing/reopening,
     /// including a sign-out followed by signing back into the same account.
@@ -211,10 +214,18 @@ final class PurchaseStore {
     @ObservationIgnored private var pendingProductID: String?
 
     init(storeKit: StoreKitClient = AppStoreClient(), backend: PurchaseBackend = BackendPurchaseService(),
-         preferences: UserDefaults = .standard, allowsNewPurchases: Bool = IOSProductPolicy.allowsNewPurchases) {
+         preferences: UserDefaults = .standard, allowsNewPurchases: Bool = IOSProductPolicy.allowsNewPurchases,
+         canReportPurchases: @escaping @MainActor () -> Bool = { ATTrackingManager.trackingAuthorizationStatus == .authorized },
+         reportPurchase: @escaping @MainActor (StoreTransaction, StoreTransaction.Conversion) -> Void = { transaction, conversion in
+             MetaAppEvents.logPurchase(amount: conversion.amount, currency: conversion.currency,
+                                       productID: transaction.productID,
+                                       isSubscription: conversion.isSubscription)
+         }) {
         self.storeKit = storeKit
         self.backend = backend
         self.preferences = preferences
+        self.canReportPurchases = canReportPurchases
+        self.reportPurchase = reportPurchase
         #if DEBUG
         // Exercise legacy transaction outcomes in tests without enabling a UI.
         self.allowsNewPurchases = allowsNewPurchases
@@ -311,6 +322,7 @@ final class PurchaseStore {
     /// if it comes here too, is told by the sheet: both share one request.
     func received(_ transaction: StoreTransaction) async {
         guard canDeliver else {
+            claimConversion(transaction)
             if !waiting.contains(where: { $0.id == transaction.id }) { waiting.append(transaction) }
             return
         }
@@ -335,6 +347,7 @@ final class PurchaseStore {
     /// Sends one transaction and finishes it when the server says so. Sent
     /// again while the first request runs, it waits for that request's answer.
     func deliver(_ transaction: StoreTransaction) async -> Delivery {
+        claimConversion(transaction)
         let deliveringUserID = userID
         let key = "\(deliveringUserID ?? ""):\(transaction.id)"
         if let inFlight = sending[key] { return await inFlight.value }
@@ -354,6 +367,7 @@ final class PurchaseStore {
             let verdict = try await backend.submit(signedTransaction: transaction.signedTransaction)
             guard verdict.isGranted else { return .failed(.willRetry) }
             if submittingUserID == userID { refused.remove(transaction.id) }
+            reportConversion(transaction)
             await transaction.finish()
             if submittingUserID == userID { onGrant?(verdict.usage) }
             return .granted
@@ -435,6 +449,53 @@ final class PurchaseStore {
 
     // MARK: Purchase
 
+    private enum ConversionStatus: String {
+        case awaitingGrant, handled
+    }
+
+    private func purchaseIntentKey(productID: String, accountToken: UUID) -> String {
+        "purchase.meta.intent.\(accountToken.uuidString).\(productID)"
+    }
+
+    private func conversionKey(transactionID: String) -> String {
+        "purchase.meta.transaction.\(transactionID)"
+    }
+
+    private func removePurchaseIntent(_ date: Date, from key: String) {
+        let remaining = (preferences.array(forKey: key) as? [Date] ?? []).filter { $0 != date }
+        if remaining.isEmpty {
+            preferences.removeObject(forKey: key)
+        } else {
+            preferences.set(remaining, forKey: key)
+        }
+    }
+
+    /// Only a purchase started on this installation can become a conversion.
+    /// Persist its transaction ID before the backend call so approvals and
+    /// unfinished transactions can still report after a relaunch.
+    private func claimConversion(_ transaction: StoreTransaction, startedAt: Date? = nil) {
+        guard let conversion = transaction.conversion else { return }
+        let key = conversionKey(transactionID: transaction.id)
+        guard preferences.string(forKey: key) == nil else { return }
+        let intentKey = purchaseIntentKey(productID: transaction.productID, accountToken: conversion.accountToken)
+        let intents = preferences.array(forKey: intentKey) as? [Date] ?? []
+        guard let matchedIntent = intents.last(where: { intent in
+            if let startedAt { return intent == startedAt }
+            return intent <= conversion.date
+        }) else { return }
+        let status: ConversionStatus = canReportPurchases() ? .awaitingGrant : .handled
+        preferences.set(status.rawValue, forKey: key)
+        removePurchaseIntent(matchedIntent, from: intentKey)
+    }
+
+    private func reportConversion(_ transaction: StoreTransaction) {
+        guard let conversion = transaction.conversion else { return }
+        let key = conversionKey(transactionID: transaction.id)
+        guard preferences.string(forKey: key) == ConversionStatus.awaitingGrant.rawValue else { return }
+        preferences.set(ConversionStatus.handled.rawValue, forKey: key)
+        if canReportPurchases() { reportPurchase(transaction, conversion) }
+    }
+
     func purchase(_ offer: PurchaseOffer) async {
         guard allowsNewPurchases, isEnabled, !status.isBusy else { return }
         guard let accountToken, canMakePayments, !offer.hasPriceMismatch,
@@ -445,6 +506,17 @@ final class PurchaseStore {
         status = .purchasing(productID: offer.storeProductID)
         pendingProductID = nil
         let purchasingUserID = userID
+        let startedAt = Date()
+        let intentKey = purchaseIntentKey(productID: offer.storeProductID, accountToken: accountToken)
+        let tracksAttempt = canReportPurchases()
+        if tracksAttempt {
+            let intents = preferences.array(forKey: intentKey) as? [Date] ?? []
+            preferences.set(intents + [startedAt], forKey: intentKey)
+        }
+        var waitsForApproval = false
+        defer {
+            if tracksAttempt && !waitsForApproval { removePurchaseIntent(startedAt, from: intentKey) }
+        }
         let result: StorePurchaseResult
         do {
             result = try await storeKit.purchase(productID: offer.storeProductID, appAccountToken: accountToken)
@@ -454,6 +526,11 @@ final class PurchaseStore {
             status = .failed(.store)
             return
         }
+        if case .purchased(let transaction) = result, transaction.productID == offer.storeProductID,
+           transaction.conversion?.accountToken == accountToken {
+            claimConversion(transaction, startedAt: startedAt)
+        }
+        if case .pending = result { waitsForApproval = true }
         guard userID == purchasingUserID else { return }
         switch result {
         case .purchased(let transaction):

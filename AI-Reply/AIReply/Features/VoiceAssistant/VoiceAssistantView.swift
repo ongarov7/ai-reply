@@ -1,10 +1,10 @@
 import SwiftUI
 
-/// AI Reply Voice in the app: say an instruction, and the reply waits in the
-/// AI Reply keyboard. The status, live text and capture buttons come first,
+/// Reply AI Voice in the app: say an instruction, and the reply waits in the
+/// Reply AI keyboard. The status, live text and capture buttons come first,
 /// so they stay visible at the sheet's medium height; context and setup
 /// follow. Built from the app's design system, so light and dark match the
-/// rest of AI Reply.
+/// rest of Reply AI.
 struct VoiceAssistantView: View {
     @Environment(VoiceAssistantController.self) private var voice
     @Environment(ReplyConfigurationModel.self) private var configuration
@@ -51,7 +51,7 @@ struct VoiceAssistantView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .background(Color.dsBackground.ignoresSafeArea())
-            .navigationTitle(Text(verbatim: "AI Reply Voice"))
+            .navigationTitle(Text(verbatim: "Reply AI Voice"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 // «Готово» belongs to dictation; the sheet itself just closes.
@@ -519,9 +519,9 @@ struct VoiceAssistantCopy {
     var startOver: String { text("Start over", "Начать заново", "Қайта бастау", "Qaytadan boshlash") }
     var newInstruction: String { text("New instruction", "Новая инструкция", "Жаңа нұсқау", "Yangi koʻrsatma") }
     var speakPrompt: String { text("Speak… your words will appear here.", "Говорите… здесь появятся ваши слова.", "Сөйлеңіз… сөзіңіз осында көрсетіледі.", "Gapiring… so‘zlaringiz shu yerda ko‘rinadi.") }
-    var firstUseHint: String { text("Tap Start dictation to set up the microphone for AI Reply Voice.", "Нажмите «Начать диктовку», чтобы настроить микрофон для AI Reply Voice.", "AI Reply Voice микрофонын баптау үшін «Айтып жазуды бастау» түймесін басыңыз.", "AI Reply Voice mikrofonini sozlash uchun «Aytib yozishni boshlash» tugmasini bosing.") }
+    var firstUseHint: String { text("Tap Start dictation to set up the microphone for Reply AI Voice.", "Нажмите «Начать диктовку», чтобы настроить микрофон для Reply AI Voice.", "Reply AI Voice микрофонын баптау үшін «Айтып жазуды бастау» түймесін басыңыз.", "Reply AI Voice mikrofonini sozlash uchun «Aytib yozishni boshlash» tugmasini bosing.") }
     var idleHint: String { text("Say what to reply or write, for example: “Tell her I’ll be there at seven.”", "Скажите, что ответить или написать, например: «Напиши, что буду в семь».", "Не жауап беру не жазу керегін айтыңыз, мысалы: «Жетіде келемін деп жаз».", "Nima deb javob berish yoki yozishni ayting, masalan: «Yettida boraman deb yoz».") }
-    var processingHint: String { text("You can return to your chat — the response will appear in the AI Reply keyboard.", "Можно вернуться в чат — ответ появится в клавиатуре AI Reply.", "Чатқа орала беріңіз — жауап AI Reply пернетақтасында шығады.", "Chatga qaytishingiz mumkin — javob AI Reply klaviaturasida chiqadi.") }
+    var processingHint: String { text("You can return to your chat — the response will appear in the Reply AI keyboard.", "Можно вернуться в чат — ответ появится в клавиатуре Reply AI.", "Чатқа орала беріңіз — жауап Reply AI пернетақтасында шығады.", "Chatga qaytishingiz mumkin — javob Reply AI klaviaturasida chiqadi.") }
     var pausedHint: String { text("Continue recording, or create a reply from what you said.", "Продолжите запись или создайте ответ из сказанного.", "Жазуды жалғастырыңыз немесе айтылғаннан жауап жасаңыз.", "Yozishni davom ettiring yoki aytilganlardan javob yarating.") }
     var again: String { text("Regenerate", "Другой вариант", "Басқа нұсқа", "Boshqa variant") }
     var share: String { text("Share", "Поделиться", "Бөлісу", "Ulashish") }
@@ -530,38 +530,38 @@ struct VoiceAssistantCopy {
     var message: String { text("Message to reply to", "Сообщение для ответа", "Жауап беретін хабарлама", "Javob uchun xabar") }
     var optional: String { text("Optional", "Необязательно", "Міндетті емес", "Ixtiyoriy") }
     var optionalMessage: String { text("Paste the message you’re replying to", "Вставьте сообщение, на которое отвечаете", "Жауап беретін хабарламаны қойыңыз", "Javob beradigan xabarni qoʻying") }
-    var messageFooter: String { text("Leave it empty and AI Reply writes new text from your instruction.", "Оставьте пустым — AI Reply напишет новый текст по вашей инструкции.", "Бос қалдырсаңыз, AI Reply нұсқауыңыз бойынша жаңа мәтін жазады.", "Boʻsh qoldirsangiz, AI Reply koʻrsatmangiz boʻyicha yangi matn yozadi.") }
+    var messageFooter: String { text("Leave it empty and Reply AI writes new text from your instruction.", "Оставьте пустым — Reply AI напишет новый текст по вашей инструкции.", "Бос қалдырсаңыз, Reply AI нұсқауыңыз бойынша жаңа мәтін жазады.", "Boʻsh qoldirsangiz, Reply AI koʻrsatmangiz boʻyicha yangi matn yozadi.") }
     var clear: String { text("Clear", "Очистить", "Тазалау", "Tozalash") }
     var template: String { text("Template", "Шаблон", "Үлгі", "Andoza") }
     var speechLanguage: String { text("Speech language", "Язык речи", "Сөйлеу тілі", "Nutq tili") }
     var automatic: String { text("Automatic", "Автоматически", "Автоматты", "Avtomatik") }
     var languageFooter: String { text("Automatic recognizes Russian, Kazakh and English.", "«Автоматически» распознаёт русский, казахский и английский.", "«Автоматты» орыс, қазақ және ағылшын тілдерін таниды.", "«Avtomatik» rus, qozoq va ingliz tillarini taniydi.") }
     var connecting: String { text("Preparing microphone…", "Подключаем микрофон…", "Микрофон дайындалуда…", "Mikrofon tayyorlanmoqda…") }
-    var returnToChat: String { text("You can switch to your chat and keep talking. Tap Done here, in the AI Reply keyboard or in the Dynamic Island. Up to 40 seconds.", "Можно перейти в чат и продолжать говорить. Нажмите «Готово» здесь, в клавиатуре AI Reply или в Dynamic Island. До 40 секунд.", "Чатқа өтіп, сөйлей беруге болады. «Дайын» түймесін осында, AI Reply пернетақтасында немесе Dynamic Island ішінде басыңыз. 40 секундқа дейін.", "Chatga o‘tib, gapirishda davom etishingiz mumkin. «Tayyor»ni shu yerda, AI Reply klaviaturasida yoki Dynamic Island’da bosing. 40 soniyagacha.") }
-    var keyboardResult: String { text("The response is waiting in the AI Reply keyboard: open your chat and tap Insert.", "Ответ уже ждёт в клавиатуре AI Reply: откройте чат и нажмите «Вставить».", "Жауап AI Reply пернетақтасында күтіп тұр: чатты ашып, «Кірістіру» түймесін басыңыз.", "Javob AI Reply klaviaturasida kutmoqda: chatni ochib, «Kiritish»ni bosing.") }
+    var returnToChat: String { text("You can switch to your chat and keep talking. Tap Done here, in the Reply AI keyboard or in the Dynamic Island. Up to 40 seconds.", "Можно перейти в чат и продолжать говорить. Нажмите «Готово» здесь, в клавиатуре Reply AI или в Dynamic Island. До 40 секунд.", "Чатқа өтіп, сөйлей беруге болады. «Дайын» түймесін осында, Reply AI пернетақтасында немесе Dynamic Island ішінде басыңыз. 40 секундқа дейін.", "Chatga o‘tib, gapirishda davom etishingiz mumkin. «Tayyor»ni shu yerda, Reply AI klaviaturasida yoki Dynamic Island’da bosing. 40 soniyagacha.") }
+    var keyboardResult: String { text("The response is waiting in the Reply AI keyboard: open your chat and tap Insert.", "Ответ уже ждёт в клавиатуре Reply AI: откройте чат и нажмите «Вставить».", "Жауап Reply AI пернетақтасында күтіп тұр: чатты ашып, «Кірістіру» түймесін басыңыз.", "Javob Reply AI klaviaturasida kutmoqda: chatni ochib, «Kiritish»ni bosing.") }
     func recordedSeconds(_ seconds: Int) -> String {
         text("\(seconds) of 40 seconds recorded", "Записано \(seconds) из 40 секунд", "40 секундтың \(seconds) секунды жазылды", "40 soniyadan \(seconds) soniya yozildi")
     }
-    var privacy: String { text("Your speech is sent through AI Reply to OpenAI (USA) for transcription. Your message and instruction use your usual AI Reply plan. AI Reply does not save audio. OpenAI processes data under its API data policy; temporary retention may apply. You can withdraw voice consent in Settings → Privacy.", "Ваша речь передаётся через AI Reply в OpenAI (США) для распознавания. Сообщение и инструкция обрабатываются по вашему тарифу AI Reply. AI Reply не сохраняет аудио. OpenAI обрабатывает данные по своей политике API; возможно временное хранение. Согласие на голос можно отозвать: Настройки → Конфиденциальность.", "Сөзіңіз AI Reply арқылы OpenAI-ға (АҚШ) тану үшін жіберіледі. Хабарлама мен нұсқау AI Reply тарифіңіз бойынша өңделеді. AI Reply аудионы сақтамайды. OpenAI деректерді API саясаты бойынша өңдейді; уақытша сақтау болуы мүмкін. Дауысқа келісімді Баптаулар → Құпиялық бөлімінде қайтаруға болады.", "Nutqingiz AI Reply orqali OpenAIʼga (AQSh) tanish uchun yuboriladi. Xabar va koʻrsatma AI Reply tarifingiz boʻyicha ishlanadi. AI Reply audioni saqlamaydi. OpenAI API siyosatiga koʻra maʼlumotlarni qayta ishlaydi; vaqtinchalik saqlash mumkin. Ovoz roziligini Sozlamalar → Maxfiylikda bekor qilish mumkin.") }
+    var privacy: String { text("Your speech is sent through Reply AI to OpenAI (USA) for transcription. Your message and instruction use your usual Reply AI plan. Reply AI does not save audio. OpenAI processes data under its API data policy; temporary retention may apply. You can withdraw voice consent in Settings → Privacy.", "Ваша речь передаётся через Reply AI в OpenAI (США) для распознавания. Сообщение и инструкция обрабатываются по вашему тарифу Reply AI. Reply AI не сохраняет аудио. OpenAI обрабатывает данные по своей политике API; возможно временное хранение. Согласие на голос можно отозвать: Настройки → Конфиденциальность.", "Сөзіңіз Reply AI арқылы OpenAI-ға (АҚШ) тану үшін жіберіледі. Хабарлама мен нұсқау Reply AI тарифіңіз бойынша өңделеді. Reply AI аудионы сақтамайды. OpenAI деректерді API саясаты бойынша өңдейді; уақытша сақтау болуы мүмкін. Дауысқа келісімді Баптаулар → Құпиялық бөлімінде қайтаруға болады.", "Nutqingiz Reply AI orqali OpenAIʼga (AQSh) tanish uchun yuboriladi. Xabar va koʻrsatma Reply AI tarifingiz boʻyicha ishlanadi. Reply AI audioni saqlamaydi. OpenAI API siyosatiga koʻra maʼlumotlarni qayta ishlaydi; vaqtinchalik saqlash mumkin. Ovoz roziligini Sozlamalar → Maxfiylikda bekor qilish mumkin.") }
     var voiceConsentTitle: String { text("Voice processing", "Обработка голоса", "Дауысты өңдеу", "Ovozni qayta ishlash") }
     var agreeToVoiceProcessing: String { text("Agree", "Согласен", "Келісемін", "Roziman") }
     var privacyLink: String { text("Privacy policy", "Политика конфиденциальности", "Құпиялық саясаты", "Maxfiylik siyosati") }
     var controlSetupRequired: String {
-        text("Open AI Reply, tap the microphone on Home, then tap Start dictation to finish setup.",
-             "Откройте AI Reply, нажмите микрофон на главном экране, затем «Начать диктовку», чтобы завершить настройку.",
-             "AI Reply қолданбасын ашыңыз. Баптауды аяқтау үшін басты экрандағы микрофонды, содан кейін «Айтып жазуды бастау» түймесін басыңыз.",
-             "AI Reply’ni oching. Sozlashni yakunlash uchun bosh ekrandagi mikrofonni, soʻng «Aytib yozishni boshlash» tugmasini bosing.")
+        text("Open Reply AI, tap the microphone on Home, then tap Start dictation to finish setup.",
+             "Откройте Reply AI, нажмите микрофон на главном экране, затем «Начать диктовку», чтобы завершить настройку.",
+             "Reply AI қолданбасын ашыңыз. Баптауды аяқтау үшін басты экрандағы микрофонды, содан кейін «Айтып жазуды бастау» түймесін басыңыз.",
+             "Reply AI’ni oching. Sozlashni yakunlash uchun bosh ekrandagi mikrofonni, soʻng «Aytib yozishni boshlash» tugmasini bosing.")
     }
     var interrupted: String { text("Recording interrupted. Start a new voice session.", "Запись прервана. Запустите новый голосовой сеанс.", "Жазу үзілді. Жаңа дауыс сеансын бастаңыз.", "Yozish toʻxtatildi. Yangi ovoz seansini boshlang.") }
-    var signIn: String { text("Sign in and accept the current terms in AI Reply.", "Войдите и примите актуальные условия AI Reply.", "AI Reply-ға кіріп, қолданыстағы шарттарды қабылдаңыз.", "AI Replyʼga kirib, amaldagi shartlarni qabul qiling.") }
+    var signIn: String { text("Sign in and accept the current terms in Reply AI.", "Войдите и примите актуальные условия Reply AI.", "Reply AI-ға кіріп, қолданыстағы шарттарды қабылдаңыз.", "Reply AIʼga kirib, amaldagi shartlarni qabul qiling.") }
     var permission: String { text("Dictation needs microphone access. You can change access in Settings.", "Для диктовки нужен доступ к микрофону. Его можно изменить в Настройках.", "Айтып жазу үшін микрофонға рұқсат қажет. Оны Баптауларда өзгертуге болады.", "Aytib yozish uchun mikrofonga ruxsat kerak. Ruxsatni Sozlamalarda oʻzgartirishingiz mumkin.") }
     var unavailable: String { text("Voice transcription is unavailable on this server.", "На сервере пока недоступно распознавание голоса.", "Бұл серверде дауысты тану әзірге қолжетімсіз.", "Bu serverda nutqni tanish hozircha mavjud emas.") }
-    var liveActivityRequired: String { text("Enable Live Activities for AI Reply in iPhone Settings to record from Control Center.", "Включите «Эфир активности» (Live Activities) для AI Reply в настройках iPhone, чтобы записывать из Пункта управления.", "Басқару орталығынан жазу үшін iPhone баптауларында AI Reply Live Activities мүмкіндігін қосыңыз.", "Boshqaruv markazidan yozish uchun iPhone sozlamalarida AI Reply Live Activities imkoniyatini yoqing.") }
+    var liveActivityRequired: String { text("Enable Live Activities for Reply AI in iPhone Settings to record from Control Center.", "Включите «Эфир активности» (Live Activities) для Reply AI в настройках iPhone, чтобы записывать из Пункта управления.", "Басқару орталығынан жазу үшін iPhone баптауларында Reply AI Live Activities мүмкіндігін қосыңыз.", "Boshqaruv markazidan yozish uchun iPhone sozlamalarida Reply AI Live Activities imkoniyatini yoqing.") }
     var recordingFailed: String { text("Could not complete dictation. Check the connection and try again.", "Не удалось завершить диктовку. Проверьте связь и попробуйте снова.", "Айтып жазу аяқталмады. Байланысты тексеріп, қайталаңыз.", "Aytib yozish tugamadi. Aloqani tekshirib, qayta urinib koʻring.") }
     var nothingHeard: String { text("No speech detected. Try again closer to the microphone.", "Речь не распознана. Попробуйте ближе к микрофону.", "Сөйлеу анықталмады. Микрофонға жақындап, қайталаңыз.", "Nutq aniqlanmadi. Mikrofonga yaqinroq qayta urinib koʻring.") }
     var voiceLimit: String { text("Today's dictation limit is reached. You can still type.", "Лимит диктовки на сегодня исчерпан. Можно ввести текст вручную.", "Бүгінгі айтып жазу шегі таусылды. Мәтінді қолмен енгізуге болады.", "Bugungi aytib yozish limiti tugadi. Matnni qoʻlda yozish mumkin.") }
     var offline: String { text("No internet connection.", "Нет подключения к интернету.", "Интернет байланысы жоқ.", "Internet aloqasi yoʻq.") }
-    var timedOut: String { text("The request timed out. Open AI Reply and try again.", "Время ожидания истекло. Откройте AI Reply и повторите.", "Күту уақыты аяқталды. AI Reply-ды ашып, қайталаңыз.", "Kutish vaqti tugadi. AI Replyʼni ochib, qayta urinib koʻring.") }
+    var timedOut: String { text("The request timed out. Open Reply AI and try again.", "Время ожидания истекло. Откройте Reply AI и повторите.", "Күту уақыты аяқталды. Reply AI-ды ашып, қайталаңыз.", "Kutish vaqti tugadi. Reply AIʼni ochib, qayta urinib koʻring.") }
     func status(_ phase: VoiceAssistantPhase) -> String {
         switch phase {
         case .ready, .stopped: text("Ready to dictate", "Готов к диктовке", "Айтып жазуға дайын", "Aytib yozishga tayyor")

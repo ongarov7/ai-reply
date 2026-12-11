@@ -8,7 +8,7 @@ const (
 	// The edition dates shown on the pages. A wording change that needs no
 	// new acceptance moves only these.
 	TermsUpdatedDate   = "2026-11-20"
-	PrivacyUpdatedDate = "2026-11-20"
+	PrivacyUpdatedDate = "2026-12-04"
 )
 
 // AIProvider — жауаптарды жазатын AI провайдері (келісім экраны мен құпиялық саясаты оны атайды).

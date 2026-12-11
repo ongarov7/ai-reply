@@ -242,7 +242,7 @@ func (s *CheckoutService) RunDue(ctx context.Context) error {
 			// ORDER must be decimal according to BCC, including suffix entropy.
 			bankOrder := fmt.Sprintf("%d%06d", now.UnixMilli(), (int(nonce[0])<<16|int(nonce[1])<<8|int(nonce[2]))%1000000)
 			money, _ := FormatKZT(amount)
-			fields = url.Values{"TRTYPE": {"171"}, "MERCH_TRAN_STATE": {"M"}, "MERCH_RN_ID": {rn}, "RECUR_REF": {rrn}, "INT_REF": {intRef}, "ORDER": {bankOrder}, "AMOUNT": {money}, "CURRENCY": {CurrencyKZT}, "TERMINAL": {s.cfg.Terminal}, "TIMESTAMP": {now.Format("20060102150405")}, "MERCH_GMT": {"0"}, "LANG": {"ru"}, "DESC": {"AI Reply " + p.Code}, "NONCE": {strings.ToUpper(hex.EncodeToString(nonce[:]))}, "NOTIFY_URL": {s.baseURL() + "/api/v1/payments/bcc/notify"}}
+			fields = url.Values{"TRTYPE": {"171"}, "MERCH_TRAN_STATE": {"M"}, "MERCH_RN_ID": {rn}, "RECUR_REF": {rrn}, "INT_REF": {intRef}, "ORDER": {bankOrder}, "AMOUNT": {money}, "CURRENCY": {CurrencyKZT}, "TERMINAL": {s.cfg.Terminal}, "TIMESTAMP": {now.Format("20060102150405")}, "MERCH_GMT": {"0"}, "LANG": {"ru"}, "DESC": {"Reply AI " + p.Code}, "NONCE": {strings.ToUpper(hex.EncodeToString(nonce[:]))}, "NOTIFY_URL": {s.baseURL() + "/api/v1/payments/bcc/notify"}}
 			signature, err := SignRequest(RecurringCharge, fields, s.cfg.MACKeyHex)
 			if err != nil {
 				return err

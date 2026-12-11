@@ -2590,7 +2590,7 @@
                 </div>
 
                 <div class="push-preview push-phone" :aria-label="t('admin.push.form.phone_preview')">
-                  <div class="push-phone-head"><span class="push-app">AI Reply</span>
+                  <div class="push-phone-head"><span class="push-app">Reply AI</span>
                     <span v-if="sourceFor(tab) && sourceFor(tab) !== tab" class="badge badge-warn">{{ tf('admin.push.lang.uses', { lang: langName(sourceFor(tab)) }) }}</span></div>
                   <template v-if="sourceFor(tab)"><b>{{ shown(tab).title }}</b><p>{{ shown(tab).body }}</p></template>
                   <p v-else class="muted">{{ t('admin.push.form.preview_empty') }}</p>
@@ -2872,7 +2872,7 @@
                     </button>
                   </div>
                   <div class="push-preview push-phone" role="tabpanel">
-                    <div class="push-phone-head"><span class="push-app">AI Reply</span>
+                    <div class="push-phone-head"><span class="push-app">Reply AI</span>
                       <span v-if="source(tab) && source(tab) !== tab" class="badge badge-warn">{{ tf('admin.push.lang.uses', { lang: langName(source(tab)) }) }}</span></div>
                     <b>{{ shown(tab).title }}</b><p>{{ shown(tab).body }}</p>
                   </div>
@@ -4161,7 +4161,7 @@
     template: `
       <div class="shell">
         <aside class="sidebar" :class="{ 'is-open': state.sidebarOpen }">
-          <div class="brand"><span class="mark">AI</span> AI&nbsp;Reply</div>
+          <div class="brand"><img class="mark" :src="appPath('/static/reply-ai-icon.png')" alt=""> Reply&nbsp;AI</div>
           <a class="item" :href="appPath('/admin')" :class="{ 'is-active': isActive('dashboard') }"
              :aria-current="isActive('dashboard') ? 'page' : null" @click.prevent="go('/admin')">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>

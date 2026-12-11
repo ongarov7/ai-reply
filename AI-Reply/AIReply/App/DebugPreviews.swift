@@ -144,12 +144,12 @@ struct DebugSupportTransport: SupportTransport {
         let russian = SharedSettings.shared.effectiveAppLanguage == .russian
         let texts = russian ? [
             "Здравствуйте! Клавиатура не видит скопированное сообщение. Что делать?",
-            "Здравствуйте! Откройте Настройки → AI Reply → «Вставка из других приложений» и выберите «Разрешить». Потом скопируйте сообщение ещё раз.",
+            "Здравствуйте! Откройте Настройки → Reply AI → «Вставка из других приложений» и выберите «Разрешить». Потом скопируйте сообщение ещё раз.",
             "Получилось, спасибо!",
             "Рады помочь. Если появятся вопросы — пишите сюда."
         ] : [
             "Hello! The keyboard does not see the message I copied. What should I do?",
-            "Hello! Open Settings → AI Reply → Paste from Other Apps and choose Allow. Then copy the message again.",
+            "Hello! Open Settings → Reply AI → Paste from Other Apps and choose Allow. Then copy the message again.",
             "It works now, thank you!",
             "Glad to help. Write here if anything else comes up."
         ]

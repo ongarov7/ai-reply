@@ -83,7 +83,7 @@
       /* --- құралдар жолағы --- */
       '<div class="kbd-bar">' +
       '<button class="kbd-logo" @click="$emit(\'open\')" :aria-label="t(\'sim.kbd.open\')">' +
-      '<span class="mark">AI</span>AI Reply</button>' +
+      '<img class="mark" src="/static/reply-ai-icon.png" alt="">Reply AI</button>' +
       '<button v-for="id in templates" :key="id" class="kbd-chip"' +
       ' :class="{ \'is-on\': model.template === id }" :disabled="model.stage === \'generating\'"' +
       ' @click="model.template = id">{{ templateLabel(id) }}</button>' +

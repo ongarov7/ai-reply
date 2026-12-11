@@ -55,7 +55,7 @@ func TestLandingClaimsMatchTheRelease(t *testing.T) {
 	_, page := fetch(t, live, "/?lang=en")
 	page = html.UnescapeString(page)
 	for _, needle := range []string{`<a class="store" href="https://apps.apple.com/kz/app/ai-reply/id0000000000" rel="noopener"><small>Available now</small><b>App Store</b></a>`,
-		`<span class="store"><small>Coming soon</small><b>Google Play</b></span>`, "Get AI Reply"} {
+		`<span class="store"><small>Coming soon</small><b>Google Play</b></span>`, "Get Reply AI"} {
 		if !strings.Contains(page, needle) {
 			t.Errorf("landing with an App Store link is missing %q", needle)
 		}

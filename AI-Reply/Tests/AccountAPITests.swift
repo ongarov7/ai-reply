@@ -119,7 +119,7 @@ final class AccountAPITests: XCTestCase {
                        "Безлимит Pro куплен для компьютера и здесь не действует. Для этого устройства можно купить ответы или тариф.")
         XCTAssertTrue(russian.message(for: .proOtherPlatform(platforms: ["ios", "desktop"])).contains("для iPhone и компьютера"))
         XCTAssertTrue(russian.keyboardMessage(for: .proOtherPlatform(platforms: ["android"]))
-            .hasSuffix("\nКупить их можно в AI Reply."))
+            .hasSuffix("\nКупить их можно в Reply AI."))
         XCTAssertTrue(russian.message(for: .proDeviceLimit).contains("на другом устройстве"))
         XCTAssertTrue(AIReplyStrings.forLanguage(.english).message(for: .proOtherPlatform(platforms: [])).contains("another device"))
         for language in AppLanguage.allCases {

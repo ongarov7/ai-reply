@@ -168,7 +168,7 @@ final class TemplateBarView: UIView {
             button.configuration?.baseForegroundColor = self.theme.accent
         }
         microphoneButton.addTarget(self, action: #selector(microphoneTapped), for: .touchUpInside)
-        microphoneButton.accessibilityLabel = "AI Reply Voice"
+        microphoneButton.accessibilityLabel = "Reply AI Voice"
         microphoneButton.isHidden = true
         addSubview(microphoneButton)
     }

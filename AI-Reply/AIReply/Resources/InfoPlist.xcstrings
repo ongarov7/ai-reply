@@ -8,25 +8,55 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "AI Reply records only after you start dictation. An active voice session can continue while you use another app. Voice instructions are sent through AI Reply to OpenAI for transcription. You can stop recording in the app or Dynamic Island."
+            "value": "Reply AI records only after you start dictation. An active voice session can continue while you use another app. Voice instructions are sent through Reply AI to OpenAI for transcription. You can stop recording in the app or Dynamic Island."
           }
         },
         "kk": {
           "stringUnit": {
             "state": "translated",
-            "value": "AI Reply дауысты тек айтып жазуды бастағаннан кейін жазады. Белсенді жазу басқа қолданбада жалғасуы мүмкін. Дауыстық нұсқаулар тану үшін AI Reply арқылы OpenAI қызметіне жіберіледі. Жазуды қолданбада немесе Dynamic Island арқылы тоқтатуға болады."
+            "value": "Reply AI дауысты тек айтып жазуды бастағаннан кейін жазады. Белсенді жазу басқа қолданбада жалғасуы мүмкін. Дауыстық нұсқаулар тану үшін Reply AI арқылы OpenAI қызметіне жіберіледі. Жазуды қолданбада немесе Dynamic Island арқылы тоқтатуға болады."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "AI Reply записывает голос только после запуска диктовки. Активная запись может продолжаться в другом приложении. Голосовые инструкции передаются через AI Reply в OpenAI для распознавания. Остановить запись можно в приложении или Dynamic Island."
+            "value": "Reply AI записывает голос только после запуска диктовки. Активная запись может продолжаться в другом приложении. Голосовые инструкции передаются через Reply AI в OpenAI для распознавания. Остановить запись можно в приложении или Dynamic Island."
           }
         },
         "uz": {
           "stringUnit": {
             "state": "translated",
-            "value": "AI Reply ovozni faqat aytib yozishni boshlaganingizdan keyin yozadi. Faol yozuv boshqa ilovada davom etishi mumkin. Ovozli koʻrsatmalar AI Reply orqali OpenAI xizmatiga matnga aylantirish uchun yuboriladi. Yozuvni ilovada yoki Dynamic Island orqali toʻxtatish mumkin."
+            "value": "Reply AI ovozni faqat aytib yozishni boshlaganingizdan keyin yozadi. Faol yozuv boshqa ilovada davom etishi mumkin. Ovozli koʻrsatmalar Reply AI orqali OpenAI xizmatiga matnga aylantirish uchun yuboriladi. Yozuvni ilovada yoki Dynamic Island orqali toʻxtatish mumkin."
+          }
+        }
+      }
+    },
+    "NSUserTrackingUsageDescription": {
+      "comment": "App Tracking Transparency prompt for Meta ad measurement.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow Reply AI to share app activity with Meta to measure how well our ads work."
+          }
+        },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Жарнамамыздың тиімділігін өлшеу үшін Reply AI қолданбасындағы әрекеттер туралы ақпаратты Meta-ға жіберуге рұқсат беріңіз."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разрешите Reply AI передавать Meta данные о действиях в приложении, чтобы измерять эффективность нашей рекламы."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reklamamiz samaradorligini o‘lchash uchun Reply AI ilovadagi faollik haqidagi ma’lumotlarni Meta bilan ulashishiga ruxsat bering."
           }
         }
       }
@@ -38,25 +68,25 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "AI Reply turns your dictation into text with Apple speech recognition. When on-device recognition is unavailable for your language, Apple's speech service processes the audio, and AI Reply receives only the text."
+            "value": "Reply AI turns your dictation into text with Apple speech recognition. When on-device recognition is unavailable for your language, Apple's speech service processes the audio, and Reply AI receives only the text."
           }
         },
         "kk": {
           "stringUnit": {
             "state": "translated",
-            "value": "AI Reply айтқаныңызды Apple сөйлеуді тану қызметімен мәтінге айналдырады. Тіліңіз үшін құрылғыда тану қолжетімсіз болса, дыбысты Apple қызметі өңдейді, ал AI Reply тек мәтінді алады."
+            "value": "Reply AI айтқаныңызды Apple сөйлеуді тану қызметімен мәтінге айналдырады. Тіліңіз үшін құрылғыда тану қолжетімсіз болса, дыбысты Apple қызметі өңдейді, ал Reply AI тек мәтінді алады."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "AI Reply превращает диктовку в текст с помощью распознавания речи Apple. Если распознавание на устройстве для вашего языка недоступно, звук обрабатывает сервис Apple, а AI Reply получает только текст."
+            "value": "Reply AI превращает диктовку в текст с помощью распознавания речи Apple. Если распознавание на устройстве для вашего языка недоступно, звук обрабатывает сервис Apple, а Reply AI получает только текст."
           }
         },
         "uz": {
           "stringUnit": {
             "state": "translated",
-            "value": "AI Reply aytganlaringizni Apple nutqni aniqlash yordamida matnga aylantiradi. Tilingiz uchun qurilmada aniqlash mavjud boʻlmasa, ovozni Apple xizmati qayta ishlaydi, AI Reply esa faqat matnni oladi."
+            "value": "Reply AI aytganlaringizni Apple nutqni aniqlash yordamida matnga aylantiradi. Tilingiz uchun qurilmada aniqlash mavjud boʻlmasa, ovozni Apple xizmati qayta ishlaydi, Reply AI esa faqat matnni oladi."
           }
         }
       }

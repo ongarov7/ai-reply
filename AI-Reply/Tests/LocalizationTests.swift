@@ -399,7 +399,7 @@ final class LocalizationTests: XCTestCase {
         XCTAssertEqual(english.message(for: .monthlyQuotaExhausted),
                        "Your reply balance is empty.")
         XCTAssertEqual(english.message(for: .consentRequired),
-                       "Open AI Reply and accept the terms to use AI replies.")
+                       "Open Reply AI and accept the terms to use AI replies.")
         XCTAssertEqual(AIReplyStrings.forLanguage(.uzbek).quotaExhausted, "Mavjud javoblar tugadi.")
 
         for language in AppLanguage.allCases where language != .english {
@@ -511,7 +511,7 @@ final class LocalizationTests: XCTestCase {
     func testKeyboardLimitMessageSendsTheUserToTheApp() {
         let russian = AIReplyStrings.forLanguage(.russian)
         XCTAssertEqual(russian.keyboardMessage(for: .quotaExhausted),
-                       "Лимит ответов исчерпан\nОткройте AI Reply, чтобы докупить ответы или выбрать тариф.")
+                       "Лимит ответов исчерпан\nОткройте Reply AI, чтобы докупить ответы или выбрать тариф.")
         XCTAssertEqual(russian.keyboardMessage(for: .monthlyQuotaExhausted), russian.keyboardMessage(for: .quotaExhausted))
         XCTAssertEqual(russian.keyboardMessage(for: .offline), russian.message(for: .offline))
 
@@ -521,7 +521,7 @@ final class LocalizationTests: XCTestCase {
             let strings = AIReplyStrings.forLanguage(language)
             let limit = strings.keyboardMessage(for: .quotaExhausted)
             XCTAssertTrue(limit.hasPrefix(strings.limitReachedTitle + "\n"), language.rawValue)
-            XCTAssertTrue(limit.contains("AI Reply"), language.rawValue)
+            XCTAssertTrue(limit.contains("Reply AI"), language.rawValue)
             for text in [strings.quotaExhausted, strings.monthlyQuotaExhausted, limit] {
                 for promise in promises {
                     XCTAssertFalse(text.lowercased().contains(promise), "\(language.rawValue): \(text)")

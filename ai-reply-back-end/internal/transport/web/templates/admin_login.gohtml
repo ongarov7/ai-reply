@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>{{call .T "admin.login.title"}} — AI Reply</title>
+<title>{{call .T "admin.login.title"}} — Reply AI</title>
 <link rel="stylesheet" href="{{.BasePath}}/static/admin.css">
-<link rel="icon" href="{{.BasePath}}/static/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="{{.BasePath}}/static/reply-ai-icon.png" type="image/png">
 </head>
 <body>
 <div class="login-wrap">
   <form class="login-card" method="post" action="{{.BasePath}}/admin/login">
-    <div class="mark">AI</div>
+    <img class="mark" src="{{.BasePath}}/static/reply-ai-icon.png" alt="">
     <h1>{{call .T "admin.login.title"}}</h1>
     <p class="sub">{{call .T "admin.login.subtitle"}}</p>
     {{if .Error}}<div class="notice notice-danger">{{.Error}}</div>{{end}}

@@ -151,7 +151,10 @@ struct AIReplyApp: App {
                 services.requestInstallationSync()
             }
             .onChange(of: scenePhase, initial: true) { _, phase in
-                if phase == .active { Self.removeLegacyScreenshotData() }
+                if phase == .active {
+                    Self.removeLegacyScreenshotData()
+                    Task { await MetaAppEvents.sceneDidBecomeActive() }
+                }
             }
             .onChange(of: scenePhase) { _, phase in
                 services.scenePhaseDidChange(phase)

@@ -31,7 +31,7 @@ enum VoiceAssistantLaunchRequest {
 enum VoiceAssistantDestination: String, AppEnum {
     case voice
 
-    static var typeDisplayRepresentation: TypeDisplayRepresentation = "AI Reply screen"
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Reply AI screen"
     static var caseDisplayRepresentations: [Self: DisplayRepresentation] = [
         .voice: "Voice assistant"
     ]
@@ -40,8 +40,8 @@ enum VoiceAssistantDestination: String, AppEnum {
 /// Target membership is both app and widget. OpenIntent brings the app to the
 /// foreground before the app's permission and recording flow can run.
 struct OpenVoiceAssistantIntent: OpenIntent {
-    static var title: LocalizedStringResource = "Open AI Reply Voice"
-    static var description = IntentDescription("Open AI Reply to dictate an instruction.")
+    static var title: LocalizedStringResource = "Open Reply AI Voice"
+    static var description = IntentDescription("Open Reply AI to dictate an instruction.")
 
     @Parameter(title: "Screen")
     var target: VoiceAssistantDestination
@@ -62,8 +62,8 @@ struct OpenVoiceAssistantIntent: OpenIntent {
 /// returns. It never prompts for microphone/provider permission in background.
 @available(iOS 18.0, *)
 struct StartVoiceAssistantIntent: AudioRecordingIntent, LiveActivityIntent {
-    static var title: LocalizedStringResource = "Start AI Reply Voice"
-    static var description = IntentDescription("Start a voice instruction without opening AI Reply after first-time setup.")
+    static var title: LocalizedStringResource = "Start Reply AI Voice"
+    static var description = IntentDescription("Start a voice instruction without opening Reply AI after first-time setup.")
     static var openAppWhenRun: Bool { false }
     static var authenticationPolicy: IntentAuthenticationPolicy { .requiresLocalDeviceAuthentication }
 
@@ -87,7 +87,7 @@ struct StartVoiceAssistantIntent: AudioRecordingIntent, LiveActivityIntent {
 
 private struct VoiceAssistantIntentSetupRequired: LocalizedError {
     var errorDescription: String? {
-        String(localized: "Open AI Reply once to allow microphone access and voice processing.")
+        String(localized: "Open Reply AI once to allow microphone access and voice processing.")
     }
 }
 
@@ -157,13 +157,13 @@ struct AIReplyVoiceShortcuts: AppShortcutsProvider {
         AppShortcut(
             intent: StartVoiceAssistantIntent(),
             phrases: ["Start voice in \(.applicationName)", "Dictate with \(.applicationName)"],
-            shortTitle: "AI Reply Voice",
+            shortTitle: "Reply AI Voice",
             systemImageName: "mic.fill"
         )
         AppShortcut(
             intent: OpenVoiceAssistantIntent(),
             phrases: ["Open voice in \(.applicationName)"],
-            shortTitle: "Set up AI Reply Voice",
+            shortTitle: "Set up Reply AI Voice",
             systemImageName: "mic.fill"
         )
     }

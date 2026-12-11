@@ -206,7 +206,10 @@ func TestPrivacyPolicyDescribesTheRealProcessing(t *testing.T) {
 		"sign-in and deletion codes (from when they are issued) — after 30 days",
 		"(from when it was last seen) — after 180 days", "finished notifications and deliveries — after 180 days",
 		"http://localhost:8084/account/delete", "Send the reply text with the report", "Settings → Privacy",
-		"support@ai-reply.kz", "not intended for children under 13", "advertising identifiers",
+		"support@ai-reply.kz", "not intended for children under 13",
+		"App Tracking Transparency", "Meta App Events", "advertising identifier (IDFA)",
+		"install and launch events", "the method used to register a new account",
+		"the amount and currency of a purchase or subscription", "account or transaction identifiers",
 	} {
 		if !strings.Contains(page, needle) {
 			t.Errorf("privacy policy is missing %q", needle)
@@ -218,9 +221,15 @@ func TestPrivacyPolicyDescribesTheRealProcessing(t *testing.T) {
 	for locale, needle := range map[string]string{
 		"ru": "через 200 дней", "kk": "200 күннен кейін", "uz": "200 kundan keyin",
 	} {
-		if _, body := fetch(t, h, "/privacy?lang="+locale); !strings.Contains(html.UnescapeString(body), needle) ||
+		_, body := fetch(t, h, "/privacy?lang="+locale)
+		if !strings.Contains(html.UnescapeString(body), needle) ||
 			!strings.Contains(body, "OpenAI") || !strings.Contains(body, "store=false") {
 			t.Errorf("%s privacy policy does not state the retention or the AI provider", locale)
+		}
+		for _, disclosure := range []string{"App Tracking Transparency", "Meta App Events", "(IDFA)"} {
+			if !strings.Contains(body, disclosure) {
+				t.Errorf("%s privacy policy is missing %q", locale, disclosure)
+			}
 		}
 	}
 
@@ -273,9 +282,9 @@ func TestPrivacyPolicyMatchesWhatTheAppsSend(t *testing.T) {
 		"the message you copied or the text you selected in the current field",
 		"When you tap Write, only your instruction and your grammatical gender are sent",
 		"Reply to copied", "Nothing else you type in other apps is sent",
-		"In the iPhone app you can dictate", "Apple speech recognition", "AI Reply receives only the recognised text",
+		"In the iPhone app you can dictate", "Apple speech recognition", "Reply AI receives only the recognised text",
 		"On Apple Watch you can say your instruction", "our server to OpenAI (USA) to be turned into text",
-		"The microphone on the AI Reply keyboard works differently", "counts as tapping Reply in the keyboard",
+		"The microphone on the Reply AI keyboard works differently", "counts as tapping Reply in the keyboard",
 		"turns voice recordings from the Android keyboard, Apple Watch and the account area on the website into text",
 		"AI profile: what you fill in in the account area on the website", "the note for the chosen recipient",
 		"In the account area you can also dictate the AI profile",
@@ -283,7 +292,7 @@ func TestPrivacyPolicyMatchesWhatTheAppsSend(t *testing.T) {
 		"if you enter it or Apple or Google shares it",
 		"A log of administrator actions on an account", "is not removed automatically, including after the account is deleted",
 		"finished notification deliveries — after 7 days", "the notifications themselves — after 40 days",
-		"If you signed in with Apple, you can remove AI Reply in your Apple ID settings",
+		"If you signed in with Apple, you can remove Reply AI in your Apple ID settings",
 		"payment and refund status", "BCC on the website", "The card number and CVC are entered on the bank",
 		"The renewal consent version and end date are stored",
 	} {
@@ -297,7 +306,7 @@ func TestPrivacyPolicyMatchesWhatTheAppsSend(t *testing.T) {
 	if _, offer := fetch(t, h, "/offer?lang=en"); !strings.Contains(offer, legal.TermsUpdatedDate) {
 		t.Errorf("the offer does not show its own edition date %s", legal.TermsUpdatedDate)
 	}
-	for _, stale := range []string{"only the text of AI Reply's own instruction field", "When you tap Reply or Write",
+	for _, stale := range []string{"only the text of Reply AI's own instruction field", "When you tap Reply or Write",
 		"Everything else is removed", "disconnect Sign in with Apple", "only if paid plans are ever sold",
 		"On Android you can dictate the instruction. Speech is recognised"} {
 		if strings.Contains(page, stale) {
@@ -305,11 +314,11 @@ func TestPrivacyPolicyMatchesWhatTheAppsSend(t *testing.T) {
 		}
 	}
 	for locale, needles := range map[string][]string{
-		"ru": {"На Apple Watch инструкцию можно сказать голосом", "Микрофон на клавиатуре AI Reply работает иначе", "Когда вы открываете персону на часах", "то же, что нажатие «Ответить» в клавиатуре", "выделили в текущем поле", "«Ответить на скопированное»", "В приложении для iPhone можно надиктовать",
+		"ru": {"На Apple Watch инструкцию можно сказать голосом", "Микрофон на клавиатуре Reply AI работает иначе", "Когда вы открываете персону на часах", "то же, что нажатие «Ответить» в клавиатуре", "выделили в текущем поле", "«Ответить на скопированное»", "В приложении для iPhone можно надиктовать",
 			"передаст Apple или Google", "Журнал действий администраторов", "сами уведомления — через 40 дней"},
-		"kk": {"Apple Watch-та нұсқауды дауыспен айтуға болады", "AI Reply пернетақтасындағы микрофон басқаша жұмыс істейді", "Сағатта персонаны ашқанда", "«Жауап беру» батырмасын басқанмен бірдей", "өзіңіз белгілеген мәтін", "«Көшірілгенге жауап беру»", "iPhone қосымшасында", "Apple немесе Google берсе",
+		"kk": {"Apple Watch-та нұсқауды дауыспен айтуға болады", "Reply AI пернетақтасындағы микрофон басқаша жұмыс істейді", "Сағатта персонаны ашқанда", "«Жауап беру» батырмасын басқанмен бірдей", "өзіңіз белгілеген мәтін", "«Көшірілгенге жауап беру»", "iPhone қосымшасында", "Apple немесе Google берсе",
 			"Параметрлер → Тіркелгі → Тіркелгіні жою", "хабарламалардың өзі — 40 күннен кейін"},
-		"uz": {"Apple Watch’da koʻrsatmani ovoz bilan aytish mumkin", "AI Reply klaviaturasidagi mikrofon boshqacha ishlaydi", "Soatda personani ochganingizda", "«Javob berish»ni bosish bilan bir xil", "oʻzingiz belgilagan matn", "«Nusxalanganga javob berish»", "iPhone ilovasida", "Apple yoki Google bersa",
+		"uz": {"Apple Watch’da koʻrsatmani ovoz bilan aytish mumkin", "Reply AI klaviaturasidagi mikrofon boshqacha ishlaydi", "Soatda personani ochganingizda", "«Javob berish»ni bosish bilan bir xil", "oʻzingiz belgilagan matn", "«Nusxalanganga javob berish»", "iPhone ilovasida", "Apple yoki Google bersa",
 			"Administratorlarning hisob bilan bogʻliq harakatlari jurnali", "bildirishnomalarning oʻzi — 40 kundan keyin"},
 	} {
 		_, body := fetch(t, h, "/privacy?lang="+locale)
@@ -325,7 +334,7 @@ func TestPrivacyPolicyMatchesWhatTheAppsSend(t *testing.T) {
 	_, deletion := fetch(t, h, "/account/delete?lang=en")
 	deletion = html.UnescapeString(deletion)
 	if strings.Contains(deletion, "disconnect Sign in with Apple") ||
-		!strings.Contains(deletion, "you can also remove AI Reply in your Apple ID settings under Sign in with Apple") {
+		!strings.Contains(deletion, "you can also remove Reply AI in your Apple ID settings under Sign in with Apple") {
 		t.Errorf("deletion page without the Apple key: %s", deletion)
 	}
 	if _, kk := fetch(t, h, "/account/delete?lang=kk"); !strings.Contains(kk, "Параметрлер → Тіркелгі → Тіркелгіні жою") {

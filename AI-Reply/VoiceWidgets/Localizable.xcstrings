@@ -175,193 +175,193 @@
         }
       }
     },
-    "Start AI Reply Voice" : {
+    "Start Reply AI Voice" : {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Start AI Reply Voice"
+            "value": "Start Reply AI Voice"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Запустить AI Reply Voice"
+            "value": "Запустить Reply AI Voice"
           }
         },
         "kk": {
           "stringUnit": {
             "state": "translated",
-            "value": "AI Reply Voice іске қосу"
+            "value": "Reply AI Voice іске қосу"
           }
         },
         "uz": {
           "stringUnit": {
             "state": "translated",
-            "value": "AI Reply Voice’ni boshlash"
+            "value": "Reply AI Voice’ni boshlash"
           }
         }
       }
     },
-    "Open AI Reply Voice" : {
+    "Open Reply AI Voice" : {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open AI Reply Voice"
+            "value": "Open Reply AI Voice"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Открыть AI Reply Voice"
+            "value": "Открыть Reply AI Voice"
           }
         },
         "kk": {
           "stringUnit": {
             "state": "translated",
-            "value": "AI Reply Voice ашу"
+            "value": "Reply AI Voice ашу"
           }
         },
         "uz": {
           "stringUnit": {
             "state": "translated",
-            "value": "AI Reply Voice’ni ochish"
+            "value": "Reply AI Voice’ni ochish"
           }
         }
       }
     },
-    "Start a voice instruction without opening AI Reply after first-time setup." : {
+    "Start a voice instruction without opening Reply AI after first-time setup." : {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Start a voice instruction without opening AI Reply after first-time setup."
+            "value": "Start a voice instruction without opening Reply AI after first-time setup."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Начните голосовую инструкцию без открытия AI Reply после первой настройки."
+            "value": "Начните голосовую инструкцию без открытия Reply AI после первой настройки."
           }
         },
         "kk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Бірінші баптаудан кейін AI Reply қолданбасын ашпай, дауыстық нұсқауды бастаңыз."
+            "value": "Бірінші баптаудан кейін Reply AI қолданбасын ашпай, дауыстық нұсқауды бастаңыз."
           }
         },
         "uz": {
           "stringUnit": {
             "state": "translated",
-            "value": "Birinchi sozlashdan keyin AI Reply’ni ochmasdan ovozli ko‘rsatmani boshlang."
+            "value": "Birinchi sozlashdan keyin Reply AI’ni ochmasdan ovozli ko‘rsatmani boshlang."
           }
         }
       }
     },
-    "Open AI Reply once to allow microphone access and voice processing." : {
+    "Open Reply AI once to allow microphone access and voice processing." : {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open AI Reply once to allow microphone access and voice processing."
+            "value": "Open Reply AI once to allow microphone access and voice processing."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Один раз откройте AI Reply, чтобы разрешить микрофон и обработку голоса."
+            "value": "Один раз откройте Reply AI, чтобы разрешить микрофон и обработку голоса."
           }
         },
         "kk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Микрофон мен дауысты өңдеуге рұқсат беру үшін AI Reply қолданбасын бір рет ашыңыз."
+            "value": "Микрофон мен дауысты өңдеуге рұқсат беру үшін Reply AI қолданбасын бір рет ашыңыз."
           }
         },
         "uz": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mikrofon va ovozni qayta ishlashga ruxsat berish uchun AI Reply’ni bir marta oching."
+            "value": "Mikrofon va ovozni qayta ishlashga ruxsat berish uchun Reply AI’ni bir marta oching."
           }
         }
       }
     },
-    "Set up AI Reply Voice" : {
+    "Set up Reply AI Voice" : {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Set up AI Reply Voice"
+            "value": "Set up Reply AI Voice"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Настроить AI Reply Voice"
+            "value": "Настроить Reply AI Voice"
           }
         },
         "kk": {
           "stringUnit": {
             "state": "translated",
-            "value": "AI Reply Voice баптау"
+            "value": "Reply AI Voice баптау"
           }
         },
         "uz": {
           "stringUnit": {
             "state": "translated",
-            "value": "AI Reply Voice’ni sozlash"
+            "value": "Reply AI Voice’ni sozlash"
           }
         }
       }
     },
-    "AI Reply Voice": {
+    "Reply AI Voice": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "AI Reply Voice"
+            "value": "Reply AI Voice"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "AI Reply Voice"
+            "value": "Reply AI Voice"
           }
         },
         "kk": {
           "stringUnit": {
             "state": "translated",
-            "value": "AI Reply Voice"
+            "value": "Reply AI Voice"
           }
         }
       }
     },
-    "Open AI Reply to dictate an instruction.": {
+    "Open Reply AI to dictate an instruction.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open AI Reply to dictate an instruction."
+            "value": "Open Reply AI to dictate an instruction."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Откройте AI Reply, чтобы продиктовать инструкцию."
+            "value": "Откройте Reply AI, чтобы продиктовать инструкцию."
           }
         },
         "kk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Нұсқауды айту үшін AI Reply қолданбасын ашыңыз."
+            "value": "Нұсқауды айту үшін Reply AI қолданбасын ашыңыз."
           }
         }
       }
@@ -596,25 +596,25 @@
         }
       }
     },
-    "Open AI Reply to try again": {
+    "Open Reply AI to try again": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open AI Reply to try again"
+            "value": "Open Reply AI to try again"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Откройте AI Reply для повтора"
+            "value": "Откройте Reply AI для повтора"
           }
         },
         "kk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Қайталау үшін AI Reply қолданбасын ашыңыз"
+            "value": "Қайталау үшін Reply AI қолданбасын ашыңыз"
           }
         }
       }

@@ -445,14 +445,19 @@ final class PurchaseStoreTests: XCTestCase {
         try? JSONDecoder().decode(AccountAPI.Features.self, from: Data(json.utf8))
     }
 
-    private func transaction(_ id: String, log: FinishLog) -> StoreTransaction {
-        StoreTransaction(id: id, productID: "pack.50", signedTransaction: "jws-\(id)", finish: { log.finish(id) })
+    private func transaction(_ id: String, log: FinishLog, productID: String = "pack.50",
+                             conversion: StoreTransaction.Conversion? = nil) -> StoreTransaction {
+        StoreTransaction(id: id, productID: productID, signedTransaction: "jws-\(id)",
+                         conversion: conversion, finish: { log.finish(id) })
     }
 
     private func makeStore(storeKit: FakeStoreKit = FakeStoreKit(),
                            backend: FakeBackend? = nil,
                            iap: String = #"{"iap_ios": true}"#,
-                           preferences: UserDefaults = .standard) -> (PurchaseStore, FakeStoreKit, FakeBackend) {
+                           preferences: UserDefaults = .standard,
+                           canReportPurchases: @escaping @MainActor () -> Bool = { true },
+                           reportPurchase: @escaping @MainActor (StoreTransaction, StoreTransaction.Conversion) -> Void = { _, _ in })
+        -> (PurchaseStore, FakeStoreKit, FakeBackend) {
         let backend = backend ?? FakeBackend(catalogue: .success(PurchaseAPI.Catalogue(products: serverProducts,
                                                                                          accountToken: token)))
         storeKit.products = [
@@ -461,7 +466,8 @@ final class PurchaseStoreTests: XCTestCase {
             StoreProduct(id: "gift.10", displayName: "Gift", displayPrice: "1 ₸"),
             StoreProduct(id: "unknown", displayName: "Unknown", displayPrice: "5 ₸")
         ]
-        let store = PurchaseStore(storeKit: storeKit, backend: backend, preferences: preferences)
+        let store = PurchaseStore(storeKit: storeKit, backend: backend, preferences: preferences,
+                                  canReportPurchases: canReportPurchases, reportPurchase: reportPurchase)
         store.accountDidChange(isSignedIn: true, userID: "u1", features: features(iap))
         return (store, storeKit, backend)
     }
@@ -704,6 +710,109 @@ final class PurchaseStoreTests: XCTestCase {
         await store.processUnfinished()
         XCTAssertEqual(backend.submitted, ["jws-t2", "jws-t2"])
         XCTAssertEqual(log.finished, ["t2"])
+    }
+
+    func testDirectConversionSurvivesClockSkewAndReportsOnceAcrossRetriesAndRelaunches() async throws {
+        let suiteName = "PurchaseConversionTests.\(UUID())"
+        let preferences = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { preferences.removePersistentDomain(forName: suiteName) }
+        let log = FinishLog()
+        let accountToken = try XCTUnwrap(UUID(uuidString: token))
+        let actualAmount = try XCTUnwrap(Decimal(string: "9.99"))
+        let conversion = StoreTransaction.Conversion(date: Date().addingTimeInterval(-60), accountToken: accountToken,
+                                                      amount: actualAmount, currency: "USD", isSubscription: false)
+        let paid = transaction("paid-pack", log: log, conversion: conversion)
+        var reported: [String] = []
+        let report: @MainActor (StoreTransaction, StoreTransaction.Conversion) -> Void = { transaction, conversion in
+            XCTAssertEqual(conversion.amount, actualAmount)
+            XCTAssertEqual(conversion.currency, "USD")
+            XCTAssertFalse(conversion.isSubscription)
+            XCTAssertTrue(log.finished.isEmpty)
+            reported.append(transaction.id)
+        }
+        let (store, apple, backend) = makeStore(preferences: preferences, reportPurchase: report)
+        await store.loadCatalogue()
+        apple.result = .success(.purchased(paid))
+        backend.verdicts = [.failure(.offline)]
+        await store.purchase(try XCTUnwrap(store.offers.first))
+        XCTAssertTrue(reported.isEmpty)
+        XCTAssertTrue(log.finished.isEmpty)
+
+        let (relaunched, relaunchedApple, _) = makeStore(backend: backend, preferences: preferences, reportPurchase: report)
+        relaunchedApple.unfinished = [paid]
+        backend.verdicts = [.success(PurchaseAPI.Verdict(status: "already_granted", usage: nil))]
+        await relaunched.processUnfinished()
+        await relaunched.received(paid)
+        let (reopened, reopenedApple, _) = makeStore(backend: backend, preferences: preferences, reportPurchase: report)
+        reopenedApple.entitlements = [paid]
+        await reopened.restore()
+        XCTAssertEqual(reported, ["paid-pack"])
+    }
+
+    func testSubscriptionApprovalReportsAfterRelaunchAndOldEntitlementsAreIgnored() async throws {
+        let suiteName = "SubscriptionConversionTests.\(UUID())"
+        let preferences = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { preferences.removePersistentDomain(forName: suiteName) }
+        let accountToken = try XCTUnwrap(UUID(uuidString: token))
+        let productID = "pro.month"
+        let subscription = PurchaseAPI.Product(code: "pro_monthly", kind: "subscription", units: 0, durationHours: 0,
+                                               storeProductID: productID, name: "Pro", planID: "pro",
+                                               billingPeriod: "month", entitlementKind: "unlimited")
+        let backend = FakeBackend(catalogue: .success(PurchaseAPI.Catalogue(products: [subscription], accountToken: token)))
+        var reported: [String] = []
+        let report: @MainActor (StoreTransaction, StoreTransaction.Conversion) -> Void = { transaction, conversion in
+            XCTAssertTrue(conversion.isSubscription)
+            reported.append(transaction.id)
+        }
+        let (store, apple, _) = makeStore(backend: backend, preferences: preferences, reportPurchase: report)
+        apple.products = [StoreProduct(id: productID, displayName: "Pro", displayPrice: "990 ₸",
+                                       kind: .subscription, billingPeriod: "month")]
+        apple.result = .success(.pending)
+        await store.loadCatalogue()
+        await store.purchase(try XCTUnwrap(store.offers.first))
+        XCTAssertEqual(store.status, .pending)
+        XCTAssertTrue(reported.isEmpty)
+
+        let (relaunched, relaunchedApple, _) = makeStore(backend: backend, preferences: preferences, reportPurchase: report)
+        let log = FinishLog()
+        let oldConversion = StoreTransaction.Conversion(date: Date().addingTimeInterval(-60), accountToken: accountToken,
+                                                         amount: 990, currency: "KZT", isSubscription: true)
+        relaunchedApple.entitlements = [transaction("old-subscription", log: log, productID: productID, conversion: oldConversion)]
+        await relaunched.restore()
+        XCTAssertTrue(reported.isEmpty)
+
+        let newConversion = StoreTransaction.Conversion(date: Date().addingTimeInterval(60), accountToken: accountToken,
+                                                         amount: 990, currency: "KZT", isSubscription: true)
+        let approved = transaction("approved-subscription", log: log, productID: productID, conversion: newConversion)
+        await relaunched.received(approved)
+        await relaunched.received(approved)
+        XCTAssertEqual(reported, ["approved-subscription"])
+    }
+
+    func testPurchaseObservedWithoutTrackingPermissionIsNeverReportedOnRetry() async throws {
+        let suiteName = "PurchaseTrackingTests.\(UUID())"
+        let preferences = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { preferences.removePersistentDomain(forName: suiteName) }
+        var trackingAllowed = true
+        let (store, apple, backend) = makeStore(preferences: preferences, canReportPurchases: { trackingAllowed },
+                                                reportPurchase: { _, _ in XCTFail("purchase was observed without ATT permission") })
+        await store.loadCatalogue()
+        apple.result = .success(.pending)
+        await store.purchase(try XCTUnwrap(store.offers.first))
+
+        let accountToken = try XCTUnwrap(UUID(uuidString: token))
+        let conversion = StoreTransaction.Conversion(date: Date().addingTimeInterval(60), accountToken: accountToken,
+                                                      amount: 990, currency: "KZT", isSubscription: false)
+        let log = FinishLog()
+        let paid = transaction("paid-without-permission", log: log, conversion: conversion)
+        trackingAllowed = false
+        backend.verdicts = [.failure(.offline)]
+        await store.received(paid)
+        XCTAssertTrue(log.finished.isEmpty)
+
+        trackingAllowed = true
+        await store.received(paid)
+        XCTAssertEqual(log.finished, [paid.id])
     }
 
     /// Finished only after a grant, or a refund the store made. A refusal

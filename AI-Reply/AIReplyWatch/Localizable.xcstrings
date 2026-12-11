@@ -239,25 +239,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "When you tap Speak, your recording goes through your iPhone and the AI Reply server to OpenAI (USA) to be turned into text. AI Reply does not store it. OpenAI may keep API data for a limited time to detect abuse. By continuing, you agree to this voice processing."
+            "value" : "When you tap Speak, your recording goes through your iPhone and the Reply AI server to OpenAI (USA) to be turned into text. Reply AI does not store it. OpenAI may keep API data for a limited time to detect abuse. By continuing, you agree to this voice processing."
           }
         },
         "kk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«Сөйлеу» түймесін басқанда жазба мәтінге айналу үшін iPhone мен AI Reply сервері арқылы OpenAI-ға (АҚШ) жіберіледі. AI Reply оны сақтамайды. OpenAI теріс пайдалануды анықтау үшін API деректерін шектеулі уақыт сақтай алады. Жалғастыру арқылы дауысты осылай өңдеуге келісесіз."
+            "value" : "«Сөйлеу» түймесін басқанда жазба мәтінге айналу үшін iPhone мен Reply AI сервері арқылы OpenAI-ға (АҚШ) жіберіледі. Reply AI оны сақтамайды. OpenAI теріс пайдалануды анықтау үшін API деректерін шектеулі уақыт сақтай алады. Жалғастыру арқылы дауысты осылай өңдеуге келісесіз."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Когда вы нажимаете «Говорить», запись через iPhone и сервер AI Reply идёт в OpenAI (США), чтобы превратиться в текст. AI Reply её не сохраняет. OpenAI может ограниченное время хранить данные API для выявления злоупотреблений. Продолжая, вы соглашаетесь на такую обработку голоса."
+            "value" : "Когда вы нажимаете «Говорить», запись через iPhone и сервер Reply AI идёт в OpenAI (США), чтобы превратиться в текст. Reply AI её не сохраняет. OpenAI может ограниченное время хранить данные API для выявления злоупотреблений. Продолжая, вы соглашаетесь на такую обработку голоса."
           }
         },
         "uz" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«Gapirish»ni bosganingizda yozuv matnga aylantirish uchun iPhone va AI Reply serveri orqali OpenAI’ga (AQSh) yuboriladi. AI Reply uni saqlamaydi. OpenAI suiisteʼmolni aniqlash uchun API maʼlumotlarini cheklangan vaqt saqlashi mumkin. Davom etish orqali ovoz shu tarzda qayta ishlanishiga rozilik bildirasiz."
+            "value" : "«Gapirish»ni bosganingizda yozuv matnga aylantirish uchun iPhone va Reply AI serveri orqali OpenAI’ga (AQSh) yuboriladi. Reply AI uni saqlamaydi. OpenAI suiisteʼmolni aniqlash uchun API maʼlumotlarini cheklangan vaqt saqlashi mumkin. Davom etish orqali ovoz shu tarzda qayta ishlanishiga rozilik bildirasiz."
           }
         }
       }
@@ -413,25 +413,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open AI Reply on iPhone to accept the terms"
+            "value" : "Open Reply AI on iPhone to accept the terms"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Откройте AI Reply на iPhone и примите условия"
+            "value" : "Откройте Reply AI на iPhone и примите условия"
           }
         },
         "kk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iPhone-да AI Reply-ды ашып, шарттарды қабылдаңыз"
+            "value" : "iPhone-да Reply AI-ды ашып, шарттарды қабылдаңыз"
           }
         },
         "uz" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iPhone’da AI Reply’ni ochib, shartlarni qabul qiling"
+            "value" : "iPhone’da Reply AI’ni ochib, shartlarni qabul qiling"
           }
         }
       }
@@ -529,25 +529,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Turn on Full Access for the AI Reply keyboard"
+            "value" : "Turn on Full Access for the Reply AI keyboard"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Включите полный доступ для клавиатуры AI Reply"
+            "value" : "Включите полный доступ для клавиатуры Reply AI"
           }
         },
         "kk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AI Reply пернетақтасына толық рұқсатты қосыңыз"
+            "value" : "Reply AI пернетақтасына толық рұқсатты қосыңыз"
           }
         },
         "uz" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AI Reply klaviaturasi uchun to‘liq ruxsatni yoqing"
+            "value" : "Reply AI klaviaturasi uchun to‘liq ruxsatni yoqing"
           }
         }
       }
@@ -616,25 +616,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Allow the microphone for AI Reply in Watch Settings"
+            "value" : "Allow the microphone for Reply AI in Watch Settings"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Разрешите микрофон для AI Reply в настройках часов"
+            "value" : "Разрешите микрофон для Reply AI в настройках часов"
           }
         },
         "kk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сағат баптауларында AI Reply-ға микрофонға рұқсат беріңіз"
+            "value" : "Сағат баптауларында Reply AI-ға микрофонға рұқсат беріңіз"
           }
         },
         "uz" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Soat sozlamalarida AI Reply uchun mikrofonga ruxsat bering"
+            "value" : "Soat sozlamalarida Reply AI uchun mikrofonga ruxsat bering"
           }
         }
       }
@@ -848,25 +848,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AI Reply is unavailable. Try again"
+            "value" : "Reply AI is unavailable. Try again"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AI Reply недоступен, попробуйте ещё раз"
+            "value" : "Reply AI недоступен, попробуйте ещё раз"
           }
         },
         "kk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AI Reply қолжетімсіз, қайталап көріңіз"
+            "value" : "Reply AI қолжетімсіз, қайталап көріңіз"
           }
         },
         "uz" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AI Reply mavjud emas, qayta urinib ko‘ring"
+            "value" : "Reply AI mavjud emas, qayta urinib ko‘ring"
           }
         }
       }
@@ -877,25 +877,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sign in to AI Reply on iPhone"
+            "value" : "Sign in to Reply AI on iPhone"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Войдите в AI Reply на iPhone"
+            "value" : "Войдите в Reply AI на iPhone"
           }
         },
         "kk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iPhone-да AI Reply-ға кіріңіз"
+            "value" : "iPhone-да Reply AI-ға кіріңіз"
           }
         },
         "uz" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iPhone’da AI Reply’ga kiring"
+            "value" : "iPhone’da Reply AI’ga kiring"
           }
         }
       }
@@ -1022,25 +1022,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Update AI Reply on iPhone and Watch"
+            "value" : "Update Reply AI on iPhone and Watch"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Обновите AI Reply на iPhone и часах"
+            "value" : "Обновите Reply AI на iPhone и часах"
           }
         },
         "kk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iPhone мен сағаттағы AI Reply-ды жаңартыңыз"
+            "value" : "iPhone мен сағаттағы Reply AI-ды жаңартыңыз"
           }
         },
         "uz" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iPhone va soatdagi AI Reply’ni yangilang"
+            "value" : "iPhone va soatdagi Reply AI’ni yangilang"
           }
         }
       }
@@ -1109,25 +1109,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open AI Reply on iPhone to see your own personas too."
+            "value" : "Open Reply AI on iPhone to see your own personas too."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Откройте AI Reply на iPhone, чтобы здесь появились и ваши персоны."
+            "value" : "Откройте Reply AI на iPhone, чтобы здесь появились и ваши персоны."
           }
         },
         "kk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Өз персоналарыңыз да шығуы үшін iPhone-да AI Reply-ды ашыңыз."
+            "value" : "Өз персоналарыңыз да шығуы үшін iPhone-да Reply AI-ды ашыңыз."
           }
         },
         "uz" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bu yerda oʻz personalaringiz ham chiqishi uchun iPhone’da AI Reply’ni oching."
+            "value" : "Bu yerda oʻz personalaringiz ham chiqishi uchun iPhone’da Reply AI’ni oching."
           }
         }
       }
@@ -1167,25 +1167,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kazakh speech needs your iPhone and the AI Reply server. You can type instead."
+            "value" : "Kazakh speech needs your iPhone and the Reply AI server. You can type instead."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Для казахской речи нужны iPhone и сервер AI Reply. Можно ввести текстом."
+            "value" : "Для казахской речи нужны iPhone и сервер Reply AI. Можно ввести текстом."
           }
         },
         "kk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Қазақша сөйлеу үшін iPhone мен AI Reply сервері керек. Мәтінмен теруге болады."
+            "value" : "Қазақша сөйлеу үшін iPhone мен Reply AI сервері керек. Мәтінмен теруге болады."
           }
         },
         "uz" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Qozoqcha nutq uchun iPhone va AI Reply serveri kerak. Matn yozsangiz ham bo‘ladi."
+            "value" : "Qozoqcha nutq uchun iPhone va Reply AI serveri kerak. Matn yozsangiz ham bo‘ladi."
           }
         }
       }
@@ -1602,25 +1602,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Say what to write. AI Reply writes a new message."
+            "value" : "Say what to write. Reply AI writes a new message."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Скажите, что написать, — AI Reply составит новое сообщение."
+            "value" : "Скажите, что написать, — Reply AI составит новое сообщение."
           }
         },
         "kk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Не жазу керегін айтыңыз, AI Reply жаңа хабарлама құрастырады."
+            "value" : "Не жазу керегін айтыңыз, Reply AI жаңа хабарлама құрастырады."
           }
         },
         "uz" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nima yozishni ayting, AI Reply yangi xabar tuzadi."
+            "value" : "Nima yozishni ayting, Reply AI yangi xabar tuzadi."
           }
         }
       }
@@ -1805,25 +1805,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Turn on Full Access for the AI Reply keyboard."
+            "value" : "Turn on Full Access for the Reply AI keyboard."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Включите «Полный доступ» для клавиатуры AI Reply."
+            "value" : "Включите «Полный доступ» для клавиатуры Reply AI."
           }
         },
         "kk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AI Reply пернетақтасына «Толық рұқсат» беріңіз."
+            "value" : "Reply AI пернетақтасына «Толық рұқсат» беріңіз."
           }
         },
         "uz" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AI Reply klaviaturasi uchun «Toʻliq ruxsat»ni yoqing."
+            "value" : "Reply AI klaviaturasi uchun «Toʻliq ruxsat»ni yoqing."
           }
         }
       }
@@ -1863,25 +1863,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open the chat on iPhone and switch to the AI Reply keyboard."
+            "value" : "Open the chat on iPhone and switch to the Reply AI keyboard."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Откройте чат на iPhone и переключитесь на клавиатуру AI Reply."
+            "value" : "Откройте чат на iPhone и переключитесь на клавиатуру Reply AI."
           }
         },
         "kk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iPhone-да чатты ашып, AI Reply пернетақтасына ауысыңыз."
+            "value" : "iPhone-да чатты ашып, Reply AI пернетақтасына ауысыңыз."
           }
         },
         "uz" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iPhone’da chatni oching va AI Reply klaviaturasiga oʻting."
+            "value" : "iPhone’da chatni oching va Reply AI klaviaturasiga oʻting."
           }
         }
       }
@@ -2936,25 +2936,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Saved on iPhone. Open the AI Reply keyboard"
+            "value" : "Saved on iPhone. Open the Reply AI keyboard"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сохранено на iPhone. Откройте клавиатуру AI Reply"
+            "value" : "Сохранено на iPhone. Откройте клавиатуру Reply AI"
           }
         },
         "kk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iPhone-да сақталды. AI Reply пернетақтасын ашыңыз"
+            "value" : "iPhone-да сақталды. Reply AI пернетақтасын ашыңыз"
           }
         },
         "uz" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iPhone’da saqlandi. AI Reply klaviaturasini oching"
+            "value" : "iPhone’da saqlandi. Reply AI klaviaturasini oching"
           }
         }
       }

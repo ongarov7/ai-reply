@@ -15,7 +15,7 @@
   <sim-device :platform="platform" :label="variant">
 
     <div v-if="variant === 'welcome'" class="app-scroll" style="display:flex;flex-direction:column;justify-content:center;text-align:center">
-      <div class="mark" style="width:60px;height:60px;border-radius:18px;font-size:21px;margin:0 auto 18px">AI</div>
+      <img class="mark" src="/static/reply-ai-icon.png" alt="" style="width:60px;height:60px;border-radius:18px;margin:0 auto 18px">
       <h2 class="app-title">{{ t('sim.step.welcome_title') }}</h2>
       <p class="app-lede">{{ t('sim.step.welcome_body') }}</p>
       <button class="app-btn">{{ t('sim.action.continue') }}</button>
@@ -72,7 +72,7 @@
       </div>
       <div style="flex:1"></div>
       <div class="kbd">
-        <div class="kbd-bar"><span class="kbd-logo"><span class="mark">AI</span>AI Reply</span>
+        <div class="kbd-bar"><span class="kbd-logo"><img class="mark" src="/static/reply-ai-icon.png" alt="">Reply AI</span>
           <span class="kbd-chip is-on">{{ t('sim.template.client') }}</span>
           <span class="kbd-lang">RU</span></div>
         <div class="kbd-panel">

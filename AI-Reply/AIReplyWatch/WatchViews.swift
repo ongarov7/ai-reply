@@ -43,9 +43,9 @@ struct WatchRootView: View {
     }
 
     private var title: Text {
-        guard model.stage == .ready else { return Text(verbatim: "AI Reply") }
+        guard model.stage == .ready else { return Text(verbatim: "Reply AI") }
         switch model.page {
-        case .home:                return Text(verbatim: "AI Reply")
+        case .home:                return Text(verbatim: "Reply AI")
         case .persona(let choice): return Text(verbatim: choice.name)
         case .newMessage:          return Text("watch.mode.new")
         }

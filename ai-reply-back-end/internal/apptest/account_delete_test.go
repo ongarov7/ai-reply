@@ -380,7 +380,7 @@ func TestAccountPagesRender(t *testing.T) {
 	for _, locale := range []string{"kk", "ru", "en", "uz"} {
 		status, body := fetch(t, h, "/account/delete?lang="+locale)
 		if status != http.StatusOK || !strings.Contains(body, `id="delete-account"`) ||
-			!strings.Contains(body, "AI Reply") || strings.Contains(body, "delete.") {
+			!strings.Contains(body, "Reply AI") || strings.Contains(body, "delete.") {
 			t.Fatalf("/account/delete %s: %d", locale, status)
 		}
 		status, body = fetch(t, h, "/support?lang="+locale)

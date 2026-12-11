@@ -22,10 +22,19 @@ struct StoreProduct: Equatable, Sendable {
 /// comes back at every launch, which is how a grant that did not reach the
 /// server is never lost.
 struct StoreTransaction: Sendable {
+    struct Conversion: Sendable {
+        let date: Date
+        let accountToken: UUID
+        let amount: Decimal
+        let currency: String
+        let isSubscription: Bool
+    }
+
     let id: String
     let productID: String
     /// `VerificationResult.jwsRepresentation`, which the server verifies itself.
     let signedTransaction: String
+    var conversion: Conversion? = nil
     let finish: @Sendable () async -> Void
 }
 
@@ -170,8 +179,19 @@ struct AppStoreClient: StoreKitClient {
             id: String(transaction.id),
             productID: transaction.productID,
             signedTransaction: verification.jwsRepresentation,
+            conversion: conversion(from: transaction),
             finish: { await transaction.finish() }
         )
+    }
+
+    private static func conversion(from transaction: Transaction) -> StoreTransaction.Conversion? {
+        guard transaction.environment == .production || transaction.environment == .sandbox,
+              transaction.reason == .purchase, transaction.ownershipType == .purchased,
+              transaction.revocationDate == nil, let accountToken = transaction.appAccountToken,
+              let amount = transaction.price, let currency = transaction.currency?.identifier else { return nil }
+        return StoreTransaction.Conversion(date: transaction.purchaseDate, accountToken: accountToken,
+                                           amount: amount, currency: currency,
+                                           isSubscription: transaction.productType == .autoRenewable)
     }
 }
 

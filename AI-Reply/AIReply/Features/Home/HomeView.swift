@@ -55,7 +55,7 @@ struct HomeView: View {
                 Button { voice.open() } label: {
                     Image(systemName: voice.isCapturing ? "waveform" : "mic.fill")
                 }
-                .accessibilityLabel("AI Reply Voice")
+                .accessibilityLabel("Reply AI Voice")
                 .accessibilityIdentifier("home.voice")
             }
             ToolbarItem(placement: .topBarTrailing) {

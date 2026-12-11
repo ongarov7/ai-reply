@@ -222,7 +222,7 @@ struct KeyboardVoiceStrings {
     private func text(_ en: String, _ ru: String, _ kk: String, _ uz: String) -> String {
         switch language { case .english: return en; case .russian: return ru; case .kazakh: return kk; case .uzbek: return uz }
     }
-    var name: String { "AI Reply Voice" }
+    var name: String { "Reply AI Voice" }
     var speak: String { text("Speak…", "Говорите…", "Айтыңыз…", "Gapiring…") }
     var speakReply: String { text("Say what to reply…", "Скажите, что ответить…", "Не жауап беретініңізді айтыңыз…", "Nima deb javob berishni ayting…") }
     var pasteShort: String { text("Reply to copied message", "Ответить на скопированное", "Көшірілгенге жауап беру", "Nusxalangan xabarga javob") }
@@ -240,7 +240,7 @@ struct KeyboardVoiceStrings {
         let preview = flat.count > 60 ? String(flat.prefix(60)) + "…" : flat
         return text("Replying to “\(preview)”", "Ответ на «\(preview)»", "Жауап: «\(preview)»", "Javob: «\(preview)»")
     }
-    var ownReplyCopied: String { text("That’s a response from AI Reply. Copy the other person’s message, then try again.", "В буфере ответ AI Reply. Скопируйте сообщение собеседника и повторите.", "Буферде AI Reply жауабы тұр. Әңгімелесушінің хабарламасын көшіріп, қайталаңыз.", "Buferda AI Reply javobi turibdi. Suhbatdosh xabarini nusxalab, qayta urining.") }
+    var ownReplyCopied: String { text("That’s a response from Reply AI. Copy the other person’s message, then try again.", "В буфере ответ Reply AI. Скопируйте сообщение собеседника и повторите.", "Буферде Reply AI жауабы тұр. Әңгімелесушінің хабарламасын көшіріп, қайталаңыз.", "Buferda Reply AI javobi turibdi. Suhbatdosh xabarini nusxalab, qayta urining.") }
     var finishDraftFirst: String { text("Close the current draft to review the voice response.", "Закройте текущий черновик, чтобы посмотреть голосовой ответ.", "Дауыс жауабын қарау үшін ағымдағы нобайды жабыңыз.", "Ovozli javobni ko‘rish uchun joriy qoralamani yoping.") }
     var insert: String { text("Insert", "Вставить", "Кірістіру", "Kiritish") }
     var review: String { text("Review and edit", "Посмотреть и изменить", "Көру және өзгерту", "Ko‘rish va tahrirlash") }
@@ -251,10 +251,10 @@ struct KeyboardVoiceStrings {
     var finish: String { text("Finish and generate", "Закончить и создать ответ", "Аяқтау және жауап жасау", "Tugatish va javob yaratish") }
     var pause: String { text("Pause recording", "Приостановить запись", "Жазуды кідірту", "Yozishni pauza qilish") }
     var stop: String { text("Stop voice session", "Остановить голосовой сеанс", "Дауыс сеансын тоқтату", "Ovoz seansini to‘xtatish") }
-    var menu: String { text("AI Reply Voice menu", "Меню AI Reply Voice", "AI Reply Voice мәзірі", "AI Reply Voice menyusi") }
+    var menu: String { text("Reply AI Voice menu", "Меню Reply AI Voice", "Reply AI Voice мәзірі", "Reply AI Voice menyusi") }
     var menuHint: String { text("Copied message, pause and cancel.", "Скопированное сообщение, пауза и отмена.", "Көшірілген хабарлама, кідірту және бас тарту.", "Nusxalangan xabar, pauza va bekor qilish.") }
     var useCopiedMessage: String { text("Use copied message as context", "Использовать скопированное сообщение", "Көшірілген хабарламаны пайдалану", "Nusxalangan xabardan foydalanish") }
-    var startInstructions: String { text("Start AI Reply Voice from Control Center or the AI Reply app. The keyboard cannot turn on the microphone.", "Запустите AI Reply Voice из Пункта управления или приложения AI Reply. Клавиатура не может включать микрофон.", "AI Reply Voice қызметін Басқару орталығынан немесе AI Reply қолданбасынан іске қосыңыз. Пернетақта микрофонды қоса алмайды.", "AI Reply Voice’ni Boshqaruv markazi yoki AI Reply ilovasidan ishga tushiring. Klaviatura mikrofonni yoqa olmaydi.") }
+    var startInstructions: String { text("Start Reply AI Voice from Control Center or the Reply AI app. The keyboard cannot turn on the microphone.", "Запустите Reply AI Voice из Пункта управления или приложения Reply AI. Клавиатура не может включать микрофон.", "Reply AI Voice қызметін Басқару орталығынан немесе Reply AI қолданбасынан іске қосыңыз. Пернетақта микрофонды қоса алмайды.", "Reply AI Voice’ni Boshqaruv markazi yoki Reply AI ilovasidan ishga tushiring. Klaviatura mikrofonni yoqa olmaydi.") }
     var fullAccess: String { text("Allow Full Access in iOS keyboard settings to receive voice responses. Normal typing is still available.", "Разрешите полный доступ в настройках клавиатуры iOS, чтобы получать голосовые ответы. Обычный ввод доступен.", "Дауыс жауаптарын алу үшін iOS пернетақта баптауларында толық рұқсат беріңіз. Қалыпты теру қолжетімді.", "Ovozli javoblarni olish uchun iOS klaviatura sozlamalarida to‘liq kirishga ruxsat bering. Oddiy yozish mavjud.") }
     var confirmConversation: String { text("This response may belong to a different conversation. Review it before inserting into the current chat.", "Этот ответ может относиться к другому чату. Проверьте его перед вставкой в текущий разговор.", "Бұл жауап басқа чатқа қатысты болуы мүмкін. Ағымдағы чатқа кірістірмес бұрын тексеріңіз.", "Bu javob boshqa suhbatga tegishli bo‘lishi mumkin. Joriy chatga kiritishdan oldin tekshiring.") }
     var confirmReplaceDraft: String { text("Replace the draft currently open in the keyboard with the voice response?", "Заменить текущий черновик в клавиатуре голосовым ответом?", "Пернетақтадағы ағымдағы нобайды дауыс жауабымен ауыстыру керек пе?", "Klaviaturada ochiq qoralama ovozli javob bilan almashtirilsinmi?") }
@@ -266,9 +266,9 @@ struct KeyboardVoiceStrings {
         case .transcribing: return text("Transcribing…", "Распознаю речь…", "Сөз танылуда…", "Nutq tanilmoqda…")
         case .generating: return text("Generating response…", "Создаю ответ…", "Жауап жасалуда…", "Javob yaratilmoqda…")
         case .responseReady: return text("Response ready", "Ответ готов", "Жауап дайын", "Javob tayyor")
-        case .paused: return text("Recording paused. Resume in AI Reply.", "Запись приостановлена. Продолжите в AI Reply.", "Жазу кідіртілді. AI Reply ішінде жалғастырыңыз.", "Yozish pauzada. AI Reply’da davom eting.")
+        case .paused: return text("Recording paused. Resume in Reply AI.", "Запись приостановлена. Продолжите в Reply AI.", "Жазу кідіртілді. Reply AI ішінде жалғастырыңыз.", "Yozish pauzada. Reply AI’da davom eting.")
         case .stopped: return text("Recording stopped", "Запись остановлена", "Жазу тоқтатылды", "Yozish to‘xtatildi")
-        case .error: return text("Voice session interrupted. Open AI Reply.", "Голосовой сеанс прерван. Откройте AI Reply.", "Дауыс сеансы үзілді. AI Reply ашыңыз.", "Ovoz seansi uzildi. AI Reply’ni oching.")
+        case .error: return text("Voice session interrupted. Open Reply AI.", "Голосовой сеанс прерван. Откройте Reply AI.", "Дауыс сеансы үзілді. Reply AI ашыңыз.", "Ovoz seansi uzildi. Reply AI’ni oching.")
         }
     }
 }

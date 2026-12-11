@@ -45,8 +45,8 @@ func TestAppInformationRouteInAllLocalesAndPrefixes(t *testing.T) {
 	for _, prefix := range []string{"", "/sandbox"} {
 		handler := appInfoFixture(t, prefix, storeURL)
 		for locale, title := range map[string]string{
-			"ru": "AI Reply для iPhone", "kk": "iPhone үшін AI Reply",
-			"en": "AI Reply for iPhone", "uz": "iPhone uchun AI Reply",
+			"ru": "Reply AI для iPhone", "kk": "iPhone үшін Reply AI",
+			"en": "Reply AI for iPhone", "uz": "iPhone uchun Reply AI",
 		} {
 			t.Run(prefix+"/"+locale, func(t *testing.T) {
 				w := httptest.NewRecorder()
@@ -56,6 +56,8 @@ func TestAppInformationRouteInAllLocalesAndPrefixes(t *testing.T) {
 				}
 				body := w.Body.String()
 				for _, want := range []string{`<html lang="` + locale + `">`, "<h1>" + title + "</h1>",
+					`<span class="logo-name">Reply AI</span>`, `src="` + prefix + `/static/reply-ai-icon.png"`,
+					`href="` + prefix + `/static/reply-ai-icon.png" type="image/png"`,
 					`href="` + prefix + `/support?lang=` + locale + `"`, `href="` + prefix + `/privacy?lang=` + locale + `"`,
 					`href="` + prefix + `/offer?lang=` + locale + `"`, `href="mailto:help@example.test"`,
 					`href="` + storeURL + `"`, `src="` + prefix + `/static/landing.js?v=`} {
@@ -72,7 +74,7 @@ func TestAppInformationRouteInAllLocalesAndPrefixes(t *testing.T) {
 				for _, match := range regexp.MustCompile(`href="([^"]+)"`).FindAllStringSubmatch(body, -1) {
 					link := html.UnescapeString(match[1])
 					allowed := link == storeURL || link == "mailto:help@example.test" ||
-						strings.HasPrefix(link, prefix+"/static/landing.css?v=") || link == prefix+"/static/favicon.svg" ||
+						strings.HasPrefix(link, prefix+"/static/landing.css?v=") || link == prefix+"/static/reply-ai-icon.png" ||
 						strings.HasPrefix(link, "?lang=")
 					for _, page := range []string{"support", "privacy", "offer"} {
 						allowed = allowed || link == prefix+"/"+page+"?lang="+locale

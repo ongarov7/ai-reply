@@ -21,7 +21,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>AI Reply</string>
+	<string>Reply AI</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -33,7 +33,7 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.3.3</string>
+	<string>1.3.4</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -56,9 +56,33 @@
 				<string>aireply</string>
 			</array>
 		</dict>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>meta-app-events</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>fb3136188636585456</string>
+			</array>
+		</dict>
 	</array>
 	<key>CFBundleVersion</key>
-	<string>48</string>
+	<string>49</string>
+	<key>FBSDKAutoLogMetaDataEnabled</key>
+	<false/>
+	<key>FBSDKAutoLogProductImprovementEnabled</key>
+	<false/>
+	<key>FacebookAdvertiserIDCollectionEnabled</key>
+	<false/>
+	<key>FacebookAppID</key>
+	<string>3136188636585456</string>
+	<key>FacebookAutoLogAppEventsEnabled</key>
+	<false/>
+	<key>FacebookClientToken</key>
+	<string>c16241fd4edffe2d00c4fada4bd53267</string>
+	<key>FacebookDisplayName</key>
+	<string>AI-Reply</string>
 	<key>FirebaseAppDelegateProxyEnabled</key>
 	<false/>
 	<key>FirebaseMessagingAutoInitEnabled</key>
@@ -68,9 +92,17 @@
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>AI Reply records only after you start dictation. An active voice session can continue while you use another app. Voice instructions are sent through AI Reply to OpenAI for transcription. You can stop recording in the app or Dynamic Island.</string>
+	<string>Reply AI records only after you start dictation. An active voice session can continue while you use another app. Voice instructions are sent through Reply AI to OpenAI for transcription. You can stop recording in the app or Dynamic Island.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>AI Reply turns your dictation into text with Apple speech recognition. When on-device recognition is unavailable for your language, Apple's speech service processes the audio, and AI Reply receives only the text.</string>
+	<string>Reply AI turns your dictation into text with Apple speech recognition. When on-device recognition is unavailable for your language, Apple's speech service processes the audio, and Reply AI receives only the text.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
+	<key>NSUserTrackingUsageDescription</key>
+	<string>Allow Reply AI to share app activity with Meta to measure how well our ads work.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+	</array>
 	<key>UILaunchScreen</key>
 	<dict/>
 	<key>UIRequiresFullScreen</key>
@@ -78,12 +110,6 @@
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
-	</array>
-	<key>NSSupportsLiveActivities</key>
-	<true/>
-	<key>UIBackgroundModes</key>
-	<array>
-		<string>audio</string>
 	</array>
 </dict>
 </plist>

@@ -13,7 +13,7 @@ struct AIReplyVoiceWidgetBundle: WidgetBundle {
     }
 }
 
-/// AI Reply's conversation bubbles with a microphone. Control Center and the
+/// Reply AI's conversation bubbles with a microphone. Control Center and the
 /// Dynamic Island draw it in SpringBoard, outside this process, which only
 /// resolves a custom symbol built as a variable template (Ultralight-S,
 /// Regular-S, Black-S). Build 31's single Regular-M glyph drew an empty circle.
@@ -24,17 +24,17 @@ struct AIReplyVoiceControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: "kz.ai-reply.voice.start") {
             ControlWidgetButton(action: StartVoiceAssistantIntent()) {
-                Label("AI Reply Voice", image: brandSymbol)
+                Label("Reply AI Voice", image: brandSymbol)
             }
         }
-        .displayName("AI Reply Voice")
-        .description("Start a voice instruction without opening AI Reply after first-time setup.")
+        .displayName("Reply AI Voice")
+        .description("Start a voice instruction without opening Reply AI after first-time setup.")
     }
 }
 
 /// Status, a running timer and the essential buttons. The Lock Screen and the
 /// Dynamic Island never carry the instruction, message or response: the live
-/// words are shown in the AI Reply keyboard and app (see the privacy policy).
+/// words are shown in the Reply AI keyboard and app (see the privacy policy).
 struct AIReplyVoiceLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: VoiceAssistantAttributes.self) { context in
@@ -50,7 +50,7 @@ struct AIReplyVoiceLiveActivity: Widget {
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
                     Label {
-                        Text(verbatim: "AI Reply")
+                        Text(verbatim: "Reply AI")
                     } icon: {
                         Image(brandSymbol)
                     }
@@ -86,7 +86,7 @@ struct AIReplyVoiceLiveActivity: Widget {
             } compactLeading: {
                 Image(brandSymbol)
                     .foregroundStyle(.blue)
-                    .accessibilityLabel(Text(verbatim: "AI Reply Voice"))
+                    .accessibilityLabel(Text(verbatim: "Reply AI Voice"))
             } compactTrailing: {
                 if state.isRecording, let start = state.recordingStartedAt {
                     RecordingTimer(start: start, end: state.deadline)
@@ -138,7 +138,7 @@ private struct VoiceLockScreenView: View {
                 .frame(width: 40, height: 40)
                 .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(verbatim: "AI Reply Voice")
+                    Text(verbatim: "Reply AI Voice")
                         .font(.headline)
                         .lineLimit(1)
                     Text(copy.status(state.phase))
@@ -345,13 +345,13 @@ struct VoiceActivityCopy {
     func detail(_ phase: String) -> String {
         switch phase {
         case "transcribing", "generating":
-            return text("The reply will appear in the AI Reply keyboard.", "Ответ появится в клавиатуре AI Reply.", "Жауап AI Reply пернетақтасында шығады.", "Javob AI Reply klaviaturasida chiqadi.")
+            return text("The reply will appear in the Reply AI keyboard.", "Ответ появится в клавиатуре Reply AI.", "Жауап Reply AI пернетақтасында шығады.", "Javob Reply AI klaviaturasida chiqadi.")
         case "responseReady":
-            return text("Open the AI Reply keyboard and tap Insert.", "Откройте клавиатуру AI Reply и нажмите «Вставить».", "AI Reply пернетақтасын ашып, «Кірістіру» түймесін басыңыз.", "AI Reply klaviaturasini ochib, «Kiritish»ni bosing.")
+            return text("Open the Reply AI keyboard and tap Insert.", "Откройте клавиатуру Reply AI и нажмите «Вставить».", "Reply AI пернетақтасын ашып, «Кірістіру» түймесін басыңыз.", "Reply AI klaviaturasini ochib, «Kiritish»ni bosing.")
         case "error":
-            return text("Open AI Reply to try again.", "Откройте AI Reply, чтобы повторить.", "Қайталау үшін AI Reply ашыңыз.", "Qayta urinish uchun AI Reply’ni oching.")
+            return text("Open Reply AI to try again.", "Откройте Reply AI, чтобы повторить.", "Қайталау үшін Reply AI ашыңыз.", "Qayta urinish uchun Reply AI’ni oching.")
         case "paused":
-            return text("Continue in AI Reply.", "Продолжите в AI Reply.", "AI Reply ішінде жалғастырыңыз.", "AI Reply’da davom eting.")
+            return text("Continue in Reply AI.", "Продолжите в Reply AI.", "Reply AI ішінде жалғастырыңыз.", "Reply AI’da davom eting.")
         default:
             return text("The microphone starts in a moment.", "Микрофон включится через мгновение.", "Микрофон бірден қосылады.", "Mikrofon hozir yoqiladi.")
         }

@@ -227,18 +227,18 @@ private struct VoiceControlCenterPractice: View {
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
             let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !query.isEmpty, "AI Reply".localizedCaseInsensitiveContains(query) {
-                action("AI Reply Voice", icon: "mic.fill", next: .finish)
+            if !query.isEmpty, "Reply AI".localizedCaseInsensitiveContains(query) {
+                action("Reply AI Voice", icon: "mic.fill", next: .finish)
             } else {
-                Button("tutorial.voice.practice.typeName") { search = "AI Reply" }
+                Button("tutorial.voice.practice.typeName") { search = "Reply AI" }
                     .buttonStyle(.dsText)
             }
         case .finish:
-            Label("AI Reply Voice", systemImage: "mic.fill")
+            Label("Reply AI Voice", systemImage: "mic.fill")
                 .font(.headline)
             action("tutorial.voice.practice.finish", icon: "checkmark", next: .start)
         case .start:
-            action("AI Reply Voice", icon: "mic.fill", next: .dictation)
+            action("Reply AI Voice", icon: "mic.fill", next: .dictation)
         case .dictation:
             action("common.done", icon: "checkmark", next: .done)
         case .done:

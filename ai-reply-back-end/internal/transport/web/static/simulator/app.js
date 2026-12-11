@@ -43,7 +43,7 @@
       },
       title: function () {
         var route = SIM.routes.filter(function (r) { return r.name === state.route.name; })[0];
-        return route ? t(route.key) : "AI Reply";
+        return route ? t(route.key) : "Reply AI";
       },
       routeIndex: function () {
         for (var i = 0; i < SIM.routes.length; i++) {
@@ -100,8 +100,8 @@
   <div class="scrim" v-if="state.sidebarOpen" @click="state.sidebarOpen = false"></div>
 
   <aside class="sidebar" :class="{ 'is-open': state.sidebarOpen }" :aria-label="t('sim.a11y.nav')">
-    <div class="brand"><span class="mark">AI</span>
-      <span class="brand-text"><b>AI Reply</b><span>{{ t('sim.title') }}</span></span></div>
+    <div class="brand"><img class="mark" src="/static/reply-ai-icon.png" alt="">
+      <span class="brand-text"><b>Reply AI</b><span>{{ t('sim.title') }}</span></span></div>
 
     <template v-for="group in groups" :key="group.name">
       <div class="nav-group">{{ groupLabel(group.name) }}</div>

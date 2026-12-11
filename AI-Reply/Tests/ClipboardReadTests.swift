@@ -73,10 +73,10 @@ final class ClipboardReadTests: XCTestCase {
     /// (Preferences.app CFBundleDisplayName and PSSystemPolicy
     /// PASTE_BETWEEN_APPS). iOS has no Uzbek, so Uzbek uses the English labels.
     private static let pasteSettingPath: [AppLanguage: String] = [
-        .english: "Settings ▸ AI Reply ▸ Paste from Other Apps",
-        .russian: "«Настройки» ▸ AI Reply ▸ «Вставка из других приложений»",
-        .kazakh: "«Реттеулер» ▸ AI Reply ▸ «Басқа қолданбалардан көшіріп қою»",
-        .uzbek: "Settings ▸ AI Reply ▸ Paste from Other Apps"
+        .english: "Settings ▸ Reply AI ▸ Paste from Other Apps",
+        .russian: "«Настройки» ▸ Reply AI ▸ «Вставка из других приложений»",
+        .kazakh: "«Реттеулер» ▸ Reply AI ▸ «Басқа қолданбалардан көшіріп қою»",
+        .uzbek: "Settings ▸ Reply AI ▸ Paste from Other Apps"
     ]
 
     /// The keyboard's refusal and the app's paste help send the user to the
@@ -88,7 +88,7 @@ final class ClipboardReadTests: XCTestCase {
             let path = Self.pasteSettingPath[language]!
             XCTAssertTrue(AIReplyStrings.forLanguage(language).pasteDenied.contains(path), "keyboard, \(language.rawValue)")
             // The app's paste help page names the same path and iOS's own
-            // option. It keeps "AI Reply" on one line with a no-break space.
+            // option. It keeps "Reply AI" on one line with a no-break space.
             let page = settings.localized("pasteHelp.path").replacingOccurrences(of: "\u{00A0}", with: " ")
             XCTAssertTrue(page.contains(path), "paste help, \(language.rawValue): \(page)")
             let option = language == .russian ? "«Разрешать»" : language == .kazakh ? "«Рұқсат бар»" : "Allow"

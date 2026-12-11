@@ -352,7 +352,7 @@ func (s *CheckoutService) start(ctx context.Context, userID, code, idempotency s
 		if _, err = rand.Read(rnID[:]); err != nil {
 			return ErrUnavailable
 		}
-		fields := url.Values{"AMOUNT": {amount}, "CURRENCY": {CurrencyKZT}, "ORDER": {o.bankOrder}, "MERCH_RN_ID": {strings.ToUpper(hex.EncodeToString(rnID[:]))}, "DESC": {"AI Reply " + p.Code}, "MERCHANT": {s.cfg.Merchant}, "MERCH_NAME": {s.cfg.MerchantName}, "TERMINAL": {s.cfg.Terminal}, "MERCH_GMT": {"0"}, "TIMESTAMP": {now.Format("20060102150405")}, "TRTYPE": {"1"}, "NONCE": {strings.ToUpper(hex.EncodeToString(nonce[:]))}, "LANG": {"ru"}, "BACKREF": {s.baseURL() + "/api/v1/payments/bcc/orders/" + o.ID + "/return?state=" + url.QueryEscape(state)}, "NOTIFY_URL": {s.baseURL() + "/api/v1/payments/bcc/notify"}}
+		fields := url.Values{"AMOUNT": {amount}, "CURRENCY": {CurrencyKZT}, "ORDER": {o.bankOrder}, "MERCH_RN_ID": {strings.ToUpper(hex.EncodeToString(rnID[:]))}, "DESC": {"Reply AI " + p.Code}, "MERCHANT": {s.cfg.Merchant}, "MERCH_NAME": {s.cfg.MerchantName}, "TERMINAL": {s.cfg.Terminal}, "MERCH_GMT": {"0"}, "TIMESTAMP": {now.Format("20060102150405")}, "TRTYPE": {"1"}, "NONCE": {strings.ToUpper(hex.EncodeToString(nonce[:]))}, "LANG": {"ru"}, "BACKREF": {s.baseURL() + "/api/v1/payments/bcc/orders/" + o.ID + "/return?state=" + url.QueryEscape(state)}, "NOTIFY_URL": {s.baseURL() + "/api/v1/payments/bcc/notify"}}
 		if p.Kind == "subscription" {
 			fields.Set("MERCH_TRAN_STATE", "S")
 			fields.Set("RECUR_FREQ", fmt.Sprint(periodDays(p)))

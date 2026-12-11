@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		5E74A4A3CDA11040A2214496 /* FacebookCore in Frameworks */ = {isa = PBXBuildFile; productRef = 53FEDBBF1F7B93B349DFE6ED /* FacebookCore */; };
+		E26EB68CEB4DD482C1A1982D /* MetaAppEvents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C3135A69671D350F1256161 /* MetaAppEvents.swift */; };
+		21FFC092A41354A9B12F2669 /* Meta-SDK-License.txt in Resources */ = {isa = PBXBuildFile; fileRef = 89D1F083DC9AC0530FD33DAE /* Meta-SDK-License.txt */; };
 		00336B13CDB41EBF20445497 /* WatchVoiceProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA78E2CAE3642524EDFB9DD0 /* WatchVoiceProtocol.swift */; };
 		01B9F4CDCCDDFD2D4BD97650 /* KeyboardTyping.swift in Sources */ = {isa = PBXBuildFile; fileRef = C09C0AE3852C149085890DC1 /* KeyboardTyping.swift */; };
 		02AB26A769D5C3D8F91A8EF3 /* TypingStringsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C198331F346A582FB275264 /* TypingStringsTests.swift */; };
@@ -432,6 +435,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		7C3135A69671D350F1256161 /* MetaAppEvents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetaAppEvents.swift; sourceTree = "<group>"; };
+		89D1F083DC9AC0530FD33DAE /* Meta-SDK-License.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Meta-SDK-License.txt"; sourceTree = "<group>"; };
 		00522FD16FE57B903CFB1BB0 /* ProductEvents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductEvents.swift; sourceTree = "<group>"; };
 		007CAE30B84E19B48967E9DA /* TemplateListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TemplateListView.swift; sourceTree = "<group>"; };
 		01AE216DAD1535CDFF8D133B /* WatchAudioRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchAudioRecorder.swift; sourceTree = "<group>"; };
@@ -747,6 +752,7 @@
 				ED62C798366009896ECE9EE1 /* GoogleSignIn in Frameworks */,
 				C06927DFF7C819518B8AB055 /* FirebaseCore in Frameworks */,
 				FD7BF7EA41A1203B3C3B474F /* FirebaseMessaging in Frameworks */,
+				5E74A4A3CDA11040A2214496 /* FacebookCore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1043,6 +1049,7 @@
 			children = (
 				A301AD572AE5FB646DD9F3DD /* Assets.xcassets */,
 				81CB1970417EAEB08EB41373 /* InfoPlist.xcstrings */,
+				89D1F083DC9AC0530FD33DAE /* Meta-SDK-License.txt */,
 				2E52AC5449FEDDEE2B8129A8 /* Localizable.xcstrings */,
 				E7A9B0C6F0C10B1D95F888E7 /* Tutorials */,
 			);
@@ -1152,6 +1159,7 @@
 			isa = PBXGroup;
 			children = (
 				9FA30E63832D85C25C68804F /* AIReplyApp.swift */,
+				7C3135A69671D350F1256161 /* MetaAppEvents.swift */,
 				0BEA3D3801295739AEC4DCF9 /* AppSettings.swift */,
 				A2119DA8B847AA38706B3AD7 /* CrashDiagnostics.swift */,
 				EB7EAEEE88EE09A7A9927753 /* DebugPreviews.swift */,
@@ -1425,6 +1433,7 @@
 				D6209F6A0088D381F6C59B09 /* Resources */,
 				D125F1DEE264EBB6EDDB658E /* Frameworks */,
 				F5EB05726054928BF5FDEC86 /* Embed Foundation Extensions */,
+				4EF5C2523AE127A29284C48D /* Prepare Meta frameworks */,
 				DF84AC135F17DFFF599C7249 /* Firebase config */,
 				A0A687EEE216B80FF34B2A3D /* Embed Watch Content */,
 			);
@@ -1440,6 +1449,7 @@
 				64754AB6F783FD7CE60DC9A1 /* GoogleSignIn */,
 				8E63E1F48385EE31411228C6 /* FirebaseCore */,
 				AC6DEC8781EA6DD173A05B4D /* FirebaseMessaging */,
+				53FEDBBF1F7B93B349DFE6ED /* FacebookCore */,
 			);
 			productName = AIReply;
 			productReference = 9BD51094A5D0AE5A7214A53A /* AIReply.app */;
@@ -1523,6 +1533,7 @@
 			packageReferences = (
 				C3AFE5EF2AABAC562CF2D80B /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
 				A05A7E06031061F11BBA887E /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */,
+				FC74034F8B4FA21EBD370E7D /* XCRemoteSwiftPackageReference "facebook-ios-sdk" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = FCC92F39FFA303C939DFD6B0 /* Products */;
@@ -1581,6 +1592,7 @@
 			files = (
 				84FB3DEC26F06F5650AC3549 /* Assets.xcassets in Resources */,
 				D6A162E91837957DB3ED26B2 /* InfoPlist.xcstrings in Resources */,
+				21FFC092A41354A9B12F2669 /* Meta-SDK-License.txt in Resources */,
 				39325F9CAB90B0BDF6FBAE0A /* Localizable.xcstrings in Resources */,
 				B541ECC352FEB1E2B151C2A2 /* PrivacyInfo.xcprivacy in Resources */,
 				DA314BB31E6AF55F8B8AB0AE /* paste-permission-en.mp4 in Resources */,
@@ -1602,6 +1614,22 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
+		4EF5C2523AE127A29284C48D /* Prepare Meta frameworks */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"$(TARGET_BUILD_DIR)/$(FRAMEWORKS_FOLDER_PATH)/FBAEMKit.framework/FBAEMKit",
+				"$(TARGET_BUILD_DIR)/$(FRAMEWORKS_FOLDER_PATH)/FBSDKCoreKit.framework/FBSDKCoreKit",
+				"$(TARGET_BUILD_DIR)/$(FRAMEWORKS_FOLDER_PATH)/FBSDKCoreKit_Basics.framework/FBSDKCoreKit_Basics",
+			);
+			name = "Prepare Meta frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "/bin/sh \"$PROJECT_DIR/Config/prepare-meta-frameworks.sh\"";
+		};
 		DF84AC135F17DFFF599C7249 /* Firebase config */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
@@ -1830,6 +1858,7 @@
 				22F15C3C02F42E4098819624 /* AIConfiguration.swift in Sources */,
 				A695CC0077770DAB3E9A2F34 /* AILimits.swift in Sources */,
 				BDA7E6FFED3A5E6C18131F75 /* AIReplyApp.swift in Sources */,
+				E26EB68CEB4DD482C1A1982D /* MetaAppEvents.swift in Sources */,
 				CE9B6A3980A50D46C2C537FA /* AIReplyError.swift in Sources */,
 				733EBA1001B06E01604AE508 /* AIReplyService.swift in Sources */,
 				7C226A5CD29188B4ABCBAFBC /* AIReplyStrings.swift in Sources */,
@@ -2456,6 +2485,14 @@
 				minimumVersion = 12.0.0;
 			};
 		};
+		FC74034F8B4FA21EBD370E7D /* XCRemoteSwiftPackageReference "facebook-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/meta/facebook-ios-sdk";
+			requirement = {
+				kind = exactVersion;
+				version = 19.0.1;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -2473,6 +2510,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = C3AFE5EF2AABAC562CF2D80B /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseMessaging;
+		};
+		53FEDBBF1F7B93B349DFE6ED /* FacebookCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = FC74034F8B4FA21EBD370E7D /* XCRemoteSwiftPackageReference "facebook-ios-sdk" */;
+			productName = FacebookCore;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

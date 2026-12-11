@@ -105,7 +105,7 @@ class FakeElement {
   close() { this.open = false; }
 }
 class FakeDocument {
-  constructor() { this.ids = new Map(); this.all = []; this.listeners = {}; this.title = 'Личный кабинет — AI Reply'; this.hidden = false; this.activeElement = null; }
+  constructor() { this.ids = new Map(); this.all = []; this.listeners = {}; this.title = 'Личный кабинет — Reply AI'; this.hidden = false; this.activeElement = null; }
   // Like the account tests, an id the fixture did not build still resolves.
   getElementById(id) { if (!this.ids.has(id)) this.createElement('div').id = id; return this.ids.get(id); }
   createElement(tag) { return new FakeElement(this, tag); }
@@ -377,7 +377,7 @@ test('hash routing shows one section, follows features and never trusts other fr
   assert.equal(f.document.querySelectorAll('[data-header-sign-in]')[0].hidden, true, 'no «Sign in» button while signed in');
   await f.signOut();
   assert.equal(f.document.querySelectorAll('[data-header-sign-in]')[0].hidden, false);
-  assert.equal(f.document.title, 'Личный кабинет — AI Reply');
+  assert.equal(f.document.title, 'Личный кабинет — Reply AI');
 });
 
 test('/payment opens the balance section by default', async () => {

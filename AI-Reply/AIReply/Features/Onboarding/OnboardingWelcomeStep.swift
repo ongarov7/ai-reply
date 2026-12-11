@@ -1,7 +1,7 @@
 import AVFAudio
 import SwiftUI
 
-/// «Твой личный ассистент в переписке»: what AI Reply does in one example
+/// «Твой личный ассистент в переписке»: what Reply AI does in one example
 /// and three steps, and the two ways in.
 ///
 /// Сәлемдесу экраны: бір мысал, үш қадам және екі жол.
@@ -49,7 +49,7 @@ struct OnboardingWelcomeStep: View {
     private var topBar: some View {
         HStack(spacing: DS.Spacing.xs) {
             AppMarkView(size: 30)
-            Text(verbatim: "AI Reply")
+            Text(verbatim: "Reply AI")
                 .font(.headline)
             Spacer(minLength: DS.Spacing.s)
             Button(isTutorial ? "common.close" : "onboarding.later", action: onLater)
@@ -58,7 +58,7 @@ struct OnboardingWelcomeStep: View {
         }
     }
 
-    /// «Например»: a message from a friend and the reply AI Reply offers.
+    /// «Например»: a message from a friend and the reply Reply AI offers.
     private var example: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.s) {
             Text("onboarding.welcome.example")

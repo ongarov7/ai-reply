@@ -321,7 +321,7 @@
   <!-- 1. Қош келдіңіз -->
   <template v-if="current === 'welcome'">
     <div class="app-scroll" style="display:flex;flex-direction:column;justify-content:center;text-align:center;padding:0 26px">
-      <div class="mark" style="width:62px;height:62px;border-radius:19px;font-size:22px;margin:0 auto 20px">AI</div>
+      <img class="mark" src="/static/reply-ai-icon.png" alt="" style="width:62px;height:62px;border-radius:19px;margin:0 auto 20px">
       <h2 class="app-title" style="font-size:27px">{{ t('sim.step.welcome_title') }}</h2>
       <p class="app-lede">{{ t('sim.step.welcome_body') }}</p>
       <button class="app-btn" @click="next">{{ t('sim.action.continue') }}</button>
