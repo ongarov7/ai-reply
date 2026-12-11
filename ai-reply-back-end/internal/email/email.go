@@ -101,7 +101,7 @@ func RenderOTPFor(t Translator, brand, locale, code string, ttl time.Duration, p
 		return Content{}, errors.New("email: translator is required")
 	}
 	if strings.TrimSpace(brand) == "" {
-		brand = "AI Reply"
+		brand = "Reply AI"
 	}
 	minutes := int(ttl.Round(time.Minute) / time.Minute)
 	if minutes < 1 {

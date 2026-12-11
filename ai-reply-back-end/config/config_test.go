@@ -74,7 +74,7 @@ func TestProductionRequiresEmailDelivery(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
-	if !cfg.Email.Enabled() || cfg.Email.FromEmail != "noreply@ai-reply.kz" || cfg.Email.FromName != "AI Reply" {
+	if !cfg.Email.Enabled() || cfg.Email.FromEmail != "noreply@ai-reply.kz" || cfg.Email.FromName != "Reply AI" {
 		t.Fatalf("email = %+v", cfg.Email)
 	}
 }

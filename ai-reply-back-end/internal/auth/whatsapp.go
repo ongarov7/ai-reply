@@ -78,12 +78,12 @@ func (s *whatsAppSender) Send(ctx context.Context, dst Destination, code string)
 func whatsAppOTPMessage(code, locale string) string {
 	switch domain.NormalizeLocale(strings.ToLower(strings.TrimSpace(locale))) {
 	case "kk":
-		return "AI Reply қолданбасына кіру коды: " + code + ". Кодты ешкімге бермеңіз."
+		return "Reply AI қолданбасына кіру коды: " + code + ". Кодты ешкімге бермеңіз."
 	case "ru":
-		return "Код для входа в AI Reply: " + code + ". Никому не сообщайте этот код."
+		return "Код для входа в Reply AI: " + code + ". Никому не сообщайте этот код."
 	case "uz":
-		return "AI Reply ilovasiga kirish kodi: " + code + ". Kodni hech kimga bermang."
+		return "Reply AI ilovasiga kirish kodi: " + code + ". Kodni hech kimga bermang."
 	default:
-		return "Your AI Reply sign-in code is " + code + ". Do not share this code."
+		return "Your Reply AI sign-in code is " + code + ". Do not share this code."
 	}
 }

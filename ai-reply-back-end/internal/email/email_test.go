@@ -16,18 +16,18 @@ import (
 
 var texts = map[string]map[string]string{
 	"en": {
-		keySubject:    "AI Reply verification code",
+		keySubject:    "Reply AI verification code",
 		keyIntro:      "Your verification code is:",
 		keyExpires:    "This code expires in {minutes} minutes.",
 		keyNeverShare: "Do not share this code with anyone.",
 		keyIgnore:     "If you did not request this code, you can ignore this email.",
 
-		keyDeleteSubject: "AI Reply account deletion code",
-		keyDeleteIntro:   "Your code to delete the AI Reply account is:",
+		keyDeleteSubject: "Reply AI account deletion code",
+		keyDeleteIntro:   "Your code to delete the Reply AI account is:",
 		keyDeleteIgnore:  "If you did not ask to delete your account, ignore this email: the account stays.",
 	},
 	"ru": {
-		keySubject:    "Код подтверждения AI Reply",
+		keySubject:    "Код подтверждения Reply AI",
 		keyIntro:      "Ваш код подтверждения:",
 		keyExpires:    "Код действует {minutes} мин.",
 		keyNeverShare: "Никому не сообщайте этот код.",
@@ -43,14 +43,14 @@ func translate(locale, key string) string {
 }
 
 func TestRenderOTPIsLocalizedAndComplete(t *testing.T) {
-	content, err := RenderOTP(translate, "AI Reply", "ru-KZ", "0384", 5*time.Minute)
+	content, err := RenderOTP(translate, "Reply AI", "ru-KZ", "0384", 5*time.Minute)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if content.Subject != "Код подтверждения AI Reply" {
+	if content.Subject != "Код подтверждения Reply AI" {
 		t.Fatalf("subject = %q", content.Subject)
 	}
-	for _, part := range []string{"AI Reply", "Ваш код подтверждения:", "0384", "Код действует 5 мин.",
+	for _, part := range []string{"Reply AI", "Ваш код подтверждения:", "0384", "Код действует 5 мин.",
 		"Никому не сообщайте этот код.", "проигнорируйте"} {
 		if !strings.Contains(content.Text, part) || !strings.Contains(content.HTML, part) {
 			t.Fatalf("%q missing from text or html", part)
@@ -62,21 +62,21 @@ func TestRenderOTPIsLocalizedAndComplete(t *testing.T) {
 
 	// Unknown locales fall back to English; the leading zero survives.
 	fallback, _ := RenderOTP(translate, "", "xx", "0007", 5*time.Minute)
-	if fallback.Subject != "AI Reply verification code" || !strings.Contains(fallback.Text, "\n0007\n") {
+	if fallback.Subject != "Reply AI verification code" || !strings.Contains(fallback.Text, "\n0007\n") {
 		t.Fatalf("fallback = %+v", fallback)
 	}
 }
 
 // Жою коды хатта кіру коды деп аталмайды.
 func TestRenderOTPForDeletionSaysWhatTheCodeIsFor(t *testing.T) {
-	content, err := RenderOTPFor(translate, "AI Reply", "en", "4821", 5*time.Minute, "delete")
+	content, err := RenderOTPFor(translate, "Reply AI", "en", "4821", 5*time.Minute, "delete")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if content.Subject != "AI Reply account deletion code" {
+	if content.Subject != "Reply AI account deletion code" {
 		t.Fatalf("subject = %q", content.Subject)
 	}
-	for _, part := range []string{"Your code to delete the AI Reply account is:", "4821", "the account stays",
+	for _, part := range []string{"Your code to delete the Reply AI account is:", "4821", "the account stays",
 		"Do not share this code with anyone."} {
 		if !strings.Contains(content.Text, part) || !strings.Contains(content.HTML, part) {
 			t.Fatalf("%q missing from text or html", part)
@@ -86,8 +86,8 @@ func TestRenderOTPForDeletionSaysWhatTheCodeIsFor(t *testing.T) {
 		t.Fatal("a deletion code is described as a sign-in code")
 	}
 	// Any other purpose keeps the sign-in wording.
-	login, _ := RenderOTPFor(translate, "AI Reply", "en", "4821", 5*time.Minute, "login")
-	if login.Subject != "AI Reply verification code" {
+	login, _ := RenderOTPFor(translate, "Reply AI", "en", "4821", 5*time.Minute, "login")
+	if login.Subject != "Reply AI verification code" {
 		t.Fatalf("login subject = %q", login.Subject)
 	}
 }
@@ -151,7 +151,7 @@ func newResendStub(t *testing.T, statuses ...int) *resendStub {
 func newTestResend(t *testing.T, url string) *Resend {
 	t.Helper()
 	sender, err := NewResend(ResendConfig{
-		APIKey: "re_test_key", FromEmail: "noreply@ai-reply.kz", FromName: "AI Reply",
+		APIKey: "re_test_key", FromEmail: "noreply@ai-reply.kz", FromName: "Reply AI",
 		BaseURL: url, Translate: translate,
 	})
 	if err != nil {
@@ -180,10 +180,10 @@ func TestResendSendsTheDocumentedRequest(t *testing.T) {
 		t.Fatalf("idempotency key = %q", req.idempotency)
 	}
 	body := req.body
-	if body.From != `"AI Reply" <noreply@ai-reply.kz>` {
+	if body.From != `"Reply AI" <noreply@ai-reply.kz>` {
 		t.Fatalf("from = %q", body.From)
 	}
-	if len(body.To) != 1 || body.To[0] != "user@example.com" || body.Subject != "AI Reply verification code" {
+	if len(body.To) != 1 || body.To[0] != "user@example.com" || body.Subject != "Reply AI verification code" {
 		t.Fatalf("body = %+v", body)
 	}
 	if !strings.Contains(body.Text, "0482") || !strings.Contains(body.HTML, "0482") {
@@ -201,7 +201,7 @@ func TestResendSendsTheDocumentedRequest(t *testing.T) {
 func TestResendSetsReplyToTheContactAddress(t *testing.T) {
 	stub := newResendStub(t)
 	sender, err := NewResend(ResendConfig{
-		APIKey: "re_test_key", FromEmail: "noreply@ai-reply.kz", FromName: "AI Reply",
+		APIKey: "re_test_key", FromEmail: "noreply@ai-reply.kz", FromName: "Reply AI",
 		BaseURL: stub.URL, Translate: translate, ReplyTo: "support@ai-reply.kz",
 	})
 	if err != nil {
@@ -215,7 +215,7 @@ func TestResendSetsReplyToTheContactAddress(t *testing.T) {
 		t.Fatalf("send notification: %v", err)
 	}
 	for i := 0; i < 2; i++ {
-		if req := <-stub.requests; req.body.ReplyTo != "support@ai-reply.kz" || req.body.From != `"AI Reply" <noreply@ai-reply.kz>` {
+		if req := <-stub.requests; req.body.ReplyTo != "support@ai-reply.kz" || req.body.From != `"Reply AI" <noreply@ai-reply.kz>` {
 			t.Fatalf("request %d: reply_to %q, from %q", i+1, req.body.ReplyTo, req.body.From)
 		}
 	}
@@ -276,7 +276,7 @@ func TestNewResendValidatesConfiguration(t *testing.T) {
 	for name, cfg := range map[string]ResendConfig{
 		"no key":         {FromEmail: "noreply@ai-reply.kz", Translate: translate},
 		"no from":        {APIKey: "re_x", Translate: translate},
-		"display name":   {APIKey: "re_x", FromEmail: "AI Reply <noreply@ai-reply.kz>", Translate: translate},
+		"display name":   {APIKey: "re_x", FromEmail: "Reply AI <noreply@ai-reply.kz>", Translate: translate},
 		"not an address": {APIKey: "re_x", FromEmail: "noreply", Translate: translate},
 		"no translator":  {APIKey: "re_x", FromEmail: "noreply@ai-reply.kz"},
 		"named reply-to": {APIKey: "re_x", FromEmail: "noreply@ai-reply.kz", Translate: translate,
@@ -334,7 +334,7 @@ func TestNotificationTemplates(t *testing.T) {
 		}
 		return key // localization.Bundle answers a missing key with the key itself
 	}
-	templates := NotificationTemplates{Translate: translate, Brand: "AI Reply"}
+	templates := NotificationTemplates{Translate: translate, Brand: "Reply AI"}
 	content, err := templates.Render("subscription_activated", "ru-KZ", map[string]string{"plan": "Pro", "date": "01.11.2026"})
 	if err != nil {
 		t.Fatal(err)
@@ -371,13 +371,13 @@ func TestNotificationTemplatesOptionalLines(t *testing.T) {
 		}
 		return key
 	}
-	templates := NotificationTemplates{Translate: translate, Brand: "AI Reply"}
+	templates := NotificationTemplates{Translate: translate, Brand: "Reply AI"}
 	params := map[string]string{"plan": "Pro <b>", "limit": "50", "date": "09.04.2026"}
 	content, err := templates.Render("subscription_activated", "ru", params)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "AI Reply\n\nТариф «Pro <b>» подключён\n\nЗдравствуйте!\n\nТариф «Pro <b>» уже действует, дневной лимит ответов — 50.\n\n" +
+	want := "Reply AI\n\nТариф «Pro <b>» подключён\n\nЗдравствуйте!\n\nТариф «Pro <b>» уже действует, дневной лимит ответов — 50.\n\n" +
 		"Тариф действует до 09.04.2026.\n\nТариф можно посмотреть в приложении.\n\n--\nВы получили это письмо, потому что в аккаунте подключён тариф.\n"
 	if content.Text != want {
 		t.Fatalf("text part:\n%s", content.Text)

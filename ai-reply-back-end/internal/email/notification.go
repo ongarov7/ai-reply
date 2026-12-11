@@ -80,7 +80,7 @@ func (n NotificationTemplates) Render(kind, locale string, params map[string]str
 	}
 	brand := strings.TrimSpace(n.Brand)
 	if brand == "" {
-		brand = "AI Reply"
+		brand = "Reply AI"
 	}
 	lang := domain.NormalizeLocale(strings.ToLower(strings.TrimSpace(locale)))
 	pairs := make([]string, 0, 2*len(params))

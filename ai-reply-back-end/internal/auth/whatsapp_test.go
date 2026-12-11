@@ -25,7 +25,7 @@ func TestWhatsAppSenderUsesGreenAPIQueue(t *testing.T) {
 		if err := json.NewDecoder(r.Body).Decode(&message); err != nil {
 			t.Error(err)
 		}
-		if message["chatId"] != "77011234567@c.us" || !strings.Contains(message["message"], "Код для входа в AI Reply: 0042") {
+		if message["chatId"] != "77011234567@c.us" || !strings.Contains(message["message"], "Код для входа в Reply AI: 0042") {
 			t.Errorf("unexpected WhatsApp message: %+v", message)
 		}
 		_, _ = w.Write([]byte(`{"idMessage":"provider-message-id"}`))

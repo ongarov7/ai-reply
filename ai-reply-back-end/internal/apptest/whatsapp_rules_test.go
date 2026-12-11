@@ -409,7 +409,7 @@ func TestWhatsAppOTPThroughAGreenAPIStub(t *testing.T) {
 	mustStatus(t, h.requestWhatsAppCode("+7 701 123 45 67", nil), http.StatusOK, "")
 	got := nextCall()
 	if got.path != "/waInstance1101000001/sendMessage/"+token || got.chatID != "77011234567@c.us" ||
-		got.message != "Код для входа в AI Reply: 0042. Никому не сообщайте этот код." {
+		got.message != "Код для входа в Reply AI: 0042. Никому не сообщайте этот код." {
 		t.Fatalf("unexpected GREEN-API call: %+v", got)
 	}
 	mustStatus(t, h.verifyWhatsAppCode(whatsAppTestPhone, "0042"), http.StatusOK, "")

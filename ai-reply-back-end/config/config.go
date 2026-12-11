@@ -486,7 +486,7 @@ func Load(envFile string) (Config, error) {
 		Email: Email{
 			ResendAPIKey: str("RESEND_API_KEY", ""),
 			FromEmail:    strings.ToLower(str("RESEND_FROM_EMAIL", "")),
-			FromName:     str("RESEND_FROM_NAME", "AI Reply"),
+			FromName:     str("RESEND_FROM_NAME", "Reply AI"),
 		},
 		OAuth: OAuth{
 			GoogleClientIDs: append(list("GOOGLE_CLIENT_ID_IOS", ""), list("GOOGLE_CLIENT_ID_WEB", "")...),

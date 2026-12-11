@@ -124,7 +124,7 @@ func TestNotifyUserWritesInTheRecipientsLanguage(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.tick()
-	if msg := h.sentFor(keyed.NotificationID); msg.Title != "Код подтверждения AI Reply" ||
+	if msg := h.sentFor(keyed.NotificationID); msg.Title != "Код подтверждения Reply AI" ||
 		!strings.Contains(msg.Body, "7") || msg.Data["minutes"] != "" {
 		t.Fatalf("keyed push = %+v", msg)
 	}

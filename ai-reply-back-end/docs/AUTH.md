@@ -122,7 +122,7 @@ python3 scripts/configure-review-login-env.py --env .env --clear
    ```
    RESEND_API_KEY=re_…
    RESEND_FROM_EMAIL=noreply@ai-reply.kz
-   RESEND_FROM_NAME=AI Reply
+   RESEND_FROM_NAME=Reply AI
    ```
    При `APP_ENV=production` без этих значений сервер не стартует.
 4. Ключ, который когда-либо попадал в чат, почту или тикет, нужно перевыпустить

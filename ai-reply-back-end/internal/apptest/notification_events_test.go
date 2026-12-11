@@ -217,7 +217,7 @@ func TestActivationEmailUsesTheLocalizedTemplate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	h.notify.WithEmail(h.mail, email.NotificationTemplates{Translate: bundle.T, Brand: "AI Reply"})
+	h.notify.WithEmail(h.mail, email.NotificationTemplates{Translate: bundle.T, Brand: "Reply AI"})
 	s := h.signIn("template@example.com") // account locale kk
 	h.assignPlan(h.signInAdmin(), s.userID, "standard", "2026-04-09")
 	h.tick()
@@ -248,7 +248,7 @@ func TestActivationNoticeNamesNoNumberForAPlanWithoutADailyLimit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	h.notify.WithEmail(h.mail, email.NotificationTemplates{Translate: bundle.T, Brand: "AI Reply"})
+	h.notify.WithEmail(h.mail, email.NotificationTemplates{Translate: bundle.T, Brand: "Reply AI"})
 	admin := h.signInAdmin()
 	for i, code := range []string{"base_monthly", "pro_monthly"} {
 		s := h.signIn(code + "@example.com")
@@ -658,6 +658,11 @@ func TestAutomaticNotificationTextsAreCompleteInEveryLanguage(t *testing.T) {
 		keys = append(keys, "push."+kind+".title", "push."+kind+".body")
 	}
 	keys = append(keys, "push.quota_low.body_month", "push.quota_exhausted.body_month", "push.subscription_activated.body_plain")
+	brandedPushText := []string{
+		"push.pro_device_limit.title", "push.subscription_activated.body", "push.subscription_activated.body_plain",
+		"push.onboarding_incomplete.title", "push.keyboard_setup_incomplete.body", "push.clipboard_help.body",
+		"push.account_info.body",
+	}
 	for _, part := range []string{"subject", "greeting", "body", "body_plain", "expires", "manage", "footer"} {
 		keys = append(keys, "email.subscription_activated."+part)
 	}
@@ -665,9 +670,14 @@ func TestAutomaticNotificationTextsAreCompleteInEveryLanguage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	templates := email.NotificationTemplates{Translate: bundle.T, Brand: "AI Reply"}
+	templates := email.NotificationTemplates{Translate: bundle.T, Brand: "Reply AI"}
 	for _, locale := range domain.Locales {
 		texts := loadLocale(t, locale)
+		for _, key := range brandedPushText {
+			if !strings.Contains(texts[key], "Reply AI") {
+				t.Errorf("%s: %s must use the Reply AI name", locale, key)
+			}
+		}
 		for _, key := range keys {
 			v, ok := texts[key]
 			if !ok || strings.TrimSpace(v) == "" {

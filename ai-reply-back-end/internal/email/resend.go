@@ -69,7 +69,7 @@ func NewResend(cfg ResendConfig) (*Resend, error) {
 	}
 	brand := strings.TrimSpace(cfg.FromName)
 	if brand == "" {
-		brand = "AI Reply"
+		brand = "Reply AI"
 	}
 	base := strings.TrimRight(strings.TrimSpace(cfg.BaseURL), "/")
 	if base == "" {
