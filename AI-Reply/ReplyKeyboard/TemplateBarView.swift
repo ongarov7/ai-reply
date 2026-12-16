@@ -370,6 +370,14 @@ final class TemplateBarView: UIView {
         restyle()
     }
 
+    /// Marks the persona just picked at once: `setChips` comes only when the
+    /// keyboard opens, and the composer can close back to this row before.
+    func select(_ id: String) {
+        guard id != selectedID else { return }
+        selectedID = id
+        restyle()
+    }
+
     private func rebuildPills() {
         pills.forEach { $0.removeFromSuperview() }
         pills.removeAll(keepingCapacity: true)

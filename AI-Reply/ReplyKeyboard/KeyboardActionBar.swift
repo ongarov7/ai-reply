@@ -190,6 +190,10 @@ final class KeyboardActionBar: UIView {
         templateBar.setChips(chips, selectedID: selectedID)
     }
 
+    func selectChip(_ id: String) {
+        templateBar.select(id)
+    }
+
     func layout(forWidth width: CGFloat) {
         composer.layout(forWidth: width)
     }

@@ -1353,6 +1353,7 @@ extension KeyboardViewController: KeyboardActionBarDelegate {
         guard let template = resolveTemplate(id: id) else { return }
         watchVoice.composerReplaced()
         composeCoordinator.clear()
+        actionBar.selectChip(id)
         DispatchQueue.global(qos: .utility).async {
             SharedSettings.shared.setLastTemplateID(id)
         }
