@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		2FE4D1ED05FA74FEFE7B3050 /* KeyHaptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0AD43250649387215E145D4D /* KeyHaptics.swift */; };
+		3EBF1C4F2FE6E8750477608B /* KeyHaptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0AD43250649387215E145D4D /* KeyHaptics.swift */; };
 		5E74A4A3CDA11040A2214496 /* FacebookCore in Frameworks */ = {isa = PBXBuildFile; productRef = 53FEDBBF1F7B93B349DFE6ED /* FacebookCore */; };
 		E26EB68CEB4DD482C1A1982D /* MetaAppEvents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C3135A69671D350F1256161 /* MetaAppEvents.swift */; };
 		21FFC092A41354A9B12F2669 /* Meta-SDK-License.txt in Resources */ = {isa = PBXBuildFile; fileRef = 89D1F083DC9AC0530FD33DAE /* Meta-SDK-License.txt */; };
@@ -435,6 +437,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		0AD43250649387215E145D4D /* KeyHaptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyHaptics.swift; sourceTree = "<group>"; };
 		7C3135A69671D350F1256161 /* MetaAppEvents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetaAppEvents.swift; sourceTree = "<group>"; };
 		89D1F083DC9AC0530FD33DAE /* Meta-SDK-License.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Meta-SDK-License.txt"; sourceTree = "<group>"; };
 		00522FD16FE57B903CFB1BB0 /* ProductEvents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductEvents.swift; sourceTree = "<group>"; };
@@ -1182,6 +1185,7 @@
 				147EDD2F5FD0DABFFB1FDCEE /* AutocorrectCaret.swift */,
 				41BAFD813FBFCCE4603611B9 /* AutocorrectFieldPolicy.swift */,
 				A70E67E22E09E24E061A72A1 /* ClipboardRead.swift */,
+				0AD43250649387215E145D4D /* KeyHaptics.swift */,
 				DA5436E3C40C9770A0E428C0 /* KeyboardGeometry.swift */,
 				C2C90A0604605E08057C19A5 /* KeyboardLayout.swift */,
 				C09C0AE3852C149085890DC1 /* KeyboardTyping.swift */,
@@ -1800,6 +1804,7 @@
 				2E1127CAF29FA3F20D84C9AC /* KeyProximity+Layout.swift in Sources */,
 				1BA618A1B763E0C752911963 /* KeyProximity.swift in Sources */,
 				F9C08C12FDB7B7ED2DEB3AA4 /* KeyboardActionBar.swift in Sources */,
+				2FE4D1ED05FA74FEFE7B3050 /* KeyHaptics.swift in Sources */,
 				1B88AE3D4FDC13002B90EEA0 /* KeyboardGeometry.swift in Sources */,
 				F62B74EF59BC131DD682408B /* KeyboardKeysView.swift in Sources */,
 				D2582D74DE75B3CDA1911010 /* KeyboardLanguage.swift in Sources */,
@@ -1920,6 +1925,7 @@
 				EF30558EB1F45291CE947498 /* InstallationRegistrar.swift in Sources */,
 				C7C135C233B2F5D32E0568E9 /* KeyProximity+Layout.swift in Sources */,
 				817A21BCB95C765A823F49C0 /* KeyProximity.swift in Sources */,
+				3EBF1C4F2FE6E8750477608B /* KeyHaptics.swift in Sources */,
 				B60B6256C32F1EBBAA35D8A9 /* KeyboardGeometry.swift in Sources */,
 				8158BCDC98DA0C126BABC4E1 /* KeyboardLanguage.swift in Sources */,
 				A1DC90C6B2F7EF3FF0CC3064 /* KeyboardLayout.swift in Sources */,

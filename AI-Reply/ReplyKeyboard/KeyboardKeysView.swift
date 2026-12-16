@@ -51,7 +51,10 @@ final class KeyboardKeysView: UIView {
     var headroom: CGFloat = 0
 
     /// Key-down haptics. Set by the controller: on only with Full Access.
-    var hapticsEnabled = false
+    var hapticsEnabled: Bool {
+        get { haptics.isEnabled }
+        set { haptics.isEnabled = newValue }
+    }
 
     /// While a request is running the keys have nowhere to type into. They
     /// dim and stay silent, and only the keys that change the keyboard itself
@@ -79,7 +82,7 @@ final class KeyboardKeysView: UIView {
 
     private let popup = KeyPopupView()
     private let optionsPanel = KeyOptionsPanel()
-    private lazy var haptics = UIImpactFeedbackGenerator(style: .light)
+    private let haptics = KeyHaptics()
 
     // MARK: Touch state
 
@@ -568,7 +571,7 @@ final class KeyboardKeysView: UIView {
                                     keyHeight: layout.rowMetrics.key)
         bringSubviewToFront(optionsPanel)
         optionsPanel.select(at: convert(touch.location(in: self), to: optionsPanel))
-        feedback(for: .shift)
+        holdFeedback()
     }
 
     private func openLanguagePicker(_ track: Track, touch: UITouch) {
@@ -580,7 +583,7 @@ final class KeyboardKeysView: UIView {
         let selected = languages.firstIndex(of: currentLanguage) ?? 0
         optionsPanel.showVertical(options: names, selected: selected, over: key.frame, in: bounds, headroom: headroom)
         bringSubviewToFront(optionsPanel)
-        feedback(for: .shift)
+        holdFeedback()
     }
 
     private func hidePopups() {
@@ -617,7 +620,7 @@ final class KeyboardKeysView: UIView {
         guard tracks[ObjectIdentifier(touch)] === track else { return }
         track.mode = .trackpad(lastX: touch.location(in: self).x)
         setTrackpadAppearance(true)
-        feedback(for: .shift)
+        holdFeedback()
     }
 
     private func setTrackpadAppearance(_ active: Bool) {
@@ -630,9 +633,13 @@ final class KeyboardKeysView: UIView {
 
     private func feedback(for action: KeyAction) {
         UIDevice.current.playInputClick()
-        guard hapticsEnabled else { return }
-        haptics.impactOccurred(intensity: action.isCharacter ? 0.55 : 0.7)
-        haptics.prepare()
+        haptics.play(intensity: action.isCharacter ? 0.55 : 0.7)
+    }
+
+    /// A held key opened something. No other key went down, so it is only
+    /// felt: a second click would sound like a stray key.
+    private func holdFeedback() {
+        haptics.play(intensity: 0.7)
     }
 
     private func scheduledTimer(after interval: TimeInterval, _ block: @escaping () -> Void) -> Timer {

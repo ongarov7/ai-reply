@@ -33,7 +33,10 @@ final class EmojiKeyboardView: UIView {
     /// Key-down haptics, as on the keys. Set by the controller: on only with
     /// Full Access.
     var hapticsEnabled = false {
-        didSet { barKeys.hapticsEnabled = hapticsEnabled }
+        didSet {
+            haptics.isEnabled = hapticsEnabled
+            barKeys.hapticsEnabled = hapticsEnabled
+        }
     }
 
     /// While a request runs nothing can be typed: the emoji dim and stay
@@ -49,7 +52,7 @@ final class EmojiKeyboardView: UIView {
     private let gridLayout = EmojiGridLayout()
     private lazy var collectionView = UICollectionView(frame: .zero, collectionViewLayout: gridLayout)
     private let categoryBar = EmojiCategoryBar()
-    private lazy var haptics = UIImpactFeedbackGenerator(style: .light)
+    private let haptics = KeyHaptics()
 
     private var layout: EmojiPageLayout?
     private var sections: [EmojiSection] = []
@@ -193,9 +196,7 @@ final class EmojiKeyboardView: UIView {
 
     private func playFeedback() {
         UIDevice.current.playInputClick()
-        guard hapticsEnabled else { return }
-        haptics.impactOccurred(intensity: 0.55)
-        haptics.prepare()
+        haptics.play(intensity: 0.55)
     }
 }
 
