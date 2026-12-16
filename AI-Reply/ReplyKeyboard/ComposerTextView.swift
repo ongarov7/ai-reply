@@ -73,6 +73,7 @@ final class ComposerTextView: UITextView {
         isScrollEnabled = true
         alwaysBounceVertical = false
         showsHorizontalScrollIndicator = false
+        ignoreSystemEdges()
         dataDetectorTypes = []
         isAccessibilityElement = true
         accessibilityTraits = .staticText

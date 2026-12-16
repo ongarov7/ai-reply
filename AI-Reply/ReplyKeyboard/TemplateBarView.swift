@@ -117,6 +117,7 @@ final class TemplateBarView: UIView {
         // the button and the row feels stuck.
         scrollView.delaysContentTouches = false
         scrollView.canCancelContentTouches = true
+        scrollView.ignoreSystemEdges()
         scrollView.delegate = self
         addSubview(scrollView)
         fadeMask.startPoint = CGPoint(x: 0, y: 0.5)

@@ -67,6 +67,7 @@ final class VoiceAssistantStripView: UIView {
         [statusImage, progress, caption, previewTarget, attach, primary, close].forEach(addSubview)
         controls.showsHorizontalScrollIndicator = false
         controls.delaysContentTouches = false
+        controls.ignoreSystemEdges()
         controls.isHidden = true
         addSubview(controls)
     }

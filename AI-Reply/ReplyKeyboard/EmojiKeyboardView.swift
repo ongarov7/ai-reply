@@ -86,7 +86,7 @@ final class EmojiKeyboardView: UIView {
         // Highlight at once, like a key; a drag still scrolls.
         collectionView.delaysContentTouches = false
         collectionView.isPrefetchingEnabled = false
-        collectionView.contentInsetAdjustmentBehavior = .never
+        collectionView.ignoreSystemEdges()
         collectionView.register(EmojiCell.self, forCellWithReuseIdentifier: EmojiCell.reuseIdentifier)
         collectionView.dataSource = self
         collectionView.delegate = self
