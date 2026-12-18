@@ -655,6 +655,10 @@ func TestAutomaticNotificationTextsAreCompleteInEveryLanguage(t *testing.T) {
 	en := loadLocale(t, "en")
 	var keys []string
 	for _, kind := range domain.AutomaticNotificationTypes {
+		if domain.IsIAPReceiptNotification(kind) {
+			keys = append(keys, "email."+kind+".subject", "email."+kind+".body")
+			continue
+		}
 		keys = append(keys, "push."+kind+".title", "push."+kind+".body")
 	}
 	keys = append(keys, "push.quota_low.body_month", "push.quota_exhausted.body_month", "push.subscription_activated.body_plain")

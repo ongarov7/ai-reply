@@ -387,7 +387,7 @@ type Result struct {
 
 // grant — бір транзакция, бір кредит (repository.GrantPurchase).
 func (s *Service) grant(ctx context.Context, user domain.User, product domain.IAPProduct, p domain.IAPPurchase,
-	sealed string) (Result, error) {
+	sealed string, sendReceipt bool) (Result, error) {
 	quantity := max(p.Quantity, 1)
 	p.UserID, p.ProductCode, p.Quantity, p.Units = user.ID, product.Code, quantity, product.Units*quantity
 	duration := time.Duration(0)
@@ -399,7 +399,7 @@ func (s *Service) grant(ctx context.Context, user domain.User, product domain.IA
 	writeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 	defer cancel()
 	res, err := s.repo.GrantPurchase(writeCtx, repository.PurchaseGrant{
-		Purchase: p, Kind: product.Kind, Duration: duration, SealedToken: sealed, Now: s.clock.Now(),
+		Purchase: p, Kind: product.Kind, Duration: duration, SealedToken: sealed, Now: s.clock.Now(), SendReceipt: sendReceipt,
 	})
 	if err != nil {
 		if errors.Is(err, domain.ErrPurchaseOwnedElsewhere) {

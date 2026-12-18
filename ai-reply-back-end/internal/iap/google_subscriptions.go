@@ -170,7 +170,8 @@ func (s *Service) verifyGoogleSubscription(ctx context.Context, user domain.User
 	}
 	in := repository.GoogleSubscription{TokenHash: txn, SealedToken: sealed, UserID: user.ID, ProductID: productID, ProductCode: product.Code,
 		PlanID: product.PlanID, Environment: environment, OrderID: p.OrderID(item), State: state, ExpiresAt: expires, StartedAt: p.Started(),
-		AutoRenew: item.AutoRenews(), Acknowledged: p.Acknowledged(), NextCheckAt: s.nextGoogleSubscriptionRead(state, expires, now)}
+		AutoRenew: item.AutoRenews(), Acknowledged: p.Acknowledged(), NextCheckAt: s.nextGoogleSubscriptionRead(state, expires, now),
+		SendReceipt: state != domain.GoogleSubGrace && item.HasReceiptOrder()}
 	if in.StartedAt.IsZero() {
 		in.StartedAt = now
 	}
@@ -430,7 +431,8 @@ func (s *Service) applyRefreshedSubscription(ctx context.Context, row repository
 	}
 	in := repository.GoogleSubscription{TokenHash: row.TokenHash, UserID: row.UserID, ProductID: row.ProductID, ProductCode: row.ProductCode,
 		PlanID: row.PlanID, Environment: row.Environment, OrderID: p.OrderID(item), State: state, ExpiresAt: expires, StartedAt: p.Started(),
-		AutoRenew: item.AutoRenews(), Acknowledged: p.Acknowledged(), NextCheckAt: s.nextGoogleSubscriptionRead(state, expires, now)}
+		AutoRenew: item.AutoRenews(), Acknowledged: p.Acknowledged(), NextCheckAt: s.nextGoogleSubscriptionRead(state, expires, now),
+		SendReceipt: state != domain.GoogleSubGrace && item.HasReceiptOrder()}
 	if in.StartedAt.IsZero() {
 		in.StartedAt = row.StartedAt
 	}

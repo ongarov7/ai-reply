@@ -28,6 +28,7 @@ type GoogleSubscription struct {
 	ExpiresAt       time.Time
 	AutoRenew       bool
 	Acknowledged    bool
+	SendReceipt     bool
 	// NextCheckAt — when the worker reads it again (nil — never: the state is final).
 	NextCheckAt *time.Time
 }
@@ -103,6 +104,11 @@ func (s *Store) ApplyGoogleSubscription(ctx context.Context, in GoogleSubscripti
 		if out.Granted {
 			if err := grantGoogleBaseMonthly(ctx, tx, in, &out.Purchase, now); err != nil {
 				return err
+			}
+			if in.SendReceipt {
+				if err := queueIAPReceipt(ctx, tx, out.Purchase, now); err != nil {
+					return err
+				}
 			}
 		}
 

@@ -79,6 +79,9 @@ const (
 	TypeSubscriptionActivated = "subscription_activated"
 	TypeSubscriptionExpiring  = "subscription_expiring"
 	TypeSubscriptionExpired   = "subscription_expired"
+	TypeIAPPackReceipt        = "iap_pack_receipt"
+	TypeIAPMonthlyReceipt     = "iap_monthly_receipt"
+	TypeIAPYearlyReceipt      = "iap_yearly_receipt"
 	TypeQuotaLow              = "quota_low"
 	TypeQuotaExhausted        = "quota_exhausted"
 	// Еске салулар: тек жаңа диагностика дәлелімен (account_info — тек әкімшіден).
@@ -95,8 +98,14 @@ const (
 // AutomaticNotificationTypes — сервер өзі жіберетін түрлер (әкімші сүзгісі үшін).
 var AutomaticNotificationTypes = []string{
 	TypeSubscriptionActivated, TypeSubscriptionExpiring, TypeSubscriptionExpired, TypeQuotaLow, TypeQuotaExhausted,
+	TypeIAPPackReceipt, TypeIAPMonthlyReceipt, TypeIAPYearlyReceipt,
 	TypeOnboardingIncomplete, TypeKeyboardSetupIncomplete, TypeClipboardHelp, TypeAccountInfo,
 	TypeSupportReply, TypeWebTopupOffer, TypeProDeviceLimit,
+}
+
+// IsIAPReceiptNotification identifies the email-only purchase confirmations.
+func IsIAPReceiptNotification(kind string) bool {
+	return kind == TypeIAPPackReceipt || kind == TypeIAPMonthlyReceipt || kind == TypeIAPYearlyReceipt
 }
 
 // ReminderTypes — автоматты еске салу шолуы жіберетін түрлер.

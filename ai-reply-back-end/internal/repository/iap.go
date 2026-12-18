@@ -45,15 +45,19 @@ func (s *Store) IAPProduct(ctx context.Context, id string) (domain.IAPProduct, e
 // A purchase that was paid for maps to what it bought even after the product
 // was switched off or archived.
 func (s *Store) IAPProductByStoreID(ctx context.Context, provider, storeID string) (domain.IAPProduct, error) {
+	return iapProductByStoreID(ctx, s.db.Reader(), provider, storeID)
+}
+
+func iapProductByStoreID(ctx context.Context, q RowQuerier, provider, storeID string) (domain.IAPProduct, error) {
 	column := "apple_product_id"
 	if provider == domain.ProviderGooglePlay {
 		column = "google_product_id"
 	}
-	rows, err := s.db.Reader().QueryContext(ctx, `SELECT `+iapProductColumns+` FROM iap_products WHERE `+column+` = ?`, storeID)
-	if err != nil {
-		return domain.IAPProduct{}, err
+	p, err := scanIAPProduct(q.QueryRowContext(ctx, `SELECT `+iapProductColumns+` FROM iap_products WHERE `+column+` = ?`, storeID).Scan)
+	if errors.Is(err, sql.ErrNoRows) {
+		return domain.IAPProduct{}, domain.ErrNotFound
 	}
-	return oneIAPProduct(rows)
+	return p, err
 }
 
 // CreateIAPProduct — жаңа өнім. Бос емес code / дүкен id-і бос емес болса бірегей (ConflictField).
@@ -123,23 +127,31 @@ func scanIAPProducts(rows *sql.Rows) ([]domain.IAPProduct, error) {
 	defer rows.Close()
 	var out []domain.IAPProduct
 	for rows.Next() {
-		var (
-			p                domain.IAPProduct
-			kk, ru, en, uz   string
-			active           bool
-			created, updated int64
-			archived         sql.NullInt64
-		)
-		if err := rows.Scan(&p.ID, &p.Code, &p.Kind, &p.Units, &p.DurationHours, &p.AppleProductID,
-			&p.GoogleProductID, &kk, &ru, &en, &uz, &active, &p.SortOrder, &created, &updated, &archived, &p.PlanID, &p.BillingPeriod, &p.PriceMinor, &p.Currency, &p.OffIOS, &p.OffAndroid); err != nil {
+		p, err := scanIAPProduct(rows.Scan)
+		if err != nil {
 			return nil, err
 		}
-		p.Name = map[string]string{"kk": kk, "ru": ru, "en": en, "uz": uz}
-		p.IsActive = active
-		p.CreatedAt, p.UpdatedAt, p.ArchivedAt = timeFrom(created), timeFrom(updated), timePtr(archived)
 		out = append(out, p)
 	}
 	return out, rows.Err()
+}
+
+func scanIAPProduct(scan func(...any) error) (domain.IAPProduct, error) {
+	var (
+		p                domain.IAPProduct
+		kk, ru, en, uz   string
+		created, updated int64
+		archived         sql.NullInt64
+	)
+	err := scan(&p.ID, &p.Code, &p.Kind, &p.Units, &p.DurationHours, &p.AppleProductID,
+		&p.GoogleProductID, &kk, &ru, &en, &uz, &p.IsActive, &p.SortOrder, &created, &updated, &archived,
+		&p.PlanID, &p.BillingPeriod, &p.PriceMinor, &p.Currency, &p.OffIOS, &p.OffAndroid)
+	if err != nil {
+		return domain.IAPProduct{}, err
+	}
+	p.Name = map[string]string{"kk": kk, "ru": ru, "en": en, "uz": uz}
+	p.CreatedAt, p.UpdatedAt, p.ArchivedAt = timeFrom(created), timeFrom(updated), timePtr(archived)
+	return p, nil
 }
 
 // IAPProductSales — өнім коды бойынша берілген (granted) сатып алулар саны.
@@ -209,6 +221,7 @@ type PurchaseGrant struct {
 	// SealedToken — Google: тұтынылғанша сақталатын шифрланған токен ("" — жоқ).
 	SealedToken string
 	Now         time.Time
+	SendReceipt bool
 }
 
 // GrantResult — нәтиже: Granted — осы шақыру берді (false — бұрын берілген).
@@ -312,8 +325,14 @@ func (s *Store) GrantPurchase(ctx context.Context, in PurchaseGrant) (GrantResul
 			return err
 		}
 		out.Purchase, err = purchaseInTx(ctx, tx, p.Provider, p.TransactionID)
+		if err != nil {
+			return err
+		}
 		out.Granted = true
-		return err
+		if in.SendReceipt {
+			return queueIAPReceipt(ctx, tx, out.Purchase, in.Now)
+		}
+		return nil
 	})
 	if err != nil {
 		return GrantResult{}, err

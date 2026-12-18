@@ -46,6 +46,7 @@ type AppleSubscription struct {
 	MayShorten                                                                   bool
 	PaidExpiresAt                                                                time.Time
 	Upgraded                                                                     bool
+	SendReceipt                                                                  bool
 }
 
 // ApplyAppleSubscription records a verified period and its entitlement atomically.
@@ -147,7 +148,13 @@ func (s *Store) ApplyAppleSubscription(ctx context.Context, in AppleSubscription
 			return err
 		}
 		out.Purchase, err = purchaseInTx(ctx, tx, domain.ProviderAppStore, in.TransactionID)
-		return err
+		if err != nil {
+			return err
+		}
+		if out.Granted && in.SendReceipt {
+			return queueIAPReceipt(ctx, tx, out.Purchase, now)
+		}
+		return nil
 	})
 	return out, err
 }

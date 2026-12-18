@@ -220,6 +220,17 @@ type SubscriptionLineItem struct {
 	ExpiryTime              string            `json:"expiryTime"`
 	LatestSuccessfulOrderID string            `json:"latestSuccessfulOrderId,omitempty"`
 	AutoRenewingPlan        *AutoRenewingPlan `json:"autoRenewingPlan,omitempty"`
+	OfferPhase              *struct {
+		FreeTrial       *struct{} `json:"freeTrial,omitempty"`
+		ProrationPeriod *struct{} `json:"prorationPeriod,omitempty"`
+	} `json:"offerPhase,omitempty"`
+}
+
+// HasReceiptOrder requires an actual successful line-item order. Access can
+// also be granted during a free or prorated phase without a new charge.
+func (i SubscriptionLineItem) HasReceiptOrder() bool {
+	return i.LatestSuccessfulOrderID != "" &&
+		(i.OfferPhase == nil || (i.OfferPhase.FreeTrial == nil && i.OfferPhase.ProrationPeriod == nil))
 }
 
 // LineItem — the item of this product, if the purchase has one.

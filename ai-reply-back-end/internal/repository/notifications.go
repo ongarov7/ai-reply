@@ -815,8 +815,12 @@ func (s *Store) NotificationEmailRecipient(ctx context.Context, userID string) (
 
 // LatestInstallationLocale — қолданушының соңғы көрінген құрылғысының тілі (қолдау көрсетілсе).
 func (s *Store) LatestInstallationLocale(ctx context.Context, userID string) (string, error) {
+	return latestInstallationLocale(ctx, s.db.Reader(), userID)
+}
+
+func latestInstallationLocale(ctx context.Context, q RowQuerier, userID string) (string, error) {
 	var locale string
-	err := s.db.Reader().QueryRowContext(ctx, `
+	err := q.QueryRowContext(ctx, `
 		SELECT locale FROM app_installations
 		WHERE user_id = ? AND locale IN (`+supportedLanguages+`)
 		ORDER BY last_seen_at DESC, id LIMIT 1`, userID).Scan(&locale)

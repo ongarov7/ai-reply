@@ -104,8 +104,9 @@ func (s *Service) VerifyApple(ctx context.Context, user domain.User, signed stri
 	if accountToken == "" {
 		return Result{}, domain.ErrStoreUnavailable
 	}
+	platform := s.applePlatform(tx.BundleID)
 	switch {
-	case s.applePlatform(tx.BundleID) == "":
+	case platform == "":
 		return refuse(domain.PurchaseReasonBundle)
 	case !s.appleEnvironment(tx.Environment) && !s.sandboxAccount(tx.Environment, user):
 		return refuse(domain.PurchaseReasonEnvironment)
@@ -138,7 +139,9 @@ func (s *Service) VerifyApple(ctx context.Context, user domain.User, signed stri
 		if product.Kind != domain.ProductSubscription {
 			return refuse(domain.PurchaseReasonType)
 		}
-		result, err := s.applyAppleSubscription(ctx, user, product, tx, nil, 0, false, tx.IsUpgraded)
+		result, err := s.applyAppleSubscription(ctx, user, product, tx, appleSubscriptionChange{
+			mayShorten: tx.IsUpgraded, purchaseEvent: true,
+		})
 		if err == nil && tx.RevocationDate > 0 {
 			return refuse(domain.PurchaseReasonRevoked)
 		}
@@ -157,7 +160,7 @@ func (s *Service) VerifyApple(ctx context.Context, user domain.User, signed stri
 		TransactionID: tx.TransactionID, OriginalTransactionID: tx.OriginalTransactionID, Quantity: tx.Quantity,
 		PurchasedAt:     purchased,
 		PriceMilliunits: tx.Price, Currency: tx.Currency,
-	}, "")
+	}, "", platform == domain.PlatformIOS && tx.Price > 0)
 }
 
 // appleRevokeReason — «refund» / «revoke» және Apple-дің себеп коды (revocationReason: 0 басқа, 1 ақау).
@@ -317,7 +320,15 @@ func (s *Service) appleNotification(ctx context.Context, n appstore.Notification
 	return OutcomeRevoked, tx.TransactionID, nil
 }
 
-func (s *Service) applyAppleSubscription(ctx context.Context, user domain.User, product domain.IAPProduct, tx appstore.Transaction, autoRenew *bool, grace int64, restore bool, mayShorten bool) (Result, error) {
+type appleSubscriptionChange struct {
+	autoRenew     *bool
+	graceExpires  int64
+	restore       bool
+	mayShorten    bool
+	purchaseEvent bool
+}
+
+func (s *Service) applyAppleSubscription(ctx context.Context, user domain.User, product domain.IAPProduct, tx appstore.Transaction, change appleSubscriptionChange) (Result, error) {
 	if tx.OriginalTransactionID == "" || tx.ExpiresDate <= 0 || tx.PurchaseDate <= 0 || tx.ExpiresDate < tx.PurchaseDate {
 		return Result{}, domain.PurchaseInvalid(domain.PurchaseReasonMalformed)
 	}
@@ -332,21 +343,26 @@ func (s *Service) applyAppleSubscription(ctx context.Context, user domain.User, 
 	if tx.IsUpgraded {
 		expires = time.UnixMilli(tx.PurchaseDate)
 	}
-	if grace > tx.ExpiresDate {
-		expires = time.UnixMilli(grace)
+	if change.graceExpires > tx.ExpiresDate {
+		expires = time.UnixMilli(change.graceExpires)
 	}
 	var revoked *time.Time
 	if tx.RevocationDate > 0 {
 		t := time.UnixMilli(tx.RevocationDate)
 		revoked = &t
 	}
+	now := s.clock.Now()
+	platform := s.applePlatform(tx.BundleID)
+	paidExpiry := time.UnixMilli(tx.ExpiresDate)
 	res, err := s.repo.ApplyAppleSubscription(ctx, repository.AppleSubscription{
 		UserID: user.ID, OriginalTransactionID: tx.OriginalTransactionID, TransactionID: tx.TransactionID, ProductID: tx.ProductID,
-		Platform: s.applePlatform(tx.BundleID),
+		Platform: platform,
 		PlanID:   product.PlanID, Environment: tx.Environment, PurchasedAt: time.UnixMilli(tx.PurchaseDate), ExpiresAt: expires,
-		SignedAt: time.UnixMilli(tx.SignedDate), RevokedAt: revoked, AutoRenew: autoRenew, PriceMilliunits: tx.Price, Currency: tx.Currency, Restore: restore, MayShorten: mayShorten,
-		PaidExpiresAt: time.UnixMilli(tx.ExpiresDate), Upgraded: tx.IsUpgraded,
-	}, s.clock.Now())
+		SignedAt: time.UnixMilli(tx.SignedDate), RevokedAt: revoked, AutoRenew: change.autoRenew,
+		PriceMilliunits: tx.Price, Currency: tx.Currency, Restore: change.restore, MayShorten: change.mayShorten,
+		PaidExpiresAt: paidExpiry, Upgraded: tx.IsUpgraded,
+		SendReceipt: change.purchaseEvent && platform == domain.PlatformIOS && tx.Price > 0 && revoked == nil && !tx.IsUpgraded && paidExpiry.After(now),
+	}, now)
 	if err != nil {
 		return Result{}, err
 	}
@@ -404,7 +420,11 @@ func (s *Service) appleSubscriptionNotification(ctx context.Context, n appstore.
 	if restore {
 		tx.RevocationDate = 0
 	}
-	_, err = s.applyAppleSubscription(ctx, user, product, tx, autoRenew, grace, restore, tx.IsUpgraded || n.NotificationType == appstore.NotificationGraceExpired || n.NotificationType == appstore.NotificationExpired)
+	_, err = s.applyAppleSubscription(ctx, user, product, tx, appleSubscriptionChange{
+		autoRenew: autoRenew, graceExpires: grace, restore: restore,
+		mayShorten:    tx.IsUpgraded || n.NotificationType == appstore.NotificationGraceExpired || n.NotificationType == appstore.NotificationExpired,
+		purchaseEvent: n.NotificationType == appstore.NotificationSubscribed || n.NotificationType == appstore.NotificationRenewed,
+	})
 	if err != nil {
 		return "", "", err
 	}

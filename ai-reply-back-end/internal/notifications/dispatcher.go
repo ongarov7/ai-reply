@@ -497,6 +497,16 @@ func (s *Service) sendEmail(ctx context.Context, d repository.ClaimedDelivery, n
 		// Only an address the person proved they own: no mail to a typo.
 		return outcome{status: domain.DeliverySkipped, code: "no_verified_email"}
 	}
+	if domain.IsIAPReceiptNotification(n.Type) {
+		granted, err := s.repo.IAPReceiptStillGranted(ctx, d.UserID, n.Params["purchase_id"])
+		if err != nil {
+			status, next := s.retry(d, 0)
+			return outcome{status: status, next: next, code: "purchase_lookup_failed"}
+		}
+		if !granted {
+			return outcome{status: domain.DeliverySkipped, code: "purchase_no_longer_granted"}
+		}
+	}
 	content, err := renderer.Render(n.Type, n.Locale, n.Params)
 	if errors.Is(err, email.ErrTemplateMissing) {
 		return outcome{status: domain.DeliverySkipped, code: "email_template_missing"}

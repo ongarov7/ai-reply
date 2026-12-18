@@ -163,7 +163,7 @@ func (s *Service) VerifyGoogle(ctx context.Context, user domain.User, productID,
 	if err != nil {
 		return Result{}, err
 	}
-	res, err := s.grant(ctx, user, product, record, sealed)
+	res, err := s.grant(ctx, user, product, record, sealed, record.OrderID != "")
 	if err != nil {
 		return Result{}, err
 	}
