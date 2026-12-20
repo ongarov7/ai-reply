@@ -16,33 +16,36 @@ struct HomeView: View {
     /// just ran and reported in. Never polled here.
     @Environment(KeyboardStatusMonitor.self) private var keyboard
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: DS.Spacing.xl) {
-                header
-                Text("home.description")
-                    .font(.body)
-                    .foregroundStyle(.secondary)
-                if account.isSignedIn { usageCard }
-                if updates.showsUpdateCard {
-                    AppUpdateCard()
-                        .transition(.opacity)
+        GeometryReader { geometry in
+            let wide = DS.Layout.fitsColumns(width: geometry.size.width, typeSize: typeSize)
+            ScrollView {
+                AdaptiveColumns(isWide: wide, spacing: DS.Spacing.xl) {
+                    VStack(alignment: .leading, spacing: DS.Spacing.xl) {
+                        header
+                        Text("home.description")
+                            .font(.body)
+                            .foregroundStyle(.secondary)
+                        if account.isSignedIn { usageCard }
+                        if notifications.showsPermissionCard {
+                            PushPermissionCard()
+                                .transition(.opacity)
+                        }
+                        tryItCard
+                        setupCard
+                    }
+                } trailing: {
+                    VStack(alignment: .leading, spacing: DS.Spacing.xl) {
+                        keyboardCard
+                        howItWorks
+                        privacy
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
                 }
-                if notifications.showsPermissionCard {
-                    PushPermissionCard()
-                        .transition(.opacity)
-                }
-                tryItCard
-                setupCard
-                keyboardCard
-                howItWorks
-                privacy
+                .padding(.vertical, DS.Spacing.l)
             }
-            .padding(.horizontal, DS.Spacing.l)
-            .padding(.vertical, DS.Spacing.l)
-            .frame(maxWidth: DS.Layout.readableWidth, alignment: .leading)
-            .frame(maxWidth: .infinity, alignment: .center)
         }
         .background(Color.dsBackground)
         .navigationTitle("home.title")
@@ -217,6 +220,7 @@ struct HomeView: View {
                         .foregroundStyle(keyboard.keyboardSighting.isConfirmed ? Color.green : Color.secondary)
                 }
                 .font(.body.weight(.medium))
+                .fixedSize(horizontal: false, vertical: true)
 
                 if let fullAccessKey {
                     Label {
@@ -226,6 +230,7 @@ struct HomeView: View {
                             .foregroundStyle(fullAccessTint)
                     }
                     .font(.subheadline)
+                    .fixedSize(horizontal: false, vertical: true)
                 }
 
                 if keyboard.keyboardSighting == .unknown {
@@ -259,6 +264,7 @@ struct HomeView: View {
                 Text("home.howItWorks.body").font(.body)
                 Text("home.howItWorks.fullAccess").font(.footnote).foregroundStyle(.secondary)
             }
+            .fixedSize(horizontal: false, vertical: true)
             .dsCard()
         }
     }

@@ -95,9 +95,11 @@ struct SettingsView: View {
                 }
             }
 
-            Section {
-                NavigationLink { AppleWatchSettingsView() } label: {
-                    Label("watchSettings.title", systemImage: "applewatch")
+            if WatchCompanion.isSupported {
+                Section {
+                    NavigationLink { AppleWatchSettingsView() } label: {
+                        Label("watchSettings.title", systemImage: "applewatch")
+                    }
                 }
             }
 

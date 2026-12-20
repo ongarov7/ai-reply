@@ -35,6 +35,16 @@ struct VoiceAssistantStore: Sendable {
         } catch { return false }
     }
 
+    /// Keep a keyboard tap bound to the turn the user saw. Another window
+    /// may already have started a new turn or received the completed reply.
+    /// Lock Screen controls use send directly while protected text is locked.
+    func sendKeyboardControl(_ command: VoiceAssistantCommand, now: Date = Date()) -> Bool {
+        guard let current = readSnapshot(now: now), current.sessionID == command.sessionID,
+              current.requestID == command.requestID, current.isVisibleInKeyboard(now: now),
+              current.phase.isRecording || (command.kind == .stop && current.phase.isInProgress) else { return false }
+        return send(command)
+    }
+
     /// A duplicate command ID cannot overwrite an earlier request.
     @discardableResult
     func send(_ command: VoiceAssistantCommand) -> Bool {

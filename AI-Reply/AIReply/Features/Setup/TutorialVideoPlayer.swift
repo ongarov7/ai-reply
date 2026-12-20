@@ -53,6 +53,7 @@ struct TutorialVideoPlayer: View {
     let language: AppLanguage
     let guide: TutorialVideoGuide
     var maximumPreviewHeight: CGFloat = 450
+    var compactPreview = false
     @Environment(\.scenePhase) private var scenePhase
     @State private var player: AVPlayer?
     @State private var observer: Any?
@@ -67,7 +68,10 @@ struct TutorialVideoPlayer: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: DS.Spacing.s) {
+        let layout = compactPreview
+            ? AnyLayout(HStackLayout(spacing: DS.Spacing.m))
+            : AnyLayout(VStackLayout(spacing: DS.Spacing.xs))
+        layout {
             if let resource {
                 Group {
                     if showsFullScreen {
@@ -79,34 +83,38 @@ struct TutorialVideoPlayer: View {
                     .aspectRatio(aspectRatio, contentMode: .fit)
                     .frame(maxHeight: maximumPreviewHeight)
                     .clipShape(RoundedRectangle(cornerRadius: DS.Radius.medium))
-                    .frame(maxWidth: .infinity)
+                    .frame(width: compactPreview ? maximumPreviewHeight * aspectRatio : nil)
                     .accessibilityLabel(guide.playerLabel)
                     .accessibilityIdentifier("\(guide.accessibilityID).player")
-                Button {
-                    guard let player else { return }
-                    if let loadedResource {
-                        TutorialVideoPlayback.savePosition(0, for: loadedResource.language, guide: guide)
+                VStack(alignment: compactPreview ? .leading : .center, spacing: DS.Spacing.xxs) {
+                    Button {
+                        guard let player else { return }
+                        if let loadedResource {
+                            TutorialVideoPlayback.savePosition(0, for: loadedResource.language, guide: guide)
+                        }
+                        position = 0
+                        player.seek(to: .zero)
+                        startsFullScreenPlayback = true
+                        showsFullScreen = true
+                    } label: {
+                        Label(position > 0 ? "tutorial.replay" : "tutorial.watch",
+                              systemImage: position > 0 ? "arrow.counterclockwise" : "play.fill")
+                            .frame(minHeight: DS.Layout.minimumTouchTarget)
                     }
-                    position = 0
-                    player.seek(to: .zero)
-                    startsFullScreenPlayback = true
-                    showsFullScreen = true
-                } label: {
-                    Label(position > 0 ? "tutorial.replay" : "tutorial.watch",
-                          systemImage: position > 0 ? "arrow.counterclockwise" : "play.fill")
-                        .frame(minHeight: DS.Layout.minimumTouchTarget)
-                }
-                .disabled(player == nil)
-                .accessibilityIdentifier("\(guide.accessibilityID).play")
-                Text(guide.silentNote)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                if resource.language != language {
-                    Text(guide.russianFallbackNote)
+                    .disabled(player == nil)
+                    .accessibilityIdentifier("\(guide.accessibilityID).play")
+                    Text(guide.silentNote)
                         .font(.footnote)
                         .foregroundStyle(.secondary)
-                        .accessibilityIdentifier("\(guide.accessibilityID).languageFallback")
+                    if resource.language != language {
+                        Text(guide.russianFallbackNote)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .accessibilityIdentifier("\(guide.accessibilityID).languageFallback")
+                    }
                 }
+                .multilineTextAlignment(compactPreview ? .leading : .center)
+                .frame(maxWidth: .infinity, alignment: compactPreview ? .leading : .center)
             } else {
                 Text("tutorial.unavailable")
             }

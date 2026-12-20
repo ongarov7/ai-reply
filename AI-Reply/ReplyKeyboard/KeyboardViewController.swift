@@ -310,13 +310,14 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewWillLayoutSubviews() {
         super.viewWillLayoutSubviews()
+        let previousScreenHeight = screenHeight
         refreshScreenHeight()
         let width = view.bounds.width
         guard width > 0 else { return }
-        let landscape = KeyboardSizing.isLandscape(width: width, screenHeight: screenHeight)
         let scale = view.window?.windowScene?.screen.scale ?? traitCollection.displayScale
-        let next = KeyboardSizing(width: width, isLandscape: landscape, scale: scale)
-        if next != sizing {
+        let next = KeyboardSizing(width: width, screenHeight: screenHeight, scale: scale)
+        // The composer's height budget can change even if the keys still fit.
+        if next != sizing || previousScreenHeight != screenHeight {
             sizing = next
             layoutKeyboard(force: false)
         }

@@ -19,6 +19,7 @@ struct RootNavigationView: View {
         NavigationStack(path: $router.path) {
             HomeView()
         }
+        .modifier(AppUpdatePrompt())
         .onAppear {
             router.scenePhaseDidChange(UIApplication.shared.applicationState == .active ? .active : .inactive)
             router.mainInterfaceDidAppear()
@@ -39,8 +40,8 @@ struct RootNavigationView: View {
     }
 
     private func consumeVoiceLaunch() {
-        guard UIApplication.shared.applicationState == .active, VoiceAssistantLaunchRequest.consume() else { return }
-        voice.open(startWhenPossible: true)
+        guard UIApplication.shared.applicationState == .active, let request = VoiceAssistantLaunchRequest.consume() else { return }
+        voice.open(startWhenPossible: request.startWhenPossible)
     }
 }
 

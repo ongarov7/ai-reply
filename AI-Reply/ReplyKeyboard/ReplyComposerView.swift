@@ -948,6 +948,18 @@ final class ReplyComposerView: UIView {
 
     private var contentWidth: CGFloat { max(0, layoutWidth - outerInset * 2 - innerInset * 2) }
 
+    private var sourceButtons: [CircleIconButton] {
+        [collapseButton, pasteButton, clearButton].filter { !$0.isHidden }
+    }
+
+    // A wide message may occupy just one line. Keep all actions inside that
+    // line's card, with the collapse button pinned at the trailing edge.
+    private var inlineSourceActions: Bool { layoutWidth >= 560 }
+    private let sourceButtonStride: CGFloat = 32
+    private var inlineSourceTextWidth: CGFloat {
+        max(0, contentWidth - 19 - CGFloat(sourceButtons.count) * sourceButtonStride)
+    }
+
     private var regenerationFont: UIFont {
         UIFontMetrics(forTextStyle: .subheadline).scaledFont(
             for: .systemFont(ofSize: 14, weight: .medium), maximumPointSize: 20, compatibleWith: traitCollection)
@@ -1004,7 +1016,7 @@ final class ReplyComposerView: UIView {
         let errorBlock = plan.error > 0 ? plan.error + 4 : 0
 
         if isSourceExpanded {
-            let natural = naturalLines(of: sourceView, width: width - 3 - 8 - 30)
+            let natural = naturalLines(of: sourceView, width: inlineSourceActions ? inlineSourceTextWidth : width - 3 - 8 - 30)
             plan.sourceCard = lines(sourceView.font, min(max(natural, 1), flow.showsReply ? 3 : 4),
                                     inset: sourceView.textContainerInset) + 4
         }
@@ -1124,11 +1136,12 @@ final class ReplyComposerView: UIView {
             place(sourceCard, CGRect(x: left, y: y, width: width, height: plan.sourceCard))
             let buttonsX = sourceCard.bounds.width - 28
             place(quoteBar, CGRect(x: 8, y: 8, width: 3, height: max(0, plan.sourceCard - 16)))
-            place(sourceView, CGRect(x: 8 + 3 + 8, y: 2, width: max(0, buttonsX - 19 - 4), height: plan.sourceCard - 4))
-            var buttonY: CGFloat = 4
-            for button in [collapseButton, pasteButton, clearButton] where !button.isHidden {
-                place(button, CGRect(x: buttonsX, y: buttonY, width: 24, height: 24))
-                buttonY += 26
+            let textWidth = inlineSourceActions ? inlineSourceTextWidth : max(0, buttonsX - 19 - 4)
+            place(sourceView, CGRect(x: 19, y: 2, width: textWidth, height: plan.sourceCard - 4))
+            for (index, button) in sourceButtons.enumerated() {
+                let buttonX = buttonsX - (inlineSourceActions ? CGFloat(index) * sourceButtonStride : 0)
+                let buttonY: CGFloat = inlineSourceActions ? 4 : 4 + CGFloat(index) * 26
+                place(button, CGRect(x: buttonX, y: buttonY, width: 24, height: 24))
             }
             y += plan.sourceCard + gap
         }

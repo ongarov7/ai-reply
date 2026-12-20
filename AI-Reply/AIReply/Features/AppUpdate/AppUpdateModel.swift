@@ -156,7 +156,7 @@ struct AppUpdateEnvironment: Equatable, Sendable {
     }
 }
 
-/// An optional Home card; checking never gates sign-in, writing or the keyboard.
+/// The optional update prompt never gates sign-in, writing or the keyboard.
 @MainActor
 @Observable
 final class AppUpdateModel {
@@ -214,6 +214,7 @@ final class AppUpdateModel {
 
     var showsUpdateCard: Bool {
         guard environment.allowsAutomaticChecks, !environment.isTestFlight, !environment.isRunningTests,
+              status == .available || status == .openFailed,
               let release = availableRelease, let version = MarketingVersion(release.version) else { return false }
         return dismissedVersion != version.storageKey || dismissedUntil.map { now() >= $0 } != false
     }
@@ -264,7 +265,13 @@ final class AppUpdateModel {
         defaults.set(dismissedUntil, forKey: Key.dismissedUntil)
     }
 
-    func appStoreDidFailToOpen() { status = .openFailed }
+    func appStoreOpenCompleted(for release: AppStoreRelease, accepted: Bool) {
+        // A callback from an older offer must not dismiss a newer version.
+        guard release == availableRelease else { return }
+        guard accepted else { status = .openFailed; return }
+        status = .available
+        remindLater()
+    }
 
     private func performCheck() async {
         do {

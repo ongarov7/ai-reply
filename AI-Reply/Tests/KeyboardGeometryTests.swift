@@ -2,12 +2,16 @@ import UIKit
 import XCTest
 @testable import AIReply
 
-/// Key geometry across real iPhone widths: no dead zones, no height jumps,
+/// Key geometry across phone and tablet widths: no dead zones, no height jumps,
 /// no key too small to hit.
 final class KeyboardGeometryTests: XCTestCase {
 
     /// iPhone SE (1st), SE / mini, 12-16, 16 Pro, Pro Max, and a landscape.
     private let portraitWidths: [CGFloat] = [320, 375, 390, 393, 402, 414, 428, 430, 440]
+    private let duoAndPadSizes = [
+        CGSize(width: 466, height: 678), CGSize(width: 951, height: 669),
+        CGSize(width: 1024, height: 768), CGSize(width: 1366, height: 1024), CGSize(width: 834, height: 1194)
+    ]
 
     private func sizings() -> [KeyboardSizing] {
         portraitWidths.map { KeyboardSizing(width: $0, isLandscape: false) }
@@ -25,6 +29,23 @@ final class KeyboardGeometryTests: XCTestCase {
     private func overlaps(_ a: CGRect, _ b: CGRect) -> Bool {
         let intersection = a.intersection(b)
         return !intersection.isNull && intersection.width > 0 && intersection.height > 0
+    }
+
+    func testWideScreensKeepFullHeightKeysUnlessVerticalSpaceIsCompact() {
+        let phone = KeyboardSizing(width: 844, screenHeight: 390)
+        XCTAssertEqual(phone.natural(rows: 5).key, 30)
+
+        let page = KeyboardLayout.page(language: .kazakh, plane: .letters, options: KeyboardPageOptions())
+        for size in duoAndPadSizes {
+            let sizing = KeyboardSizing(width: size.width, screenHeight: size.height, scale: 2)
+            let area = sizing.keyAreaHeight(maximumRows: 5)
+            let layout = KeyboardGeometry.layout(page: page, sizing: sizing, areaHeight: area)
+            for key in layout.keys {
+                XCTAssertGreaterThanOrEqual(key.frame.height, 44, "\(size) \(key.action)")
+                XCTAssertLessThanOrEqual(key.frame.maxX, size.width)
+                XCTAssertLessThanOrEqual(key.frame.maxY, area)
+            }
+        }
     }
 
     /// Exact boundary coordinates matter on 3x displays: decimal thirds
@@ -115,7 +136,7 @@ final class KeyboardGeometryTests: XCTestCase {
     }
 
     func testResultActionsFitAllWidthsLanguagesAndLargerTextWithoutOverlap() {
-        for width in portraitWidths + [568, 844] {
+        for width in portraitWidths + [568, 844] + duoAndPadSizes.map(\.width) {
             for language in AppLanguage.allCases {
                 for fontSize: CGFloat in [14, 20] {
                     let strings = AIReplyStrings.forLanguage(language)
@@ -274,7 +295,7 @@ final class KeyboardGeometryTests: XCTestCase {
     /// and fill the rest of the row. There is no other action on the row.
     /// (Below 375pt four Russian names scroll; see the crowded-row test.)
     func testPersonaRowStartsWithCreateAndPersonasFollowIt() {
-        for width in portraitWidths + [844] where width >= 375 {
+        for width in portraitWidths + [844] + duoAndPadSizes.map(\.width) where width >= 375 {
             let row = PersonaRowLayout(width: width, textWidths: fourPersonas)
             let create = row.createFrame
             XCTAssertEqual(create, CGRect(x: 8, y: 0, width: 64, height: 44), "w=\(width)")

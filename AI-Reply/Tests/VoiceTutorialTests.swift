@@ -1,5 +1,6 @@
 import XCTest
 import AVFoundation
+import SwiftUI
 @testable import AIReply
 
 final class VoiceTutorialTests: XCTestCase {
@@ -81,6 +82,18 @@ final class VoiceTutorialTests: XCTestCase {
         XCTAssertGreaterThan(size.height, size.width)
         let formats = try await track.load(.formatDescriptions)
         XCTAssertEqual(formats.map { CMFormatDescriptionGetMediaSubType($0) }, [kCMVideoCodecType_H264])
+    }
+
+    func testSetupStepsUseTheExactCatalogKeys() {
+        // Interpolating a step into a LocalizedStringKey makes it a format
+        // argument. The catalog contains a separate literal key for each step.
+        for step in SetupTutorialStep.allCases {
+            let prefix = "tutorial.setup.\(step.rawValue)"
+            let title = LocalizedStringKey(prefix + ".title")
+            XCTAssertEqual(step.title, title)
+            XCTAssertEqual(step.instructions, LocalizedStringKey(prefix + ".body"))
+            XCTAssertEqual(TutorialVideoGuide.setup(step).playerLabel, title)
+        }
     }
 
     func testSetupInstructionsAndRussianVideoNoticeAreTranslatedInEveryAppLanguage() throws {

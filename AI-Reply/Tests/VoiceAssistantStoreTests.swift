@@ -51,6 +51,34 @@ final class VoiceAssistantStoreTests: XCTestCase {
         XCTAssertTrue(store.pendingCommands(sessionID: "session-1", now: now).isEmpty)
     }
 
+    func testKeyboardControlsStayBoundToTheTurnShownBeforeSwitchingWindows() {
+        var live = VoiceAssistantSnapshot(sessionID: "current", phase: .speechDetected,
+            requestID: "request", updatedAt: now, expiresAt: now.addingTimeInterval(180))
+        XCTAssertTrue(store.writeSnapshot(live))
+        var tap = VoiceAssistantCommand(kind: .finish, sessionID: "previous", keyboardSessionID: "field",
+                                        requestID: "request", createdAt: now)
+        XCTAssertFalse(store.sendKeyboardControl(tap, now: now))
+        tap.sessionID = "current"
+        tap.requestID = "older-request"
+        XCTAssertFalse(store.sendKeyboardControl(tap, now: now))
+        tap.requestID = "request"
+        XCTAssertTrue(store.sendKeyboardControl(tap, now: now))
+        XCTAssertEqual(store.pendingCommands(sessionID: "current", now: now), [tap])
+        store.removeCommand(tap)
+
+        live.phase = .generating
+        XCTAssertTrue(store.writeSnapshot(live))
+        XCTAssertFalse(store.sendKeyboardControl(tap, now: now))
+        tap.kind = .stop
+        XCTAssertTrue(store.sendKeyboardControl(tap, now: now))
+        store.removeCommand(tap)
+        live.phase = .responseReady
+        live.response = "Ready for review"
+        XCTAssertTrue(store.writeSnapshot(live))
+        XCTAssertFalse(store.sendKeyboardControl(tap, now: now))
+        XCTAssertTrue(store.pendingCommands(sessionID: "current", now: now).isEmpty)
+    }
+
     func testOnlyOneConcurrentDeliveryWins() {
         let command = VoiceAssistantCommand(id: "same-command", kind: .stop, sessionID: "session-1", createdAt: now)
         let store = self.store!

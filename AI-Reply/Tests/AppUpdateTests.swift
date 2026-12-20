@@ -400,10 +400,44 @@ final class AppUpdateTests: XCTestCase {
         fetcher.result = .success(release())
         let model = model(fetcher)
         await model.checkForUpdates()
-        model.appStoreDidFailToOpen()
+        model.appStoreOpenCompleted(for: release(), accepted: false)
         XCTAssertEqual(model.status, .openFailed)
         XCTAssertNotNil(model.availableRelease)
         XCTAssertTrue(model.showsUpdateCard)
+    }
+
+    func testReturningFromTheStoreDoesNotImmediatelyRepeatThePrompt() async {
+        let fetcher = FakeFetcher()
+        fetcher.result = .success(release())
+        let shared = defaults()
+        let original = model(fetcher, defaults: shared)
+        await original.checkForUpdates()
+        original.appStoreOpenCompleted(for: release(), accepted: true)
+        XCTAssertFalse(original.showsUpdateCard)
+        let reopened = model(FakeFetcher(), defaults: shared)
+        XCTAssertFalse(reopened.showsUpdateCard)
+        XCTAssertEqual(reopened.availableRelease, release(), "Settings still offers the update")
+    }
+
+    func testDelayedStoreCallbackCannotHideANewerOffer() async {
+        let fetcher = FakeFetcher()
+        fetcher.result = .success(release("1.3"))
+        let model = model(fetcher)
+        await model.checkForUpdates()
+        model.appStoreOpenCompleted(for: release("1.2"), accepted: true)
+        XCTAssertTrue(model.showsUpdateCard)
+        XCTAssertEqual(model.availableRelease, release("1.3"))
+    }
+
+    func testFailedCheckKeepsTheCachedLinkInSettingsWithoutInterruptingHome() async {
+        let fetcher = FakeFetcher()
+        fetcher.result = .success(release())
+        let model = model(fetcher)
+        await model.checkForUpdates()
+        fetcher.result = .failure(URLError(.notConnectedToInternet))
+        await model.checkForUpdates(manual: true)
+        XCTAssertEqual(model.availableRelease, release())
+        XCTAssertFalse(model.showsUpdateCard)
     }
 
     func testUpdateCopyExistsInEverySupportedInterfaceLanguage() {

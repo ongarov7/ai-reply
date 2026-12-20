@@ -20,6 +20,7 @@ struct ComposeView: View {
     @Environment(AccountModel.self) private var account
     @Environment(PurchaseStore.self) private var purchases
     @Environment(AppRouter.self) private var router
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     @State private var viewModel = ComposeViewModel()
     /// Where the exhausted sheet's choice leads, once the sheet is down.
@@ -29,31 +30,45 @@ struct ComposeView: View {
     @FocusState private var isFocused: Bool
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: DS.Spacing.l) {
-                VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-                    messageCard
-                    Button("compose.sample") {
-                        viewModel.useSample(settings.localized("compose.sample.message"))
+        GeometryReader { geometry in
+            let wide = DS.Layout.fitsColumns(width: geometry.size.width, typeSize: typeSize)
+            ScrollView {
+                AdaptiveColumns(isWide: wide) {
+                    VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+                        messageCard
+                        Button("compose.sample") {
+                            viewModel.useSample(settings.localized("compose.sample.message"))
+                        }
+                        .font(.subheadline)
+                        .frame(minHeight: DS.Layout.minimumTouchTarget)
                     }
-                    .font(.subheadline)
-                    .frame(minHeight: DS.Layout.minimumTouchTarget)
+                } trailing: {
+                    VStack(alignment: .leading, spacing: DS.Spacing.l) {
+                        recipients
+                        if wide { createBar }
+                        if !viewModel.reply.isEmpty { replyCard }
+                        if let error = viewModel.errorMessage {
+                            Label(error, systemImage: "exclamationmark.triangle")
+                                .font(.footnote)
+                                .foregroundStyle(Color.orange)
+                        }
+                    }
                 }
-                recipients
-                if !viewModel.reply.isEmpty { replyCard }
-                if let error = viewModel.errorMessage {
-                    Label(error, systemImage: "exclamationmark.triangle")
-                        .font(.footnote)
-                        .foregroundStyle(Color.orange)
+                .padding(.vertical, DS.Spacing.l)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .safeAreaInset(edge: .bottom) {
+                if !wide {
+                    createBar
+                        .padding(.horizontal, DS.Spacing.l)
+                        .padding(.vertical, DS.Spacing.s)
+                        .frame(maxWidth: DS.Layout.readableWidth)
+                        .frame(maxWidth: .infinity)
+                        .background(Color.dsBackground)
                 }
             }
-            .padding(DS.Spacing.l)
-            .frame(maxWidth: DS.Layout.readableWidth, alignment: .leading)
-            .frame(maxWidth: .infinity)
         }
-        .scrollDismissesKeyboard(.interactively)
         .background(Color.dsBackground)
-        .safeAreaInset(edge: .bottom) { createBar }
         .navigationTitle("compose.title")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { viewModel.restoreRecipient(visible: model.visibleTemplates) }
@@ -303,11 +318,6 @@ struct ComposeView: View {
             .buttonStyle(.dsPrimary)
             .disabled(!viewModel.canGenerate)
         }
-        .padding(.horizontal, DS.Spacing.l)
-        .padding(.vertical, DS.Spacing.s)
-        .frame(maxWidth: DS.Layout.readableWidth)
-        .frame(maxWidth: .infinity)
-        .background(Color.dsBackground)
     }
 
     private func generate() {

@@ -94,25 +94,25 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Set up dictation in Reply AI first. On iOS 18 or later, you can add the voice shortcut to Control Center."
+            "value": "Sign in to Reply AI and set up dictation. On iOS 18+ and iPadOS 18+, you can start dictation from Control Center."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Сначала настройте диктовку в Reply AI. На iOS 18 и новее можно добавить голосовую кнопку в Пункт управления."
+            "value": "Войдите в Reply AI и настройте диктовку. В iOS 18+ и iPadOS 18+ её можно запускать из Пункта управления."
           }
         },
         "kk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Алдымен Reply AI ішінде айтып жазуды баптаңыз. iOS 18 және одан кейінгі нұсқаларда дауыс түймесін Басқару орталығына қоса аласыз."
+            "value": "Reply AI аккаунтына кіріп, айтып жазуды баптаңыз. iOS 18+ және iPadOS 18+ жүйелерінде айтып жазуды Басқару орталығынан бастауға болады."
           }
         },
         "uz": {
           "stringUnit": {
             "state": "translated",
-            "value": "Avval Reply AI’da aytib yozishni sozlang. iOS 18 va undan keyingi versiyalarda ovoz tugmasini Boshqaruv markaziga qoʻshish mumkin."
+            "value": "Reply AI hisobingizga kirib, aytib yozishni sozlang. iOS 18+ va iPadOS 18+ tizimlarida aytib yozishni Boshqaruv markazidan boshlashingiz mumkin."
           }
         }
       }
@@ -210,25 +210,25 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tap the microphone on Home, then tap Start dictation. If iOS didn’t ask for microphone access during setup, choose whether to allow it when prompted. Once access is on, read the separate OpenAI voice-processing notice and tap Agree to start recording. Tap Cancel to stop the test recording."
+            "value": "Tap the microphone on the home screen, then tap Start dictation. Allow microphone access if prompted.\n\nRead the separate notice about voice processing by OpenAI. If you agree, tap Agree to start recording. Tap Cancel to stop the test recording."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "На главном экране нажмите микрофон, затем «Начать диктовку». Если при настройке iOS ещё не спрашивала о доступе к микрофону, выберите, разрешать ли его. Когда доступ включён, прочитайте отдельное уведомление о том, как OpenAI обрабатывает голос и нажмите «Согласен», чтобы начать запись. Пробную запись можно остановить кнопкой «Отмена»."
+            "value": "На главном экране нажмите на микрофон, затем «Начать диктовку». Если появится запрос, разрешите доступ к микрофону.\n\nПрочитайте отдельное уведомление об обработке голоса в OpenAI. Если вы согласны, нажмите «Согласен». Начнётся запись. Чтобы прервать её, нажмите «Отмена»."
           }
         },
         "kk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Басты экрандағы микрофонды, содан кейін «Айтып жазуды бастау» түймесін басыңыз. Баптау кезінде iOS микрофонға рұқсат сұрамаған болса, жүйелік терезеде рұқсат беру не бермеуді таңдаңыз. Рұқсат берілгеннен кейін OpenAI дауысты қалай өңдейтіні туралы бөлек хабарламаны оқып, жазуды бастау үшін «Келісемін» түймесін басыңыз. Сынақ жазбасын «Болдырмау» түймесімен тоқтата аласыз."
+            "value": "Басты экрандағы микрофонды, содан кейін «Айтып жазуды бастау» түймесін басыңыз. Сұрау шықса, микрофонға рұқсат беріңіз.\n\nOpenAI дауысты қалай өңдейтіні туралы бөлек хабарламаны оқыңыз. Келіссеңіз, жазуды бастау үшін «Келісемін» түймесін басыңыз. Сынақ жазбасын «Бас тарту» түймесімен тоқтата аласыз."
           }
         },
         "uz": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bosh ekrandagi mikrofonni, soʻng «Aytib yozishni boshlash» tugmasini bosing. Sozlash vaqtida iOS mikrofon uchun ruxsat soʻramagan boʻlsa, tizim oynasida ruxsat berish yoki bermaslikni tanlang. Ruxsat berilgach, OpenAI ovozni qanday qayta ishlashi haqidagi alohida xabarni oʻqing va yozuvni boshlash uchun «Roziman»ni bosing. Sinov yozuvini «Bekor qilish» tugmasi bilan toʻxtatishingiz mumkin."
+            "value": "Bosh ekrandagi mikrofonni, so‘ng «Aytib yozishni boshlash» tugmasini bosing. So‘rov chiqsa, mikrofonga ruxsat bering.\n\nOpenAI ovozni qanday qayta ishlashi haqidagi alohida xabarni o‘qing. Rozi bo‘lsangiz, yozuvni boshlash uchun «Roziman»ni bosing. Sinov yozuvini «Bekor qilish» tugmasi bilan to‘xtatishingiz mumkin."
           }
         }
       }
@@ -587,25 +587,25 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The Control Center microphone needs Live Activities. If they are disabled, open iOS Settings → Apps → Reply AI → Live Activities and allow them. The location and wording may differ by iOS version."
+            "value": "To record from Control Center, enable Live Activities in Settings → Apps → Reply AI. The location and wording may vary by system version."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Для микрофона в Пункте управления нужен «Эфир активности» (Live Activities). Откройте Настройки iOS → Приложения → Reply AI и убедитесь, что «Эфир активности» включён. Названия и расположение могут отличаться в разных версиях iOS."
+            "value": "Для записи из Пункта управления включите «Эфир активности» в «Настройках» → «Приложения» → Reply AI. Названия и расположение пунктов зависят от версии системы."
           }
         },
         "kk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Басқару орталығындағы микрофонға Live Activities қажет. Өшірулі болса, iOS Баптаулары → Қолданбалар → Reply AI → Live Activities бөлімінде рұқсат беріңіз. Атаулар мен орналасуы iOS нұсқасына қарай өзгеруі мүмкін."
+            "value": "Басқару орталығынан жазу үшін «Реттеулер» → «Қолданбалар» → Reply AI бөлімінде Live Activities мүмкіндігін қосыңыз. Атаулар мен орналасуы жүйе нұсқасына қарай өзгеруі мүмкін."
           }
         },
         "uz": {
           "stringUnit": {
             "state": "translated",
-            "value": "Boshqaruv markazidagi mikrofon uchun Live Activities kerak. Oʻchirilgan boʻlsa, iOS Sozlamalari → Ilovalar → Reply AI → Live Activities boʻlimida ruxsat bering. Joylashuvi va nomi iOS versiyasiga qarab farq qilishi mumkin."
+            "value": "Boshqaruv markazidan yozish uchun Sozlamalar → Ilovalar → Reply AI bo‘limida Live Activities’ni yoqing. Joylashuvi va nomi tizim versiyasiga qarab farq qilishi mumkin."
           }
         }
       }
@@ -645,25 +645,25 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tap Reply AI Voice in Control Center to dictate without opening the app. Your device may ask you to unlock it. Tap Done to create a reply or Cancel to stop."
+            "value": "Tap Reply AI Voice in Control Center. Unlock your device if prompted. Say what you want to write.\n\nTo finish dictating and create a reply, tap Reply AI Voice again or tap Done on the Reply AI keyboard. Tap Cancel to stop without creating a reply."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Нажмите Reply AI Voice в Пункте управления, чтобы диктовать из любого приложения. Устройство может попросить разблокировку. Нажмите «Готово», чтобы создать ответ, или «Отмена», чтобы остановить запись."
+            "value": "Нажмите Reply AI Voice в Пункте управления. Если потребуется, разблокируйте устройство. Скажите, что хотите написать.\n\nЧтобы завершить диктовку и создать ответ, нажмите Reply AI Voice ещё раз или «Готово» на клавиатуре Reply AI. «Отмена» остановит запись без создания ответа."
           }
         },
         "kk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Қолданбаны ашпай айтып жазу үшін Басқару орталығындағы Reply AI Voice элементін басыңыз. Құрылғы құлпын ашуды сұрауы мүмкін. Жауап жасау үшін «Дайын», жазуды тоқтату үшін «Болдырмау» түймесін басыңыз."
+            "value": "Басқару орталығында Reply AI Voice түймесін басыңыз. Қажет болса, құрылғы құлпын ашыңыз. Не жазғыңыз келетінін айтыңыз.\n\nАйтып жазуды аяқтап, жауап жасау үшін Reply AI Voice түймесін қайта басыңыз немесе Reply AI пернетақтасындағы «Дайын» түймесін басыңыз. «Бас тарту» түймесі жауап жасамай жазуды тоқтатады."
           }
         },
         "uz": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ilovani ochmasdan aytib yozish uchun Boshqaruv markazidagi Reply AI Voice elementini bosing. Qurilma qulfni ochishni soʻrashi mumkin. Javob yaratish uchun «Tayyor»ni, yozuvni toʻxtatish uchun «Bekor qilish»ni bosing."
+            "value": "Boshqaruv markazida Reply AI Voice’ni bosing. So‘rov chiqsa, qurilma qulfini oching. Nima yozmoqchi ekaningizni ayting.\n\nAytib yozishni tugatib, javob yaratish uchun Reply AI Voice’ni yana bosing yoki Reply AI klaviaturasidagi «Tayyor»ni bosing. «Bekor qilish» yozuvni javob yaratmasdan to‘xtatadi."
           }
         }
       }
@@ -674,25 +674,25 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "On iOS 17, use the microphone inside Reply AI or the Open Reply AI Voice action in Shortcuts."
+            "value": "On iOS 17 and iPadOS 17, use the microphone in the app or the Open Reply AI Voice action in Shortcuts."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "На iOS 17 используйте микрофон в приложении или действие «Открыть Reply AI Voice» в «Командах»."
+            "value": "В iOS 17 и iPadOS 17 используйте микрофон в приложении или действие «Открыть Reply AI Voice» в «Командах»."
           }
         },
         "kk": {
           "stringUnit": {
             "state": "translated",
-            "value": "iOS 17-де қолданба ішіндегі микрофонды немесе «Пәрмендер» ішіндегі Reply AI Voice ашу әрекетін пайдаланыңыз."
+            "value": "iOS 17 және iPadOS 17 жүйелерінде қолданбадағы микрофонды немесе «Пәрмендер» ішіндегі Reply AI Voice ашу әрекетін пайдаланыңыз."
           }
         },
         "uz": {
           "stringUnit": {
             "state": "translated",
-            "value": "iOS 17’da ilova ichidagi mikrofondan yoki Buyruqlar ilovasidagi Reply AI Voice’ni ochish amalidan foydalaning."
+            "value": "iOS 17 va iPadOS 17 tizimlarida ilovadagi mikrofondan yoki Buyruqlar ilovasidagi Reply AI Voice’ni ochish amalidan foydalaning."
           }
         }
       }
@@ -732,25 +732,25 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Silent screen recording from iOS Simulator. iOS screens may look different on your iPhone."
+            "value": "Silent screen recording from iOS Simulator. Your screen may look different."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Запись экрана симулятора iOS без звука. Вид экранов на вашем iPhone может отличаться."
+            "value": "Запись экрана симулятора iOS без звука. На вашем устройстве экран может выглядеть иначе."
           }
         },
         "kk": {
           "stringUnit": {
             "state": "translated",
-            "value": "iOS симуляторынан дыбыссыз экран жазбасы. iPhone телефоныңыздағы экрандар өзгеше болуы мүмкін."
+            "value": "iOS симуляторынан дыбыссыз экран жазбасы. Құрылғыңыздағы экран өзгеше болуы мүмкін."
           }
         },
         "uz": {
           "stringUnit": {
             "state": "translated",
-            "value": "iOS simulyatoridan ovozsiz ekran yozuvi. iPhone’ingizdagi ekranlar boshqacha koʻrinishi mumkin."
+            "value": "iOS simulyatoridan ovozsiz ekran yozuvi. Qurilmangizdagi ekran boshqacha koʻrinishi mumkin."
           }
         }
       }
@@ -6996,25 +6996,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dictation needs microphone access on your iPhone. Recording starts only when you start dictation."
+            "value" : "Dictation needs microphone access. Recording starts only when you start dictation."
           }
         },
         "kk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Айтып жазу үшін iPhone микрофонына рұқсат қажет. Жазу айтып жазуды өзіңіз бастағанда ғана қосылады."
+            "value" : "Айтып жазу үшін микрофонға рұқсат қажет. Жазу айтып жазуды өзіңіз бастағанда ғана қосылады."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Диктовке нужен доступ к микрофону в iOS. Запись начинается, только когда вы запускаете диктовку."
+            "value" : "Для диктовки нужен доступ к микрофону. Запись начинается, только когда вы запускаете диктовку."
           }
         },
         "uz" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aytib yozish uchun iPhone mikrofonidan foydalanishga ruxsat kerak. Yozuv faqat aytib yozishni oʻzingiz boshlaganingizda yoqiladi."
+            "value" : "Aytib yozish uchun mikrofondan foydalanishga ruxsat kerak. Yozuv faqat aytib yozishni oʻzingiz boshlaganingizda yoqiladi."
           }
         }
       }
@@ -7025,25 +7025,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You can continue setup and enable microphone access later in iPhone Settings."
+            "value" : "You can continue setup and enable microphone access later in Settings."
           }
         },
         "kk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Баптауды жалғастырып, микрофонға рұқсатты кейін iPhone баптауларында бере аласыз."
+            "value" : "Баптауды жалғастырып, микрофонға рұқсатты кейін құрылғы реттеулерінде бере аласыз."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Вы можете продолжить настройку и включить доступ к микрофону позже в настройках iPhone."
+            "value" : "Вы можете продолжить настройку и разрешить доступ к микрофону позже в настройках устройства."
           }
         },
         "uz" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sozlashni davom ettirishingiz va keyinroq iPhone sozlamalarida mikrofonga ruxsat berishingiz mumkin."
+            "value" : "Sozlashni davom ettirishingiz va keyinroq qurilma sozlamalarida mikrofonga ruxsat berishingiz mumkin."
           }
         }
       }
@@ -11940,25 +11940,25 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reply AI Voice on iPhone starts only after your permission. Microphone audio streams through Reply AI to OpenAI (USA) for transcription; the instruction, any message you explicitly paste, profile and selected template are used to generate the response. Recording can continue when you switch apps and can be stopped in Reply AI or Dynamic Island. Reply AI does not save audio. OpenAI may retain Realtime content for abuse monitoring under its API data policy. Private text is held briefly in protected shared storage for the keyboard and is never shown on the Lock Screen."
+            "value": "Reply AI Voice starts only after your permission. Microphone audio streams through Reply AI to OpenAI (USA) for transcription; the instruction, any message you explicitly paste, profile and selected template are used to generate the response. Recording can continue when you switch apps. You can stop it in Reply AI or, on supported devices, in Dynamic Island. Reply AI does not save audio. OpenAI may retain Realtime content for abuse monitoring under its API data policy. Private text is held briefly in protected shared storage for the keyboard and is never shown on the Lock Screen."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reply AI Voice на iPhone запускается только с вашего разрешения. Звук с микрофона передаётся через Reply AI в OpenAI (США) для распознавания; инструкция, явно вставленное вами сообщение, профиль и выбранный шаблон используются для создания ответа. Запись может продолжаться при переходе в другое приложение; остановить её можно в Reply AI или Dynamic Island. Reply AI не сохраняет аудио. OpenAI может временно хранить данные Realtime для выявления злоупотреблений по своим правилам API. Текст временно находится в защищённом общем хранилище для клавиатуры и не показывается на экране блокировки."
+            "value": "Reply AI Voice запускается только с вашего разрешения. Звук с микрофона передаётся через Reply AI в OpenAI (США) для распознавания; инструкция, явно вставленное вами сообщение, профиль и выбранный шаблон используются для создания ответа. Запись может продолжаться при переходе в другое приложение. Остановить запись можно в Reply AI или через Dynamic Island, если он есть на устройстве. Reply AI не сохраняет аудио. OpenAI может временно хранить данные Realtime для выявления злоупотреблений по своим правилам API. Текст временно находится в защищённом общем хранилище для клавиатуры и не показывается на экране блокировки."
           }
         },
         "kk": {
           "stringUnit": {
             "state": "translated",
-            "value": "iPhone-дағы Reply AI Voice тек рұқсатыңыздан кейін іске қосылады. Микрофон дыбысы тану үшін Reply AI арқылы OpenAI-ға (АҚШ) жіберіледі; нұсқау, өзіңіз қойған хабарлама, профиль және таңдалған үлгі жауап жасауға қолданылады. Жазу басқа қолданбаға ауысқанда жалғасуы мүмкін; оны Reply AI не Dynamic Island арқылы тоқтатуға болады. Reply AI аудионы сақтамайды. OpenAI API ережелеріне сай теріс пайдалануды бақылау үшін Realtime деректерін уақытша сақтауы мүмкін. Мәтін пернетақта үшін қорғалған ортақ қоймада қысқа уақыт ұсталады және құлыптау экранында көрсетілмейді."
+            "value": "Reply AI Voice тек рұқсатыңыздан кейін іске қосылады. Микрофон дыбысы тану үшін Reply AI арқылы OpenAI-ға (АҚШ) жіберіледі; нұсқау, өзіңіз қойған хабарлама, профиль және таңдалған үлгі жауап жасауға қолданылады. Басқа қолданбаға ауысқанда жазу жалғасуы мүмкін. Оны Reply AI ішінде немесе қолдау көрсетілетін құрылғыларда Dynamic Island арқылы тоқтатуға болады. Reply AI аудионы сақтамайды. OpenAI API ережелеріне сай теріс пайдалануды бақылау үшін Realtime деректерін уақытша сақтауы мүмкін. Мәтін пернетақта үшін қорғалған ортақ қоймада қысқа уақыт ұсталады және құлыптау экранында көрсетілмейді."
           }
         },
         "uz": {
           "stringUnit": {
             "state": "translated",
-            "value": "iPhone’dagi Reply AI Voice faqat ruxsatingizdan keyin boshlanadi. Mikrofon audiosi tanish uchun Reply AI orqali OpenAI’ga (AQSH) uzatiladi; ko‘rsatma, o‘zingiz qo‘ygan xabar, profil va tanlangan andoza javob yaratishda ishlatiladi. Boshqa ilovaga o‘tganda yozuv davom etishi mumkin; uni Reply AI yoki Dynamic Island orqali to‘xtatish mumkin. Reply AI audioni saqlamaydi. OpenAI API qoidalariga ko‘ra suiiste’molni nazorat qilish uchun Realtime ma’lumotlarini vaqtincha saqlashi mumkin. Matn klaviatura uchun himoyalangan umumiy xotirada qisqa vaqt turadi va qulflangan ekranda ko‘rsatilmaydi."
+            "value": "Reply AI Voice faqat ruxsatingizdan keyin boshlanadi. Mikrofon audiosi tanish uchun Reply AI orqali OpenAI’ga (AQSH) uzatiladi; ko‘rsatma, o‘zingiz qo‘ygan xabar, profil va tanlangan andoza javob yaratishda ishlatiladi. Boshqa ilovaga o‘tganda yozuv davom etishi mumkin. Uni Reply AI’da yoki mos qurilmalarda Dynamic Island orqali to‘xtatish mumkin. Reply AI audioni saqlamaydi. OpenAI API qoidalariga ko‘ra suiiste’molni nazorat qilish uchun Realtime ma’lumotlarini vaqtincha saqlashi mumkin. Matn klaviatura uchun himoyalangan umumiy xotirada qisqa vaqt turadi va qulflangan ekranda ko‘rsatilmaydi."
           }
         }
       }
@@ -17613,25 +17613,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Turn on Allow Full Access for the Reply AI keyboard. For automatic pasting, go to Reply AI in iPhone Settings and choose Paste from Other Apps → Allow. This setting can appear after the first paste request."
+            "value" : "Turn on Allow Full Access for the Reply AI keyboard.\n\nFor automatic pasting, find Reply AI in Settings and choose Paste from Other Apps → Allow. This option may appear after the first paste request."
           }
         },
         "kk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reply AI пернетақтасына толық рұқсат беріңіз. Автоматты түрде қою үшін iPhone реттеулерінен Reply AI бөлімін ашып, басқа қолданбалардан қоюға рұқсат беріңіз. Бұл параметр алғашқы қою сұрауынан кейін пайда болуы мүмкін."
+            "value" : "Reply AI пернетақтасына толық рұқсат беріңіз.\n\nАвтоматты түрде қою үшін «Реттеулерден» Reply AI қолданбасын тауып, басқа қолданбалардан қоюға рұқсат беріңіз. Бұл параметр алғашқы қою сұрауынан кейін пайда болуы мүмкін."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Включите «Разрешить полный доступ» для клавиатуры Reply AI. Для автоматической вставки откройте Reply AI в «Настройках» iPhone и выберите «Вставка из других приложений» → «Разрешить». Этот пункт может появиться после первого запроса на вставку."
+            "value" : "В настройках клавиатуры Reply AI включите «Разрешить полный доступ».\n\nДля автоматической вставки найдите Reply AI в «Настройках» и выберите «Вставка из других приложений» → «Разрешить». Этот пункт может появиться после первого запроса на вставку."
           }
         },
         "uz" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reply AI klaviaturasi uchun to‘liq ruxsatni yoqing. Avtomatik joylash uchun iPhone sozlamalaridan Reply AI’ni oching va boshqa ilovalardan joylashga ruxsat bering. Bu band birinchi joylash so‘rovidan keyin paydo bo‘lishi mumkin."
+            "value" : "Reply AI klaviaturasi uchun to‘liq ruxsatni yoqing.\n\nAvtomatik joylash uchun sozlamalarda Reply AI’ni toping va boshqa ilovalardan joylashga ruxsat bering. Bu band birinchi joylash so‘rovidan keyin paydo bo‘lishi mumkin."
           }
         }
       }
@@ -17671,25 +17671,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Find Reply AI in iPhone Settings and turn it on under Keyboards. If you don’t see Keyboards, open Settings → General → Keyboard → Keyboards → Add New Keyboard and select Reply AI."
+            "value" : "Find Reply AI in Settings. Open Keyboards and turn on Reply AI.\n\nIf Keyboards is missing, go to General → Keyboard → Keyboards → Add New Keyboard and select Reply AI."
           }
         },
         "kk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iPhone реттеулерінен Reply AI деп іздеп, «Пернетақталар» бөлімінде оны қосыңыз. Бұл бөлім көрінбесе, «Реттеулер» → «Негізгі» → «Пернетақта» → «Пернетақталар» → «Жаңа пернетақта қосу» жолымен өтіп, Reply AI таңдаңыз."
+            "value" : "«Реттеулерден» Reply AI қолданбасын табыңыз. «Пернетақталар» бөлімін ашып, Reply AI пернетақтасын қосыңыз.\n\nБұл бөлім болмаса, «Негізгі» → «Пернетақта» → «Пернетақталар» → «Жаңа пернетақта қосу» тармағынан Reply AI пернетақтасын таңдаңыз."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Найдите Reply AI в «Настройках» iPhone и включите его в разделе «Клавиатуры». Если раздела нет, откройте «Основные» → «Клавиатура» → «Клавиатуры» → «Новая клавиатура» и выберите Reply AI."
+            "value" : "Найдите Reply AI в «Настройках». Откройте «Клавиатуры» и включите Reply AI.\n\nЕсли раздела нет, откройте «Основные» → «Клавиатура» → «Клавиатуры» → «Новая клавиатура» и выберите Reply AI."
           }
         },
         "uz" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iPhone sozlamalarida Reply AI’ni toping va «Klaviaturalar» bo‘limida uni yoqing. Bu bo‘lim ko‘rinmasa, Sozlamalar → Umumiy → Klaviatura → Klaviaturalar → Yangi klaviatura qo‘shish bo‘limidan Reply AI’ni tanlang."
+            "value" : "Sozlamalarda Reply AI’ni toping. «Klaviaturalar» bo‘limini ochib, Reply AI’ni yoqing.\n\nBu bo‘lim ko‘rinmasa, Asosiy → Klaviatura → Klaviaturalar → Yangi klaviatura qo‘shish bo‘limidan Reply AI’ni tanlang."
           }
         }
       }
@@ -17700,25 +17700,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Install the Reply AI keyboard"
+            "value" : "Add the Reply AI keyboard"
           }
         },
         "kk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reply AI пернетақтасын орнату"
+            "value" : "Reply AI пернетақтасын қосу"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Установите клавиатуру Reply AI"
+            "value" : "Добавьте клавиатуру Reply AI"
           }
         },
         "uz" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reply AI klaviaturasini o‘rnatish"
+            "value" : "Reply AI klaviaturasini qo‘shish"
           }
         }
       }
@@ -17729,25 +17729,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In Reply AI, tap the microphone, then Start Dictation. Allow microphone access when iOS asks. To start from a chat on iOS 18 or later, add Reply AI Voice to Control Center."
+            "value" : "Sign in to Reply AI. Tap the microphone, then Start dictation. Allow microphone access and separately agree to voice processing by OpenAI.\n\nIn Settings, enable Live Activities for Reply AI. Add Reply AI Voice to Control Center (iOS 18+, iPadOS 18+)."
           }
         },
         "kk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reply AI ішінде микрофонды, содан кейін «Айтып жазуды бастау» түймесін басыңыз. iOS сұрағанда микрофонға рұқсат беріңіз. iOS 18 және одан кейінгі нұсқаларда чаттан іске қосу үшін Басқару орталығына Reply AI Voice қосыңыз."
+            "value" : "Reply AI аккаунтына кіріңіз. Микрофонды, содан кейін «Айтып жазуды бастау» түймесін басыңыз. Микрофонға рұқсат беріңіз. OpenAI компаниясының дауысыңызды өңдеуіне бөлек келісім беріңіз.\n\nРеттеулерде Reply AI үшін Live Activities мүмкіндігін қосыңыз. Басқару орталығына Reply AI Voice қосыңыз (iOS 18+, iPadOS 18+)."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "На главном экране Reply AI нажмите микрофон, затем «Начать диктовку». Разрешите доступ в окне iOS. Чтобы запускать диктовку из чата на iOS 18 и новее, добавьте Reply AI Voice в Пункт управления."
+            "value" : "Войдите в Reply AI. Нажмите на микрофон, затем «Начать диктовку». Дайте доступ к микрофону и отдельное согласие на обработку голоса в OpenAI.\n\nВ «Настройках» включите «Эфир активности» для Reply AI. Добавьте Reply AI Voice в Пункт управления (iOS 18+, iPadOS 18+)."
           }
         },
         "uz" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reply AI’da mikrofonni, so‘ng «Aytib yozishni boshlash» tugmasini bosing. iOS so‘raganda mikrofonga ruxsat bering. iOS 18 va keyingi versiyalarda chatdan boshlash uchun Reply AI Voice’ni Boshqaruv markaziga qo‘shing."
+            "value" : "Reply AI hisobingizga kiring. Mikrofonni, so‘ng «Aytib yozishni boshlash» tugmasini bosing. Mikrofonga ruxsat bering va OpenAI ovozingizni qayta ishlashiga alohida rozilik bildiring.\n\nSozlamalarda Reply AI uchun Live Activities’ni yoqing. Boshqaruv markaziga Reply AI Voice’ni qo‘shing (iOS 18+, iPadOS 18+)."
           }
         }
       }
@@ -17787,25 +17787,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "On iOS 18 or later, open the Reply AI keyboard in your chat and tap Reply AI Voice in Control Center. Say how you want to reply, then tap Done and Insert."
+            "value" : "Open the Reply AI keyboard in your chat. Tap Reply AI Voice in Control Center and say how you want to reply.\n\nTo create a reply, tap Reply AI Voice again or tap Done on the keyboard. Review the text and tap Insert."
           }
         },
         "kk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iOS 18 және одан кейінгі нұсқаларда чатта Reply AI пернетақтасын ашып, Басқару орталығынан Reply AI Voice түймесін басыңыз. Қалай жауап беру керегін айтыңыз да, «Дайын», содан кейін «Кірістіру» түймесін басыңыз."
+            "value" : "Чатта Reply AI пернетақтасын ашыңыз. Басқару орталығында Reply AI Voice түймесін басып, қалай жауап беру керегін айтыңыз.\n\nЖауап жасау үшін Reply AI Voice түймесін қайта басыңыз немесе пернетақтадағы «Дайын» түймесін басыңыз. Мәтінді тексеріп, «Кірістіру» түймесін басыңыз."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "На iOS 18 и новее откройте клавиатуру Reply AI в чате и нажмите Reply AI Voice в Пункте управления. Скажите, что хотите ответить, нажмите «Готово», затем «Вставить»."
+            "value" : "В чате откройте клавиатуру Reply AI. Нажмите Reply AI Voice в Пункте управления и скажите, что ответить.\n\nЧтобы создать ответ, нажмите Reply AI Voice ещё раз или «Готово» на клавиатуре. Проверьте текст и нажмите «Вставить»."
           }
         },
         "uz" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iOS 18 va keyingi versiyalarda chatda Reply AI klaviaturasini oching va Boshqaruv markazida Reply AI Voice’ni bosing. Qanday javob bermoqchi ekaningizni ayting, keyin «Tayyor» va «Kiritish» tugmalarini bosing."
+            "value" : "Chatda Reply AI klaviaturasini oching. Boshqaruv markazida Reply AI Voice’ni bosing va qanday javob bermoqchi ekaningizni ayting.\n\nJavob yaratish uchun Reply AI Voice’ni yana bosing yoki klaviaturadagi «Tayyor»ni bosing. Matnni tekshirib, «Kiritish»ni bosing."
           }
         }
       }
@@ -17915,7 +17915,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Видео без звука и доступно без интернета."
+            "value" : "Видео без звука. Можно смотреть без интернета."
           }
         },
         "uz" : {
@@ -18425,25 +18425,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Update available"
+            "value" : "Update Reply AI"
           }
         },
         "kk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Жаңарту қолжетімді"
+            "value" : "Reply AI қолданбасын жаңартыңыз"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Доступно обновление"
+            "value" : "Обновите Reply AI"
           }
         },
         "uz" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yangilanish mavjud"
+            "value" : "Reply AI’ni yangilang"
           }
         }
       }
@@ -18454,25 +18454,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Version %@ is available in the App Store."
+            "value" : "Install version %@ to get the latest improvements and fixes."
           }
         },
         "kk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App Store дүкенінде %@ нұсқасы қолжетімді."
+            "value" : "Соңғы жақсартулар мен түзетулерді алу үшін %@ нұсқасын орнатыңыз."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "В App Store доступна версия %@."
+            "value" : "Установите версию %@, чтобы получить последние улучшения и исправления."
           }
         },
         "uz" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App Store’da %@ versiyasi mavjud."
+            "value" : "Soʻnggi yaxshilanishlar va tuzatishlardan foydalanish uchun %@ versiyasini oʻrnating."
           }
         }
       }
@@ -18483,25 +18483,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Update"
+            "value" : "Update in the App Store"
           }
         },
         "kk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Жаңарту"
+            "value" : "App Store арқылы жаңарту"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Обновить"
+            "value" : "Обновить в App Store"
           }
         },
         "uz" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yangilash"
+            "value" : "App Store orqali yangilash"
           }
         }
       }

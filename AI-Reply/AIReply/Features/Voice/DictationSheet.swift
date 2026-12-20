@@ -20,67 +20,9 @@ struct DictationSheet: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: DS.Spacing.l) {
-                Spacer(minLength: 0)
-
-                Text(model.statusMessage)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, DS.Spacing.l)
-
-                // EDITABLE, not a read-only transcript. Speech recognition
-                // mishears names, numbers and Kazakh endings, and the fix
-                // belongs where the user is already looking rather than three
-                // screens later. Recording is stopped as soon as they start
-                // typing, so the recognizer cannot overwrite their correction.
-                ZStack(alignment: .topLeading) {
-                    if model.transcript.isEmpty && !model.isRecording {
-                        Text("voice.placeholder")
-                            .font(.body)
-                            .foregroundStyle(.tertiary)
-                            .padding(DS.Spacing.m)
-                            .allowsHitTesting(false)
-                    }
-                    TextEditor(text: $model.transcript)
-                        .font(.body)
-                        .scrollContentBackground(.hidden)
-                        .padding(DS.Spacing.xs)
-                        .focused($isEditing)
-                        .onChange(of: isEditing) { _, editing in
-                            if editing { model.stopRecording() }
-                        }
-                }
-                .frame(height: 220)
-                .background(
-                    RoundedRectangle(cornerRadius: DS.Radius.large, style: .continuous)
-                        .fill(Color.dsSurface)
-                )
-                .padding(.horizontal, DS.Spacing.l)
-
-                Button {
-                    isEditing = false
-                    if model.isRecording { model.stopRecording() } else { model.startRecording() }
-                } label: {
-                    Image(systemName: model.isRecording ? "stop.fill" : "mic.fill")
-                        .font(.system(size: 28, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .frame(width: 76, height: 76)
-                        // Blue in both states: the glyph says whether it records.
-                        .background(Circle().fill(Color.accentColor))
-                }
-                .accessibilityLabel(model.isRecording ? "voice.stop" : "voice.tapToSpeak")
-
-                if model.isRecording {
-                    Text(model.recordingLabel)
-                        .font(.footnote.monospacedDigit())
-                        .foregroundStyle(.secondary)
-                }
-
-                Spacer(minLength: 0)
+            AuthScreen {
+                dictation
             }
-            .frame(maxWidth: .infinity)
-            .background(Color.dsBackground)
             .navigationTitle("voice.title")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -101,6 +43,62 @@ struct DictationSheet: View {
             }
             .onAppear { model.updateLanguage(language) }
             .onDisappear { model.stopRecording() }
+        }
+    }
+
+    private var dictation: some View {
+        VStack(spacing: DS.Spacing.l) {
+            Text(model.statusMessage)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+
+            // EDITABLE, not a read-only transcript. Speech recognition
+            // mishears names, numbers and Kazakh endings, and the fix
+            // belongs where the user is already looking rather than three
+            // screens later. Recording is stopped as soon as they start
+            // typing, so the recognizer cannot overwrite their correction.
+            ZStack(alignment: .topLeading) {
+                if model.transcript.isEmpty && !model.isRecording {
+                    Text("voice.placeholder")
+                        .font(.body)
+                        .foregroundStyle(.tertiary)
+                        .padding(DS.Spacing.m)
+                        .allowsHitTesting(false)
+                }
+                TextEditor(text: $model.transcript)
+                    .font(.body)
+                    .scrollContentBackground(.hidden)
+                    .padding(DS.Spacing.xs)
+                    .focused($isEditing)
+                    .onChange(of: isEditing) { _, editing in
+                        if editing { model.stopRecording() }
+                    }
+            }
+            .frame(height: 220)
+            .background(
+                RoundedRectangle(cornerRadius: DS.Radius.large, style: .continuous)
+                    .fill(Color.dsSurface)
+            )
+
+            Button {
+                isEditing = false
+                if model.isRecording { model.stopRecording() } else { model.startRecording() }
+            } label: {
+                Image(systemName: model.isRecording ? "stop.fill" : "mic.fill")
+                    .font(.system(size: 28, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 76, height: 76)
+                    // Blue in both states: the glyph says whether it records.
+                    .background(Circle().fill(Color.accentColor))
+            }
+            .accessibilityLabel(model.isRecording ? "voice.stop" : "voice.tapToSpeak")
+
+            if model.isRecording {
+                Text(model.recordingLabel)
+                    .font(.footnote.monospacedDigit())
+                    .foregroundStyle(.secondary)
+            }
         }
     }
 }

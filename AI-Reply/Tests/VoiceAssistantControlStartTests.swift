@@ -2,6 +2,32 @@ import XCTest
 @testable import AIReply
 
 final class VoiceAssistantControlStartTests: XCTestCase {
+    func testActivityLinkOnlyOpensTheExistingTurnAndShortcutCanStillStartDictation() {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let now = Date()
+        for start in [false, true] {
+            VoiceAssistantLaunchRequest.request(startWhenPossible: start, now: now, at: file)
+            XCTAssertEqual(VoiceAssistantLaunchRequest.consume(now: now, at: file)?.startWhenPossible, start)
+            XCTAssertNil(VoiceAssistantLaunchRequest.consume(now: now, at: file))
+        }
+        VoiceAssistantLaunchRequest.request(startWhenPossible: true, now: now, at: file)
+        XCTAssertNil(VoiceAssistantLaunchRequest.consume(now: now.addingTimeInterval(31), at: file))
+    }
+
+    func testAppKeyboardAndControlCenterExtensionSupportBothDeviceFamilies() throws {
+        let app = Bundle.main
+        let plugins = try XCTUnwrap(app.builtInPlugInsURL)
+        for bundle in [app, try XCTUnwrap(Bundle(url: plugins.appendingPathComponent("AIReplyVoiceWidgets.appex"))),
+                       try XCTUnwrap(Bundle(url: plugins.appendingPathComponent("ReplyKeyboardExtension.appex")))] {
+            let families = try XCTUnwrap(bundle.object(forInfoDictionaryKey: "UIDeviceFamily") as? [Int])
+            XCTAssertTrue(families.contains(1) && families.contains(2), bundle.bundlePath)
+        }
+        XCTAssertEqual(app.object(forInfoDictionaryKey: "NSSupportsLiveActivities") as? Bool, true)
+        let modes = try XCTUnwrap(app.object(forInfoDictionaryKey: "UIBackgroundModes") as? [String])
+        XCTAssertTrue(modes.contains("audio"))
+    }
+
     /// A system control is not permission to bypass the app's explicit audio
     /// consent. This refusal must happen before session/UI/capture mutation.
     @MainActor

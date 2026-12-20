@@ -17,6 +17,7 @@ import WatchConnectivity
 final class WatchCompanion: NSObject, WCSessionDelegate, @unchecked Sendable {
 
     static let shared = WatchCompanion()
+    static var isSupported: Bool { WCSession.isSupported() }
 
     /// The link changed; the settings screen listens. Set on the main
     /// thread and called from the companion's queue, hence the lock.
@@ -60,7 +61,7 @@ final class WatchCompanion: NSObject, WCSessionDelegate, @unchecked Sendable {
     private var session: WCSession { WCSession.default }
 
     func start() {
-        guard WCSession.isSupported() else {
+        guard Self.isSupported else {
             store.writeLink(WatchLinkSnapshot(isSupported: false, updatedAt: Date()))
             return
         }
@@ -76,7 +77,7 @@ final class WatchCompanion: NSObject, WCSessionDelegate, @unchecked Sendable {
 
     private func publishLink(contact: Bool = false) {
         if contact { lastContactAt = Date() }
-        guard WCSession.isSupported() else { return }
+        guard Self.isSupported else { return }
         let link = WatchLinkSnapshot(
             isSupported: true,
             isActivated: session.activationState == .activated,
@@ -94,7 +95,7 @@ final class WatchCompanion: NSObject, WCSessionDelegate, @unchecked Sendable {
     /// "Test connection" in Settings: how long the watch took to answer.
     /// Only for a watch that has the app open: the phone cannot wake it.
     func ping() async -> TimeInterval? {
-        guard session.activationState == .activated, session.isReachable else { return nil }
+        guard Self.isSupported, session.activationState == .activated, session.isReachable else { return nil }
         let started = Date()
         let envelope = WatchVoiceEnvelope.request(.ping, source: .phone)
         guard let payload = try? WatchVoiceCodec.dictionary(envelope) else { return nil }

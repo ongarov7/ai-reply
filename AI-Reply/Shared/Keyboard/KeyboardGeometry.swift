@@ -30,12 +30,11 @@ struct KeyboardSizing: Equatable, Sendable {
         self.scale = max(scale, 1)
     }
 
-    /// A keyboard wider than the screen is tall is a landscape keyboard. When
-    /// the screen is not known yet, only a width no iPhone has in portrait
-    /// counts as landscape.
-    static func isLandscape(width: CGFloat, screenHeight: CGFloat?) -> Bool {
-        if let screenHeight, screenHeight > 0 { return width > screenHeight }
-        return width >= 560
+    /// Use short landscape rows only when vertical space is tight. An unfolded
+    /// display or iPad can be wider than tall and still fit full-height keys.
+    init(width: CGFloat, screenHeight: CGFloat, scale: CGFloat = 3) {
+        let compactLandscape = width > screenHeight && screenHeight < 560
+        self.init(width: width, isLandscape: compactLandscape, scale: scale)
     }
 
     var sideInset: CGFloat { isLandscape ? 4 : 3 }

@@ -35,10 +35,39 @@ enum DS {
         /// Text stops growing past this width so lines stay readable on a
         /// Pro Max the same way they do on an SE.
         static let readableWidth: CGFloat = 560
+        /// Two comfortable columns plus the page insets and gutter.
+        static let twoColumnWidth: CGFloat = 1080
+
+        static func fitsColumns(width: CGFloat, typeSize: DynamicTypeSize) -> Bool {
+            width >= 2 * (320 + Spacing.l) + Spacing.xl && !typeSize.isAccessibilitySize
+        }
         /// Apple's minimum comfortable hit target.
         static let minimumTouchTarget: CGFloat = 44
         /// The height of a screen's main button, as in Apple's own setup flows.
         static let primaryButtonHeight: CGFloat = 50
+    }
+}
+
+/// Change the layout without replacing either child when the window resizes.
+/// This keeps the text editor's focus and the tutorial's player alive.
+struct AdaptiveColumns<Leading: View, Trailing: View>: View {
+    let isWide: Bool
+    var alignment: VerticalAlignment = .top
+    var spacing: CGFloat = DS.Spacing.l
+    @ViewBuilder var leading: Leading
+    @ViewBuilder var trailing: Trailing
+
+    var body: some View {
+        let layout = isWide
+            ? AnyLayout(HStackLayout(alignment: alignment, spacing: DS.Spacing.xl))
+            : AnyLayout(VStackLayout(alignment: .leading, spacing: spacing))
+        layout {
+            leading.frame(maxWidth: .infinity, alignment: .leading)
+            trailing.frame(maxWidth: .infinity)
+        }
+        .padding(.horizontal, DS.Spacing.l)
+        .frame(maxWidth: isWide ? DS.Layout.twoColumnWidth : DS.Layout.readableWidth)
+        .frame(maxWidth: .infinity)
     }
 }
 

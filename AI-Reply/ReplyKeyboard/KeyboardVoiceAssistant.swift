@@ -80,19 +80,17 @@ final class KeyboardVoiceAssistant {
             renderedRevision = nextRevision
             onChange?(shown, bound)
         }
-        guard value != nil, refreshTask == nil else { return }
+        guard let value, refreshTask == nil else { return }
+        // A signal can be coalesced. Each refresh schedules the next check
+        // only while there is a visible, finite voice task.
+        let delay = value.phase == .error
+            ? max(0.01, min(2, value.updatedAt.addingTimeInterval(10).timeIntervalSinceNow))
+            : 2
         refreshTask = Task { [weak self] in
-            // A signal can be coalesced. Re-read only during a finite active
-            // task, never on a keystroke or while the keyboard is dismissed.
-            while !Task.isCancelled {
-                let delay = self?.snapshot.flatMap { snapshot -> TimeInterval? in
-                    guard snapshot.phase == .error else { return nil }
-                    return max(0.01, min(2, snapshot.updatedAt.addingTimeInterval(10).timeIntervalSinceNow))
-                } ?? 2
-                try? await Task.sleep(for: .seconds(delay))
-                guard let self, self.visible, self.store.readSnapshot()?.isVisibleInKeyboard() == true else { break }
-                self.refresh()
-            }
+            try? await Task.sleep(for: .seconds(delay))
+            // The keyboard may already be showing in a different window.
+            // A cancelled check must leave that appearance's task alone.
+            guard !Task.isCancelled else { return }
             self?.refreshTask = nil
             self?.refresh()
         }
@@ -209,10 +207,15 @@ final class KeyboardVoiceAssistant {
 
     @discardableResult
     private func send(_ kind: VoiceAssistantCommand.Kind, source: String? = nil) -> Bool {
-        guard let snapshot = store.readSnapshot() else { return false }
-        return store.send(VoiceAssistantCommand(kind: kind, sessionID: snapshot.sessionID,
-            keyboardSessionID: kind == .regenerate ? snapshot.keyboardSessionID : sessionID, sourceMessage: source,
-            templateID: selectedTemplateID?(), requestID: snapshot.requestID))
+        guard visible, hasFullAccess?() == true, let snapshot else { return false }
+        let command = VoiceAssistantCommand(kind: kind, sessionID: snapshot.sessionID,
+            keyboardSessionID: sessionID, sourceMessage: source,
+            templateID: selectedTemplateID?(), requestID: snapshot.requestID)
+        guard store.sendKeyboardControl(command) else {
+            refresh()
+            return false
+        }
+        return true
     }
 }
 

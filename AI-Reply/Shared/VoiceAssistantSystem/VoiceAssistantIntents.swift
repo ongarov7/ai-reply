@@ -9,22 +9,27 @@ extension Notification.Name {
 
 /// A short-lived, content-free marker survives a cold app launch. Opening a
 /// control is an explicit user action; it never starts capture in the widget.
-enum VoiceAssistantLaunchRequest {
+struct VoiceAssistantLaunchRequest: Codable {
+    let startWhenPossible: Bool
+    private let requestedAt: Date
+
     private static var url: URL? {
         FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: AppGroup.identifier)?
             .appendingPathComponent("voice-assistant-open.json")
     }
 
-    static func request(now: Date = Date()) {
-        guard let url, let data = try? JSONEncoder().encode(now) else { return }
+    static func request(startWhenPossible: Bool, now: Date = Date(), at url: URL? = url) {
+        let request = Self(startWhenPossible: startWhenPossible, requestedAt: now)
+        guard let url, let data = try? JSONEncoder().encode(request) else { return }
         try? data.write(to: url, options: [.atomic, .completeFileProtectionUnlessOpen])
     }
 
-    static func consume(now: Date = Date()) -> Bool {
-        guard let url, let data = try? Data(contentsOf: url) else { return false }
+    static func consume(now: Date = Date(), at url: URL? = url) -> Self? {
+        guard let url, let data = try? Data(contentsOf: url) else { return nil }
         try? FileManager.default.removeItem(at: url)
-        guard let date = try? JSONDecoder().decode(Date.self, from: data) else { return false }
-        return now.timeIntervalSince(date) >= -5 && now.timeIntervalSince(date) <= 30
+        guard let request = try? JSONDecoder().decode(Self.self, from: data),
+              (-5...30).contains(now.timeIntervalSince(request.requestedAt)) else { return nil }
+        return request
     }
 }
 
@@ -50,7 +55,7 @@ struct OpenVoiceAssistantIntent: OpenIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        VoiceAssistantLaunchRequest.request()
+        VoiceAssistantLaunchRequest.request(startWhenPossible: true)
         NotificationCenter.default.post(name: .voiceAssistantOpenRequested, object: nil)
         return .result()
     }

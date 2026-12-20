@@ -112,7 +112,9 @@ struct AIReplyApp: App {
             // Google Sign-In's redirect back into the app.
             .onOpenURL { url in
                 if url.scheme == "aireply", url.host == "voice" {
-                    VoiceAssistantLaunchRequest.request()
+                    // A Live Activity link opens the current turn. Only an explicit
+                    // recording action should replace a ready reply with a new turn.
+                    VoiceAssistantLaunchRequest.request(startWhenPossible: false)
                     NotificationCenter.default.post(name: .voiceAssistantOpenRequested, object: nil)
                 } else {
                     GoogleSignInProvider.handle(url)
