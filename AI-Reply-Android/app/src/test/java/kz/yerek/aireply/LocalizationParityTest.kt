@@ -81,7 +81,12 @@ class LocalizationParityTest {
             val translations = strings(folder, includeNonTranslatable = true)
             assertTrue(folder, "app_name" !in translations && "app_name_sandbox" !in translations)
         }
+        val incorrectName = Regex("""\b(?:AI Reply|Replay AI)\b""", RegexOption.IGNORE_CASE)
         for (table in listOf(english, russian, kazakh, uzbek)) {
+            assertTrue(
+                "Use the iOS product name Reply AI in every screen and keyboard prompt",
+                table.values.none(incorrectName::containsMatchIn)
+            )
             for (key in listOf("onboarding_connect_title", "tutorial_keyboard_title", "support_operator")) {
                 assertTrue(key, table.getValue(key).contains("Reply AI"))
             }

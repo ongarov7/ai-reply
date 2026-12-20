@@ -4,6 +4,8 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -88,6 +90,7 @@ internal fun ColumnScope.TutorialRecipientStep(selected: RelationshipKind?, onSe
  * - it changes as the choice does. Its Copy copies the example, and only that
  * earns «Получилось!» ([practiced]).
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ColumnScope.TutorialReplyStep(
     selected: RelationshipKind,
@@ -120,21 +123,22 @@ internal fun ColumnScope.TutorialReplyStep(
     BuiltInRecipients(selected, onSelect)
     AppCard(modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 BubbleLabel(stringResource(R.string.onboarding_reply_variant), accent = true)
-                Spacer(Modifier.weight(1f))
-                Icon(
-                    Icons.Filled.CheckCircle,
-                    contentDescription = null,
-                    tint = LocalExtraColors.current.success,
-                    modifier = Modifier.size(16.dp)
-                )
-                Text(
-                    stringResource(R.string.onboarding_reply_ready),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = LocalExtraColors.current.textSecondary,
-                    modifier = Modifier.padding(start = Spacing.xxs)
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        Icons.Filled.CheckCircle,
+                        contentDescription = null,
+                        tint = LocalExtraColors.current.success,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        stringResource(R.string.onboarding_reply_ready),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = LocalExtraColors.current.textSecondary,
+                        modifier = Modifier.padding(start = Spacing.xxs)
+                    )
+                }
             }
             ReplyBubble(reply)
             Row(modifier = Modifier.fillMaxWidth()) {

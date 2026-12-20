@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Stop
@@ -36,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -43,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kz.yerek.aireply.R
 import kz.yerek.aireply.core.lang.AppLanguage
+import kz.yerek.aireply.ui.common.keepEditorVisible
 import kz.yerek.aireply.ui.design.LocalExtraColors
 import kz.yerek.aireply.ui.design.Spacing
 import kz.yerek.aireply.voice.AndroidSpeechRecognitionClient
@@ -96,13 +100,15 @@ fun DictationSheet(
     val listening = state is VoiceState.Listening || state is VoiceState.Starting
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+        val short = LocalConfiguration.current.screenHeightDp < 560
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = Spacing.l)
-                .padding(bottom = Spacing.xl),
+                .padding(bottom = if (short) Spacing.s else Spacing.xl),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(Spacing.m)
+            verticalArrangement = Arrangement.spacedBy(if (short) Spacing.xs else Spacing.m)
         ) {
             Text(
                 stringResource(R.string.voice_title),
@@ -128,12 +134,13 @@ fun DictationSheet(
                 placeholder = { Text(stringResource(R.string.voice_placeholder)) },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(180.dp)
+                    .keepEditorVisible()
+                    .height(if (short) 84.dp else 180.dp)
             )
 
             Box(
                 modifier = Modifier
-                    .size(72.dp)
+                    .size(if (short) 52.dp else 72.dp)
                     .clip(CircleShape)
                     // The same blue while recording: the stop glyph and the status
                     // line say it is on; red is kept for things that went wrong.

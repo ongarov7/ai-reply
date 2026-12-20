@@ -4,6 +4,7 @@ import kz.yerek.aireply.keyboard.input.KeyboardStatus
 import kz.yerek.aireply.push.NotificationPermission
 import kz.yerek.aireply.push.PushUiState
 import kz.yerek.aireply.ui.common.ChecklistState
+import kz.yerek.aireply.voice.VoiceTranscriber
 
 /** One line of «Настройка клавиатуры и разрешений». */
 enum class PermissionKind { KEYBOARD_ENABLED, KEYBOARD_DEFAULT, PASTE, NOTIFICATIONS }
@@ -68,6 +69,10 @@ data class NotificationFacts(val canPost: Boolean, val notAsked: Boolean, val ca
  * on every version.
  */
 object PermissionStatusModel {
+
+    /** Keyboard transcription works without an Android recognition service. Both use RECORD_AUDIO. */
+    internal fun speechAvailable(keyboard: VoiceTranscriber, androidRecognition: () -> Boolean): Boolean =
+        keyboard.isOffered || runCatching(androidRecognition).getOrDefault(false)
 
     fun rows(keyboard: KeyboardStatus.Snapshot, lastPasteAt: Long?, notifications: NotificationFacts?): List<PermissionRow> =
         listOfNotNull(

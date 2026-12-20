@@ -54,10 +54,12 @@ class HostField(private val connectionProvider: () -> InputConnection?) {
      * coming meanwhile, so what they said is kept.
      */
     fun startInput(info: EditorInfo?, restarting: Boolean) {
-        val finishPreviousWord = restarting && composingText.isNotEmpty()
+        // Resizing can recreate just the input view, without first finishing it.
+        // The editor still has the composing region even when restarting is false.
+        val shownAgain = !restarting && info != null && info === editorInfo
+        val finishPreviousWord = (restarting || shownAgain) && composingText.isNotEmpty()
         clearComposing()
         if (finishPreviousWord) connection?.finishComposingText()
-        val shownAgain = !restarting && info != null && info === editorInfo
         editorInfo = info
         if (!shownAgain) selection.reset(info?.initialSelStart ?: -1, info?.initialSelEnd ?: -1)
     }

@@ -1,12 +1,15 @@
 package kz.yerek.aireply.keyboard.ui
 
 import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -70,6 +73,8 @@ class TypingAssistActions(
  * place in bold on a raised background. A single word sits in the middle
  * slot, so the eye can rest there, and slots never move while typing. A
  * hairline stands only between two plain words, never beside the raised one.
+ * On a narrow strip, give empty slots back to the words and let the user
+ * scroll the suggestions if three usable touch targets still cannot fit.
  */
 @Composable
 internal fun SuggestionStrip(
@@ -79,26 +84,34 @@ internal fun SuggestionStrip(
     onPick: (Suggestion) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val slots = StripSlots.place(suggestions, AutocorrectEngine.SUGGESTION_COUNT)
-    Row(
-        modifier = modifier.semantics { contentDescription = strings[R.string.kb_suggestions] },
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        slots.forEachIndexed { index, suggestion ->
-            if (index > 0) {
-                val left = slots[index - 1]
-                val visible = StripSlots.showsHairline(left, suggestion)
-                Box(
-                    Modifier
-                        .width(1.dp)
-                        .height(20.dp)
-                        .background(if (visible) theme.divider else Color.Transparent)
-                )
-            }
-            if (suggestion == null) {
-                Spacer(Modifier.weight(1f))
-            } else {
-                SuggestionSlot(suggestion, theme, strings, onPick, Modifier.weight(1f))
+    BoxWithConstraints(modifier.semantics { contentDescription = strings[R.string.kb_suggestions] }) {
+        val count = AutocorrectEngine.SUGGESTION_COUNT
+        val compact = maxWidth < 64.dp * count
+        val slots = StripSlots.place(suggestions, count, compact)
+        val minimum = 60.dp * slots.size
+        val scroll = if (minimum > maxWidth) {
+            Modifier.horizontalScroll(remember(suggestions) { ScrollState(0) })
+        } else Modifier
+        Row(
+            modifier = scroll.width(maxOf(maxWidth, minimum)),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            slots.forEachIndexed { index, suggestion ->
+                if (index > 0) {
+                    val left = slots[index - 1]
+                    val visible = StripSlots.showsHairline(left, suggestion)
+                    Box(
+                        Modifier
+                            .width(1.dp)
+                            .height(20.dp)
+                            .background(if (visible) theme.divider else Color.Transparent)
+                    )
+                }
+                if (suggestion == null) {
+                    Spacer(Modifier.weight(1f))
+                } else {
+                    SuggestionSlot(suggestion, theme, strings, onPick, Modifier.weight(1f), compact)
+                }
             }
         }
     }
@@ -107,8 +120,9 @@ internal fun SuggestionStrip(
 /** Where the strip's words go. Pure, so the placement is tested on the JVM. */
 internal object StripSlots {
 
-    /** A single word in the middle; otherwise the engine's order. */
-    fun place(suggestions: List<Suggestion>, count: Int): List<Suggestion?> {
+    /** A single word in the middle, unless a narrow strip needs all the space. */
+    fun place(suggestions: List<Suggestion>, count: Int, compact: Boolean = false): List<Suggestion?> {
+        if (compact) return suggestions.take(count)
         val placed = MutableList<Suggestion?>(count) { null }
         if (suggestions.size == 1 && count >= 2) {
             placed[count / 2] = suggestions.single()
@@ -130,7 +144,8 @@ private fun SuggestionSlot(
     theme: KeyboardTheme,
     strings: AppStrings,
     onPick: (Suggestion) -> Unit,
-    modifier: Modifier
+    modifier: Modifier,
+    compact: Boolean
 ) {
     val (label, description) = when (suggestion.kind) {
         Suggestion.Kind.TYPED -> strings.get(R.string.kb_suggestion_typed, suggestion.text) to
@@ -151,12 +166,12 @@ private fun SuggestionSlot(
             .clip(RoundedCornerShape(7.dp))
             .background(if (raised) theme.letterKey else Color.Transparent)
             .indication(press, LocalIndication.current)
-            .padding(horizontal = 5.dp),
+            .padding(horizontal = if (compact) 1.dp else 5.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = label,
-            fontSize = 16.sp,
+            fontSize = if (compact) 14.sp else 16.sp,
             fontWeight = if (raised) FontWeight.SemiBold else FontWeight.Normal,
             color = theme.primaryText,
             textAlign = TextAlign.Center,

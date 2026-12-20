@@ -3,6 +3,7 @@ package kz.yerek.aireply.ui.feature.onboarding
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -24,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -74,35 +76,53 @@ internal fun ColumnScope.WelcomeStep(gender: GrammaticalGender?) {
 /** «Скопируй сообщение.» › «Выбери собеседника.» › «Получи ответ.» */
 @Composable
 private fun FlowSteps() {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.Top
-    ) {
-        FlowStep(Icons.Outlined.ContentCopy, stringResource(R.string.onboarding_flow_copy), Modifier.weight(1f))
-        Chevron()
-        FlowStep(Icons.Outlined.Group, stringResource(R.string.onboarding_flow_choose), Modifier.weight(1f))
-        Chevron()
-        FlowStep(Icons.Outlined.AutoAwesome, stringResource(R.string.onboarding_flow_reply), Modifier.weight(1f))
+    val steps = listOf(
+        Icons.Outlined.ContentCopy to stringResource(R.string.onboarding_flow_copy),
+        Icons.Outlined.Group to stringResource(R.string.onboarding_flow_choose),
+        Icons.Outlined.AutoAwesome to stringResource(R.string.onboarding_flow_reply)
+    )
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        // On a narrow cover display the three columns can split a single word across lines.
+        if (maxWidth < 320.dp * LocalDensity.current.fontScale) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                steps.forEach { (icon, label) ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.s)
+                    ) {
+                        StepIcon(icon)
+                        Text(label, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+        } else {
+            Row(Modifier.fillMaxWidth()) {
+                steps.forEachIndexed { index, (icon, label) ->
+                    if (index > 0) Chevron()
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+                    ) {
+                        StepIcon(icon)
+                        Text(label, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+                    }
+                }
+            }
+        }
     }
 }
 
 @Composable
-private fun FlowStep(icon: ImageVector, label: String, modifier: Modifier) {
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+private fun StepIcon(icon: ImageVector) {
+    Box(
+        modifier = Modifier
+            .size(44.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.primaryContainer),
+        contentAlignment = Alignment.Center
     ) {
-        Box(
-            modifier = Modifier
-                .size(44.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primaryContainer),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
-        }
-        Text(label, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
     }
 }
 

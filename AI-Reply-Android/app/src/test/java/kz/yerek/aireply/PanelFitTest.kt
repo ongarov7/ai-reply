@@ -14,6 +14,17 @@ import org.junit.Test
 class PanelFitTest {
 
     @Test
+    fun `a tall gesture bar and short window still leave one full instruction line`() {
+        val keys = PanelFit.fitKeyHeight(177f, window = 336f, navigationBar = 48f, compact = true)
+        val room = PanelFit.roomAbove(336f, 48f, keys)!!
+        assertTrue(room >= compactPanel(lines = 1, notice = 0f))
+        assertTrue(keys >= 144f)
+        assertEquals(177f, PanelFit.fitKeyHeight(177f, 359f, 24f, true), 0f)
+        assertEquals(270f, PanelFit.fitKeyHeight(270f, 630f, 48f, false), 0f)
+        assertEquals(177f, PanelFit.fitKeyHeight(177f, null, 48f, true), 0f)
+    }
+
+    @Test
     fun `a tall phone keeps the roomy request field`() {
         // Portrait: about 900dp of window, 260dp of keys.
         assertEquals(4, PanelFit.createInstructionLines(room = 640f, preferred = 4))

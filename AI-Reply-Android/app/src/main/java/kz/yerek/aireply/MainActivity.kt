@@ -22,6 +22,7 @@ import kz.yerek.aireply.platform.ReplyLog
 import kz.yerek.aireply.push.AppLink
 import kz.yerek.aireply.push.PushPayload
 import kz.yerek.aireply.ui.LocalServices
+import kz.yerek.aireply.ui.common.AppWindow
 import kz.yerek.aireply.ui.design.AIReplyTheme
 import kz.yerek.aireply.ui.navigation.AppNavHost
 
@@ -91,7 +92,9 @@ class MainActivity : ComponentActivity() {
 
             CompositionLocalProvider(LocalServices provides services) {
                 AIReplyTheme {
-                    AppNavHost(debugScreen = debugScreen)
+                    AppWindow(this@MainActivity) {
+                        AppNavHost(debugScreen = debugScreen)
+                    }
                 }
             }
         }

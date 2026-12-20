@@ -16,7 +16,7 @@ import org.junit.Test
  */
 class PersonaRowLayoutTest {
 
-    private val widths = listOf(320f, 360f, 393f, 411f, 480f)
+    private val widths = listOf(280f, 320f, 340f, 360f, 393f, 411f, 480f)
 
     /** Rough 14 sp semibold label widths of Друг, Клиент, Коллега, Партнёр. */
     private val builtIns = listOf(34f, 50f, 58f, 60f)
@@ -181,7 +181,7 @@ class PersonaRowLayoutTest {
         assertEquals(listOf(Slot.CREATE, Slot.CHIPS), PersonaRowLayout.order(hasMic = false))
         assertTrue(PersonaRowLayout.CREATE_WIDTH > PersonaRowLayout.MIC_SIZE)
         assertTrue(PersonaRowLayout.MIC_SIZE >= 44f)
-        for (width in listOf(320f, 360f, 411f, 600f)) {
+        for (width in widths + 600f) {
             val withMic = PersonaRowLayout.chipsWidth(width, hasMic = true)
             val end = PersonaRowLayout.CHIPS_START + withMic + PersonaRowLayout.SLOT_GAP + PersonaRowLayout.MIC_SIZE
             assertEquals("w=$width", width - PersonaRowLayout.SIDE_PADDING, end, 0.001f)
@@ -214,10 +214,16 @@ class ResultActionsLayoutTest {
     }
 
     @Test
-    fun `the pager has its room even with one version`() {
-        for (width in listOf(280f, 320f, 360f, 411f)) {
-            val layout = of.of(width, 130f, 96f)
-            assertTrue("w=$width", layout.next.right <= layout.insert.left || layout.height > 44f)
+    fun `the pager has its room even on a cover display with large text`() {
+        for (window in listOf(280f, 320f, 340f, 360f, 411f, 640f)) {
+            val width = window - 26f // outer and inner panel padding
+            for (scale in listOf(1f, 1.5f, 2f)) {
+                val layout = of.of(width, 150f * scale, 100f * scale)
+                assertTrue("w=$width scale=$scale", layout.edit.right <= width)
+                assertTrue("w=$width scale=$scale", layout.next.right + of.GAP <= layout.insert.left)
+                assertTrue("w=$width scale=$scale", layout.insert.width >= of.TARGET)
+                assertEquals(width, layout.insert.right, 0.001f)
+            }
         }
     }
 }

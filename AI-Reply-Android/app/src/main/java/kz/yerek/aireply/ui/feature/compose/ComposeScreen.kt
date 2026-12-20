@@ -82,11 +82,12 @@ import kz.yerek.aireply.ui.common.RecipientGrid
 import kz.yerek.aireply.ui.common.RecipientOption
 import kz.yerek.aireply.ui.common.RelationshipIcons
 import kz.yerek.aireply.ui.common.RowGroup
+import kz.yerek.aireply.ui.common.keepEditorVisible
 import kz.yerek.aireply.ui.design.AppCard
 import kz.yerek.aireply.ui.design.Layout
 import kz.yerek.aireply.ui.design.LocalExtraColors
 import kz.yerek.aireply.ui.design.PrimaryButton
-import kz.yerek.aireply.ui.design.ReadableColumn
+import kz.yerek.aireply.ui.design.AdaptiveColumns
 import kz.yerek.aireply.ui.design.RowDivider
 import kz.yerek.aireply.ui.design.Spacing
 import kz.yerek.aireply.ui.feature.account.ExhaustedRules
@@ -283,8 +284,7 @@ fun ComposeScreen(onBack: () -> Unit, onOpen: (String) -> Unit = {}) {
             }
         }
     ) {
-        ReadableColumn {
-
+        AdaptiveColumns(leading = {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                 ComposeSection(stringResource(R.string.compose_message)) {
                     AppCard {
@@ -298,7 +298,7 @@ fun ComposeScreen(onBack: () -> Unit, onOpen: (String) -> Unit = {}) {
                                 placeholder = { Text(stringResource(R.string.compose_message_placeholder)) },
                                 isError = overLimit,
                                 minLines = 4,
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier.fillMaxWidth().keepEditorVisible()
                             )
                             // On one line when they fit; else the counter, and the buttons under it.
                             FlowRow(
@@ -349,7 +349,7 @@ fun ComposeScreen(onBack: () -> Unit, onOpen: (String) -> Unit = {}) {
                     Text(stringResource(R.string.compose_example))
                 }
             }
-
+        }) {
             ComposeSection(stringResource(R.string.compose_template)) {
                 val (builtIns, custom) = recipientGroups(configuration.visibleTemplates)
                 RecipientGrid(
@@ -385,7 +385,7 @@ fun ComposeScreen(onBack: () -> Unit, onOpen: (String) -> Unit = {}) {
                         placeholder = {
                             Text(stringResource(R.string.compose_instruction_placeholder))
                         },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().keepEditorVisible()
                     )
                     TextButton(onClick = { dictatingInstruction = true }) {
                         Icon(

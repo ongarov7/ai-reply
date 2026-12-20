@@ -19,8 +19,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -57,9 +57,9 @@ fun RegistrationStepScreen(onFinished: () -> Unit) {
     val configuration by services.configuration.configuration.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
 
-    var role by remember { mutableStateOf(configuration.profile.role) }
-    var description by remember { mutableStateOf(configuration.profile.descriptionText) }
-    var tone by remember { mutableStateOf(configuration.profile.preferredTone) }
+    var role by rememberSaveable { mutableStateOf(configuration.profile.role) }
+    var description by rememberSaveable { mutableStateOf(configuration.profile.descriptionText) }
+    var tone by rememberSaveable { mutableStateOf(configuration.profile.preferredTone) }
 
     ReadableColumn(
         modifier = Modifier

@@ -210,13 +210,15 @@ private fun androidx.compose.foundation.layout.RowScope.VoiceControlsRow(
         onClick = actions.onCancel
     )
     Spacer(Modifier.width(8.dp))
-    Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.CenterStart) {
+    BoxWithConstraints(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.CenterStart) {
         when (voice.phase) {
             DictationPhase.FINALIZING, DictationPhase.TRANSCRIBING, DictationPhase.RECOVERING ->
                 WorkingState(voice, strings, theme)
             DictationPhase.ERROR, DictationPhase.IDLE -> ProblemState(voice, strings, theme)
             DictationPhase.REVIEWING -> PendingState(voice, strings, theme)
-            else -> RecordingState(voice, strings, theme, showsStatus, compact)
+            // The host bar has room for two lines. On a narrow cover display
+            // the meter and timer together would leave only a few letters.
+            else -> RecordingState(voice, strings, theme, showsStatus, compact, stacked = showsStatus && maxWidth < 200.dp)
         }
     }
     Spacer(Modifier.width(8.dp))
@@ -305,7 +307,14 @@ private fun DoneButton(voice: VoiceUi, strings: AppStrings, theme: KeyboardTheme
  * 5 s and the limit; here it is only drawn.
  */
 @Composable
-private fun RecordingState(voice: VoiceUi, strings: AppStrings, theme: KeyboardTheme, showsStatus: Boolean, compact: Boolean) {
+private fun RecordingState(
+    voice: VoiceUi,
+    strings: AppStrings,
+    theme: KeyboardTheme,
+    showsStatus: Boolean,
+    compact: Boolean,
+    stacked: Boolean
+) {
     val captured = voice.meter.capturedMs
     val left = voice.maxMs - captured
     val urgent = voice.phase == DictationPhase.RECORDING && left <= VoiceStatusText.URGENT_MS
@@ -315,7 +324,27 @@ private fun RecordingState(voice: VoiceUi, strings: AppStrings, theme: KeyboardT
         VoiceStatusText.seconds(captured),
         VoiceStatusText.seconds(voice.maxMs)
     )
+    val statusLabel: @Composable (Modifier) -> Unit = { modifier ->
+        val status = VoiceStatusText.status(
+            voice.phase, captured, voice.maxMs, voice.limitReached, voice.message, forHost = true
+        )
+        Text(
+            text = status?.let { strings.text(it) }.orEmpty(),
+            fontSize = 12.5.sp,
+            lineHeight = 15.sp,
+            fontWeight = if (counting) FontWeight.SemiBold else FontWeight.Medium,
+            color = when {
+                urgent -> theme.destructive
+                voice.phase == DictationPhase.PAUSED -> theme.secondaryText
+                else -> theme.primaryText
+            },
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = modifier
+        )
+    }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.Center) {
+        if (stacked) statusLabel(Modifier.fillMaxWidth())
         Row(verticalAlignment = Alignment.CenterVertically) {
             LevelMeter(
                 level = if (voice.phase == DictationPhase.RECORDING) voice.meter.level else 0f,
@@ -323,29 +352,15 @@ private fun RecordingState(voice: VoiceUi, strings: AppStrings, theme: KeyboardT
                 theme = theme
             )
             Spacer(Modifier.width(7.dp))
-            if (showsStatus) {
-                val status = VoiceStatusText.status(
-                    voice.phase, captured, voice.maxMs, voice.limitReached, voice.message, forHost = true
-                )
-                Text(
-                    text = status?.let { strings.text(it) }.orEmpty(),
-                    fontSize = 12.5.sp,
-                    fontWeight = if (counting) FontWeight.SemiBold else FontWeight.Medium,
-                    color = when {
-                        urgent -> theme.destructive
-                        voice.phase == DictationPhase.PAUSED -> theme.secondaryText
-                        else -> theme.primaryText
-                    },
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
+            if (showsStatus && !stacked) {
+                statusLabel(Modifier.weight(1f))
             } else {
                 Spacer(Modifier.weight(1f))
             }
             Text(
                 text = if (compact) VoiceStatusText.shortTimer(captured, voice.maxMs) else VoiceStatusText.timer(captured, voice.maxMs),
                 fontSize = 12.sp,
+                lineHeight = 14.sp,
                 fontFamily = FontFamily.Monospace,
                 fontWeight = if (counting) FontWeight.SemiBold else FontWeight.Normal,
                 color = if (urgent) theme.destructive else theme.secondaryText,
@@ -353,7 +368,7 @@ private fun RecordingState(voice: VoiceUi, strings: AppStrings, theme: KeyboardT
                 modifier = Modifier.padding(start = 6.dp).clearAndSetSemantics { contentDescription = timerDescription }
             )
         }
-        Spacer(Modifier.height(5.dp))
+        Spacer(Modifier.height(if (stacked) 2.dp else 5.dp))
         RecordingProgress(
             fraction = if (voice.maxMs > 0) captured.toFloat() / voice.maxMs else 0f,
             urgent = counting,

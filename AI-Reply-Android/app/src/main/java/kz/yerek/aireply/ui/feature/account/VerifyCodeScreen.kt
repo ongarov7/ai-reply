@@ -3,7 +3,8 @@ package kz.yerek.aireply.ui.feature.account
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -21,7 +22,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -52,6 +52,7 @@ import kz.yerek.aireply.ui.design.Spacing
  *
  * @param onVerified called with `true` when the account was created just now.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun VerifyCodeScreen(
     phase: AccountController.Phase.AwaitingCode,
@@ -146,10 +147,9 @@ fun VerifyCodeScreen(
             onClick = { submit(code) }
         )
 
-        Row(
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
             TextButton(
                 enabled = secondsLeft == 0 && !state.busy,

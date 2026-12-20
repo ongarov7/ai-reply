@@ -3,6 +3,7 @@ package kz.yerek.aireply
 import kz.yerek.aireply.core.lang.KeyboardLanguage
 import kz.yerek.aireply.core.lang.KeyboardPlane
 import kz.yerek.aireply.keyboard.KeyboardKey
+import kz.yerek.aireply.keyboard.layout.FieldKind
 import kz.yerek.aireply.keyboard.layout.KeyboardGeometry
 import kz.yerek.aireply.keyboard.layout.KeyboardLayout
 import kz.yerek.aireply.keyboard.layout.KeyboardPage
@@ -24,6 +25,38 @@ class KeyboardGeometryTest {
         keys.count { it.hitFrame.contains(x, y) } + panels.count { it.hitFrame.contains(x, y) }
 
     private val widths = listOf(320f, 360f, 393f, 411f, 480f)
+
+    @Test
+    fun `only short landscape windows need short rows`() {
+        for ((width, height) in listOf(337f to 841f, 674f to 841f, 841f to 674f, 760f to 560f, 840f to 800f)) {
+            val sizing = KeyboardSizing(width, KeyboardSizing.isLandscape(width, height))
+            assertTrue("full keyboard at $width x $height", !sizing.isLandscape)
+            assertTrue(sizing.keyAreaHeight(5, height) >= 229f)
+        }
+        assertTrue(KeyboardSizing.isLandscape(840f, 360f))
+        assertTrue(KeyboardSizing.isLandscape(674f, 420f))
+    }
+
+    @Test
+    fun `cover and inner displays keep every key within its own hit box including email and URL`() {
+        for (width in listOf(260f, 280f, 300f, 337f, 674f, 840f)) {
+            val sizing = KeyboardSizing(width, false, density = 2.625f)
+            for (language in KeyboardLanguage.entries) for (field in FieldKind.entries) {
+                val options = PageOptions(showsGlobeKey = true, showsLanguageKey = true, field = field)
+                for (plane in listOf(KeyboardPlane.LETTERS, KeyboardPlane.NUMBERS, KeyboardPlane.SYMBOLS)) {
+                    val page = KeyboardLayout.page(language, plane, options)
+                    val layout = KeyboardGeometry.layout(page, sizing, sizing.keyAreaHeight(5))
+                    val label = "$language $plane $field at $width"
+                    assertNoOverlaps(layout, label)
+                    for ((index, key) in layout.keys.withIndex()) {
+                        assertTrue(label, key.frame.width > 0)
+                        assertEquals(label, index, layout.keyIndex(key.frame.centerX, key.frame.centerY))
+                        if (key.key == KeyboardKey.Space) assertTrue(label, key.frame.width >= 40f)
+                    }
+                }
+            }
+        }
+    }
 
     private fun layout(language: KeyboardLanguage, plane: KeyboardPlane, width: Float): PageLayout {
         val sizing = KeyboardSizing(width, isLandscape = false, density = 2.625f)

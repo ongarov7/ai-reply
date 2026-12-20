@@ -2,10 +2,13 @@ package kz.yerek.aireply.ui.feature.account
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -20,7 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -44,6 +46,7 @@ import kz.yerek.aireply.ui.LocalServices
 import kz.yerek.aireply.ui.design.Spacing
 
 /** Verify another credential while retaining the signed-in account. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LinkSignInDialog(
     delivery: AccountController.CodeDelivery,
@@ -144,7 +147,10 @@ fun LinkSignInDialog(
         onDismissRequest = { if (!busy) onDismiss() },
         title = { Text(stringResource(title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(Spacing.s)
+            ) {
                 if (address == null) {
                     Text(
                         stringResource(instructions),
@@ -203,10 +209,9 @@ fun LinkSignInDialog(
                             .semantics { contentDescription = fieldDescription }
                     )
                     val secondsLeft = ResendCountdown.secondsRemaining(resendAt, now)
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         TextButton(
                             enabled = secondsLeft == 0 && !busy,

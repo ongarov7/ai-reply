@@ -297,12 +297,14 @@ class KeySurfaceController(private val listener: KeySurfaceListener) {
      * has to stay itself: ABC does not become the 123 that takes its place.
      */
     private fun carryOver(track: Track, from: PageLayout?, to: PageLayout?): Boolean {
-        if (track.mode != Mode.NORMAL || track.overPanel || to == null) return false
+        if (track.mode != Mode.NORMAL || track.overPanel || from == null || to == null) return false
+        // After a resize the old coordinates can point at an entirely different letter.
+        if (from.width != to.width || from.height != to.height) return false
         if (to.panelAt(track.lastX, track.lastY) != null) return false
         val index = to.keyIndex(track.lastX, track.lastY) ?: return false
         val key = to.keys[index].key
-        val held = from?.keys?.getOrNull(track.keyIndex)?.key
-        if (key != held && !(key.isCharacter && held?.isCharacter == true)) return false
+        val held = from.keys.getOrNull(track.keyIndex)?.key ?: return false
+        if (key != held && !(key.isCharacter && held.isCharacter)) return false
         if (isDimmed && key.editsText) return false
         track.keyIndex = index
         return true

@@ -43,6 +43,7 @@ import kz.yerek.aireply.data.settings.DeviceStateStore
 import kz.yerek.aireply.keyboard.input.KeyboardStatus
 import kz.yerek.aireply.ui.LocalServices
 import kz.yerek.aireply.ui.common.Footnote
+import kz.yerek.aireply.ui.common.keepEditorVisible
 import kz.yerek.aireply.ui.common.openWebPage
 import kz.yerek.aireply.ui.design.AppCard
 import kz.yerek.aireply.ui.design.AppMark
@@ -166,7 +167,7 @@ private fun PracticeField() {
                 value = sample,
                 onValueChange = { sample = it },
                 placeholder = { Text(stringResource(R.string.onboarding_practice_field_placeholder)) },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth().keepEditorVisible()
             )
             if (confirmed) {
                 Row(

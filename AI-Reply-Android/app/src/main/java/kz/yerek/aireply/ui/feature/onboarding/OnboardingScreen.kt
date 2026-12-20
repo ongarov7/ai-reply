@@ -1,8 +1,10 @@
 package kz.yerek.aireply.ui.feature.onboarding
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -37,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -215,43 +218,65 @@ fun OnboardingScreen(mode: OnboardingMode, onFinished: () -> Unit) {
     val previous = flow.previous(step)
     BackHandler(enabled = previous != null) { previous?.let { step = it } }
 
-    // A Surface, not a bare background: it also sets the content colour, so
-    // text follows the dark theme the way it does inside AppScreen's Scaffold.
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+    OnboardingFrame(
+        step = step,
+        header = {
             TopBar(
                 step = step,
                 flow = flow,
                 onBack = previous?.let { { step = it } },
                 onLater = { if (mode == OnboardingMode.FIRST_RUN) actions.later() else onFinished() }
             )
-            // Every page starts at its top.
-            key(step) {
-                val page = rememberScrollState()
-                Column(modifier = Modifier.weight(1f).verticalScroll(page)) {
-                    ReadableColumn(verticalArrangement = Arrangement.spacedBy(Spacing.l)) {
-                        when (step) {
-                            OnboardingStep.WELCOME -> WelcomeStep(profileGender)
-                            OnboardingStep.TUTORIAL_COPY -> TutorialCopyStep(messageCopied) { messageCopied = true }
-                            OnboardingStep.TUTORIAL_RECIPIENT -> TutorialRecipientStep(recipient) { recipient = it }
-                            OnboardingStep.TUTORIAL_REPLY -> TutorialReplyStep(
-                                selected = recipient ?: OnboardingExamples.defaultRecipient,
-                                onSelect = {
-                                    recipient = it
-                                    replyCopied = false
-                                },
-                                copied = replyCopied,
-                                practiced = practiced,
-                                onCopied = ::practiceCopied,
-                                page = page
-                            )
-                            OnboardingStep.PERMISSIONS -> ConnectStep(keyboard)
-                            OnboardingStep.GENDER -> GenderStep(selected = gender, onSelect = { gender = it })
-                        }
+        },
+        footer = { BottomBar(step, flow, keyboard, gender, actions) }
+    ) { page ->
+        ReadableColumn(verticalArrangement = Arrangement.spacedBy(Spacing.l)) {
+            when (step) {
+                OnboardingStep.WELCOME -> WelcomeStep(profileGender)
+                OnboardingStep.TUTORIAL_COPY -> TutorialCopyStep(messageCopied) { messageCopied = true }
+                OnboardingStep.TUTORIAL_RECIPIENT -> TutorialRecipientStep(recipient) { recipient = it }
+                OnboardingStep.TUTORIAL_REPLY -> TutorialReplyStep(
+                    selected = recipient ?: OnboardingExamples.defaultRecipient,
+                    onSelect = {
+                        recipient = it
+                        replyCopied = false
+                    },
+                    copied = replyCopied,
+                    practiced = practiced,
+                    onCopied = ::practiceCopied,
+                    page = page
+                )
+                OnboardingStep.PERMISSIONS -> ConnectStep(keyboard)
+                OnboardingStep.GENDER -> GenderStep(selected = gender, onSelect = { gender = it })
+            }
+        }
+    }
+}
+
+/** Keep the same scrolling page and focused practice field as the window or IME resizes. */
+@Composable
+private fun OnboardingFrame(
+    step: OnboardingStep,
+    header: @Composable () -> Unit,
+    footer: @Composable () -> Unit,
+    content: @Composable (ScrollState) -> Unit
+) {
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+            // Two fixed bars can take over 200 dp, leaving no room for the keyboard test.
+            val pinBars = maxHeight >= 320.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
+            Column(Modifier.fillMaxSize()) {
+                if (pinBars) header()
+                key(step) {
+                    val page = rememberScrollState()
+                    Column(modifier = Modifier.weight(1f).verticalScroll(page)) {
+                        if (!pinBars) header()
+                        content(page)
+                        if (!pinBars) footer()
                     }
                 }
+                if (pinBars) footer()
             }
-            BottomBar(step, flow, keyboard, gender, actions)
         }
     }
 }
@@ -314,9 +339,8 @@ private fun TopBar(step: OnboardingStep, flow: OnboardingFlow, onBack: (() -> Un
             Text(
                 stringResource(R.string.app_name),
                 style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(start = Spacing.xs)
+                modifier = Modifier.weight(1f).padding(start = Spacing.xs)
             )
-            Spacer(Modifier.weight(1f))
             TextButton(onClick = onLater) {
                 Text(stringResource(if (reopened) R.string.kb_close else R.string.onboarding_later))
             }

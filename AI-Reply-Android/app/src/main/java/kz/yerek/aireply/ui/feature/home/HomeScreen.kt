@@ -54,7 +54,7 @@ import kz.yerek.aireply.ui.design.AppSection
 import kz.yerek.aireply.ui.design.Layout
 import kz.yerek.aireply.ui.design.LocalExtraColors
 import kz.yerek.aireply.ui.design.Radius
-import kz.yerek.aireply.ui.design.ReadableColumn
+import kz.yerek.aireply.ui.design.AdaptiveColumns
 import kz.yerek.aireply.ui.feature.setup.KeyboardSetupAction
 import kz.yerek.aireply.ui.design.Spacing
 import kz.yerek.aireply.ui.design.StepRow
@@ -98,8 +98,7 @@ fun HomeScreen(onOpen: (String) -> Unit) {
             }
         }
     ) {
-        ReadableColumn {
-
+        AdaptiveColumns(leading = {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(Spacing.m),
                 verticalAlignment = Alignment.Top
@@ -150,7 +149,7 @@ fun HomeScreen(onOpen: (String) -> Unit) {
                     ) { onOpen(Routes.WorkingHours) }
                 }
             }
-
+        }) {
             AppSection(stringResource(R.string.home_keyboard_title)) {
                 AppCard {
                     Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {

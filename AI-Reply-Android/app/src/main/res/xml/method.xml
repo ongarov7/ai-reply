@@ -9,8 +9,12 @@
 
     isDefault is deliberately absent: this keyboard does not ask to be the
     system default.
+
+    On Android 12+ Compose can remeasure the active input view on a display
+    change without Android tearing down its window and restarting the input.
 -->
 <input-method xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|density"
     android:settingsActivity="kz.yerek.aireply.MainActivity"
     android:supportsSwitchingToNextInputMethod="true">
 

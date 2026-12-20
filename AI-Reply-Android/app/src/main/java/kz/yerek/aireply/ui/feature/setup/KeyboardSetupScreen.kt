@@ -1,6 +1,8 @@
 package kz.yerek.aireply.ui.feature.setup
 
 import android.Manifest
+import android.content.Context
+import android.os.Build
 import android.speech.SpeechRecognizer
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -21,17 +23,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import android.content.Context
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kz.yerek.aireply.R
 import kz.yerek.aireply.keyboard.input.KeyboardStatus
+import kz.yerek.aireply.ui.LocalServices
 import kz.yerek.aireply.ui.common.AppScreen
 import kz.yerek.aireply.ui.common.ChecklistRow
 import kz.yerek.aireply.ui.common.ChecklistState
 import kz.yerek.aireply.ui.common.Footnote
-import kz.yerek.aireply.ui.common.rememberKeyboardStatus
+import kz.yerek.aireply.ui.common.rememberKeyboardCheck
 import kz.yerek.aireply.ui.design.AppCard
 import kz.yerek.aireply.ui.design.AppSection
 import kz.yerek.aireply.ui.design.LocalExtraColors
@@ -59,9 +62,19 @@ import kz.yerek.aireply.voice.MicPermission
 @Composable
 fun KeyboardSetupScreen(onBack: (() -> Unit)? = null, showsTitle: Boolean = true) {
     val context = LocalContext.current
-    val status by rememberKeyboardStatus()
-    var microphoneGranted by remember { mutableStateOf(MicPermission.isGranted(context)) }
-    val speechAvailable = remember { SpeechRecognizer.isRecognitionAvailable(context) }
+    val services = LocalServices.current
+    val account by services.account.state.collectAsStateWithLifecycle()
+    val check = rememberKeyboardCheck().current
+    val status = check.status
+    // Returning from system settings can also change microphone access or install a recognizer.
+    var microphoneGranted by remember(check) { mutableStateOf(MicPermission.isGranted(context)) }
+    val speechAvailable = remember(check, account.featuresLoaded, account.features?.voiceTranscription) {
+        PermissionStatusModel.speechAvailable(services.voiceTranscriber) {
+            SpeechRecognizer.isRecognitionAvailable(context) ||
+                (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    SpeechRecognizer.isOnDeviceRecognitionAvailable(context))
+        }
+    }
     val microphoneLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted -> microphoneGranted = granted }

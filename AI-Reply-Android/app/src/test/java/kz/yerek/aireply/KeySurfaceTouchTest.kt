@@ -295,6 +295,28 @@ class KeySurfaceTouchTest {
     private fun PageLayout.indexOf(key: KeyboardKey) = keys.indexOfFirst { it.key == key }
 
     @Test
+    fun `a window resize cancels the old touch and the next tap uses the new bounds`() {
+        val key = KeyboardKey.Character("t")
+        val before = letters.key(key).frame
+        val wider = KeyboardGeometry.layout(letters.page, screens[1].copy(width = 720f), letters.height)
+        val shorter = KeyboardGeometry.layout(letters.page, screens[1], letters.height - 60f)
+        for (resized in listOf(wider, shorter)) {
+            val (surface, recorder) = controller(letters)
+            surface.down(1, before.centerX, before.centerY, time = 0)
+            surface.layout = resized
+            assertTrue(surface.visual.pressed.isEmpty())
+            assertNull(surface.nextDeadline())
+            surface.up(1, before.centerX, before.centerY, time = 80)
+            assertTrue(recorder.events.isEmpty())
+
+            val after = resized.key(key).frame
+            surface.down(2, after.centerX, after.centerY, time = 100)
+            surface.up(2, after.centerX, after.centerY, time = 160)
+            assertEquals(listOf("commit $key"), recorder.events)
+        }
+    }
+
+    @Test
     fun `a letter down while the apostrophe is held is typed from the letters`() {
         val quote = numbers.key(apostrophe).frame
         val t = KeyboardKey.Character("t")

@@ -29,10 +29,10 @@ object LocalizedContext {
         wrap(base, Locale(language.code))
 
     private fun wrap(base: Context, locale: Locale): Context {
-        val configuration = Configuration(base.resources.configuration)
-        configuration.setLocale(locale)
+        // Override only the locale. A snapshot of the whole configuration
+        // would pin the size and density of the display we launched on.
+        val configuration = Configuration()
         configuration.setLocales(LocaleList(locale))
-        configuration.setLayoutDirection(locale)
         return base.createConfigurationContext(configuration)
     }
 }

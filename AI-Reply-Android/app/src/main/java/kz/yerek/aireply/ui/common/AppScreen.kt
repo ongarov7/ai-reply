@@ -2,6 +2,7 @@ package kz.yerek.aireply.ui.common
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -25,6 +26,8 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -52,55 +55,64 @@ fun AppScreen(
     bottomBar: (@Composable () -> Unit)? = null,
     content: @Composable (PaddingValues) -> Unit
 ) {
+    // A short window with an IME can be smaller than the two bars combined.
+    // Move the bars into the scroll, keeping the editor at the same call site.
+    val height = LocalConfiguration.current.screenHeightDp.dp
+    val scrollBars = scrollable && with(LocalDensity.current) {
+        height - WindowInsets.ime.getBottom(this).toDp() < 280.dp * fontScale.coerceAtLeast(1f)
+    }
+    val header: @Composable () -> Unit = {
+        TopAppBar(
+            title = {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            },
+            navigationIcon = {
+                if (onBack != null) {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.cd_back)
+                        )
+                    }
+                }
+            },
+            actions = actions,
+            colors = TopAppBarDefaults.topAppBarColors(
+                containerColor = MaterialTheme.colorScheme.background,
+                scrolledContainerColor = MaterialTheme.colorScheme.background,
+                titleContentColor = MaterialTheme.colorScheme.onBackground
+            )
+        )
+    }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        topBar = { if (!scrollBars) header() },
         bottomBar = {
-            if (bottomBar != null) {
+            if (!scrollBars && bottomBar != null) {
                 Box(
                     modifier = Modifier
                         .background(MaterialTheme.colorScheme.background)
                         .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
                 ) { bottomBar() }
             }
-        },
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        title,
-                        style = MaterialTheme.typography.titleLarge,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                },
-                navigationIcon = {
-                    if (onBack != null) {
-                        IconButton(onClick = onBack) {
-                            Icon(
-                                Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(R.string.cd_back)
-                            )
-                        }
-                    }
-                },
-                actions = actions,
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    scrolledContainerColor = MaterialTheme.colorScheme.background,
-                    titleContentColor = MaterialTheme.colorScheme.onBackground
-                )
-            )
         }
     ) { padding ->
         if (scrollable) {
-            Box(
+            Column(
                 modifier = Modifier
                     .padding(padding)
                     .consumeWindowInsets(padding)
                     .imePadding()
                     .verticalScroll(rememberScrollState())
             ) {
+                if (scrollBars) header()
                 content(PaddingValues(0.dp))
+                if (scrollBars) bottomBar?.invoke()
             }
         } else {
             content(padding)

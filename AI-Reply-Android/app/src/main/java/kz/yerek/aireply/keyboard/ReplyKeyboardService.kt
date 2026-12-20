@@ -11,14 +11,21 @@ import android.view.accessibility.AccessibilityManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputMethodManager
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.captionBar
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.captionBar
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,6 +36,7 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import kotlinx.coroutines.CoroutineScope
@@ -252,7 +260,7 @@ class ReplyKeyboardService : InputMethodService(), KeySurfaceListener {
     private var configurationLoadedAt = 0L
     private var lastSpaceTap = 0L
     private var lastShownNoted = 0L
-    private var orientation = Configuration.ORIENTATION_UNDEFINED
+    private lateinit var lastConfiguration: Configuration
     private var announcementStrings: Pair<AppLanguage, AppStrings>? = null
 
     // -------------------------------------------------------------- lifecycle
@@ -285,7 +293,7 @@ class ReplyKeyboardService : InputMethodService(), KeySurfaceListener {
         emojiRecents = EmojiRecents(PrefsEmojiRecentsStore(this))
         loadEmoji()
         reports = AIReportController(scope, services.aiReportSender, BuildConfig.VERSION_NAME)
-        orientation = resources.configuration.orientation
+        lastConfiguration = Configuration(resources.configuration)
         surface = KeySurfaceController(this)
         autocorrect = AutocorrectController(
             engine = AutocorrectEngine(
@@ -354,7 +362,9 @@ class ReplyKeyboardService : InputMethodService(), KeySurfaceListener {
             WindowCompat.getInsetsController(imeWindow, imeWindow.decorView)
                 .isAppearanceLightNavigationBars = true
         }
-        // Shown again over the same field, the app passes the same EditorInfo.
+        // A configuration rebuild can show the same editor again without
+        // finishing its view or setting the restart flag. Keep its selected page.
+        val keepPage = restarting || (keyboardVisible && info != null && info === hostField.editorInfo)
         if (restarting || info == null || info !== hostField.editorInfo) hostInput++
         hostField.startInput(info, restarting)
         isSecureField = hostField.isSecureField
@@ -363,7 +373,7 @@ class ReplyKeyboardService : InputMethodService(), KeySurfaceListener {
 
         refreshSettings()
         autocorrect.startInput(info, smartCorrection, language)
-        if (!restarting) polish.reset()
+        if (!keepPage) polish.reset()
         refreshGlobeKey()
         loadConfigurationIfNeeded()
         refreshLimitsIfStale()
@@ -376,9 +386,9 @@ class ReplyKeyboardService : InputMethodService(), KeySurfaceListener {
         // The field's own page - a number pad for numbers, phones and dates -
         // after the panels, which type letters. A restart of the same field
         // keeps the page the user chose.
-        val opening = fieldKeys.startPlane(plane, previousField, restarting, isComposing)
+        val opening = fieldKeys.startPlane(plane, previousField, keepPage, isComposing)
             .let { if (it == KeyboardPlane.EMOJI && !takesEmoji()) KeyboardPlane.LETTERS else it }
-        if (!restarting || opening != plane) {
+        if (!keepPage || opening != plane) {
             plane = opening
             shift.reset()
         }
@@ -401,6 +411,19 @@ class ReplyKeyboardService : InputMethodService(), KeySurfaceListener {
 
     override fun onFinishInputView(finishingInput: Boolean) {
         super.onFinishInputView(finishingInput)
+        keyboardHidden()
+    }
+
+    override fun onWindowHidden() {
+        super.onWindowHidden()
+        // The system can drop the window during a display change without
+        // finishing the old input view.
+        keyboardHidden()
+    }
+
+    private fun keyboardHidden() {
+        if (!keyboardVisible) return
+        keyboardVisible = false
         viewHost.onHidden()
         surface.cancelAll()
         // The word being typed stays exactly as typed.
@@ -410,18 +433,23 @@ class ReplyKeyboardService : InputMethodService(), KeySurfaceListener {
         // so a trip to another chat does not cost the instruction. A running
         // request is stopped: no spinner survives the keyboard going away.
         // A recording pauses: the microphone is never open without the keyboard.
-        keyboardVisible = false
         panels.keyboardHidden(SystemClock.uptimeMillis())
         // A report half written is dropped; one already sent still arrives.
         reports.close()
     }
 
-    /** Turning the phone pauses a recording: the audio and the time left are kept. */
+    /** A cover and the inner display can both be portrait. Pause before the controls move. */
     override fun onConfigurationChanged(newConfig: Configuration) {
-        if (newConfig.orientation != orientation) {
-            orientation = newConfig.orientation
+        val previous = lastConfiguration
+        if (newConfig.orientation != previous.orientation ||
+            newConfig.screenWidthDp != previous.screenWidthDp ||
+            newConfig.screenHeightDp != previous.screenHeightDp ||
+            newConfig.densityDpi != previous.densityDpi
+        ) {
+            surface.cancelAll()
             dictation.pause()
         }
+        previous.setTo(newConfig)
         super.onConfigurationChanged(newConfig)
     }
 
@@ -498,19 +526,28 @@ class ReplyKeyboardService : InputMethodService(), KeySurfaceListener {
 
     @Composable
     private fun KeyboardContent() {
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            KeyboardContentAtWidth(maxWidth.value)
+        val theme = KeyboardTheme(isDark = false)
+        // Measure AFTER the navigation rail and cutout. The canvas, hit
+        // targets and emoji overlays must use the very same usable width.
+        val bars = WindowInsets.navigationBars.union(WindowInsets.captionBar)
+            .union(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
+        val maxKeyWidth = if (LocalConfiguration.current.screenHeightDp >= 560) 840.dp else Dp.Infinity
+        BoxWithConstraints(
+            Modifier.fillMaxWidth()
+                .background(theme.background)
+                .windowInsetsPadding(bars)
+                .wrapContentWidth()
+                .widthIn(max = maxKeyWidth)
+        ) {
+            KeyboardContentAtWidth(maxWidth.value, theme, bars.asPaddingValues().calculateBottomPadding().value)
         }
     }
 
     @Composable
-    private fun KeyboardContentAtWidth(width: Float) {
+    private fun KeyboardContentAtWidth(width: Float, theme: KeyboardTheme, navigationBar: Float) {
         val configuration = LocalConfiguration.current
         val density = LocalDensity.current.density
         val fontScale = LocalDensity.current.fontScale
-
-        // Keep the app and its keyboard in the same fixed light appearance.
-        val theme = KeyboardTheme(isDark = false)
 
         val screenHeight = configuration.screenHeightDp.toFloat()
         // The tallest the window can be and what lies under the keys: what
@@ -518,11 +555,10 @@ class ReplyKeyboardService : InputMethodService(), KeySurfaceListener {
         val windowHeight = remember(configuration.orientation, configuration.screenWidthDp, configuration.screenHeightDp, density) {
             windowHeightDp()
         }
-        // What KeyboardRoot keeps free below the keys, so the panels plan with the same number.
-        val navigationBar = WindowInsets.navigationBars.union(WindowInsets.captionBar).asPaddingValues().calculateBottomPadding().value
         val sizing = KeyboardSizing(width, KeyboardSizing.isLandscape(width, screenHeight), density)
         // ONE height for every page of every enabled layout.
-        val areaHeight = sizing.keyAreaHeight(KeyboardLayout.maximumRowCount(enabledLanguages), screenHeight)
+        val natural = sizing.keyAreaHeight(KeyboardLayout.maximumRowCount(enabledLanguages), screenHeight)
+        val areaHeight = sizing.pixel(PanelFit.fitKeyHeight(natural, windowHeight, navigationBar, sizing.isLandscape))
         val composing = isComposing
         // No emoji key (owner's decision, 20.11.2026, after user complaints
         // about the crowded bottom row): the space bar takes its room.

@@ -273,7 +273,7 @@ private fun PersonaChips(
         val available = maxWidth - 2.dp
         // Text widths, then the roomiest padding at which the whole set fits:
         // with the icons if it does, else without them, and only then scrolling.
-        val fit = remember(names, icons, available) {
+        val fit = remember(names, icons, available, density) {
             val text = names.map { name ->
                 with(density) {
                     measurer.measure(name, TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium)).size.width.toDp().value
@@ -372,7 +372,9 @@ fun ComposerPanel(
             .padding(horizontal = 8.dp, vertical = 5.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Header(model, actions, strings, theme)
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            Header(model, actions, strings, theme, maxWidth)
+        }
 
         if (model.sourceExpanded && !flow.isConflict) {
             SourceCard(model, actions, strings, theme, Modifier.weight(1f, fill = false))
@@ -494,7 +496,7 @@ internal fun draftFieldHeight(flow: ReplyComposerFlow, width: Dp, maxLines: Int,
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val drafts = flow.drafts
-    val lines = remember(drafts.index, drafts.count, drafts.current?.generated, width) {
+    val lines = remember(drafts.index, drafts.count, drafts.current?.generated, width, density) {
         val innerWidth = with(density) { (width - 16.dp).roundToPx() }.coerceAtLeast(1)
         val text = flow.draftText.ifEmpty { " " }
         measurer.measure(
@@ -515,12 +517,18 @@ internal fun Modifier.fieldFrame(theme: KeyboardTheme, focused: Boolean): Modifi
 // --------------------------------------------------------------------- header
 
 @Composable
-private fun Header(model: ComposerModel, actions: ComposerActions, strings: AppStrings, theme: KeyboardTheme) {
+private fun Header(model: ComposerModel, actions: ComposerActions, strings: AppStrings, theme: KeyboardTheme, width: Dp) {
     val flow = model.session.flow
     val source = model.session.source.text.trim()
     val hasSource = source.isNotEmpty()
     val count = AIReplyService.characterCount(model.session.source.text)
     val overLimit = count > model.sourceLimit
+    // Leave the source at least 48dp to tap, even with a long custom name,
+    // the report flag (32dp) and Close (34dp) on a narrow cover display.
+    val available = width - 48.dp - 6.dp - 34.dp - if (model.canReport) 32.dp else 0.dp
+    val fullCounter = 84.dp * LocalDensity.current.fontScale
+    val counterWidth = if (hasSource) (available - 64.dp).coerceIn(0.dp, fullCounter) else 0.dp
+    val personaWidth = (available - counterWidth).coerceIn(64.dp, 150.dp)
 
     Row(
         modifier = Modifier.fillMaxWidth().height(30.dp),
@@ -529,7 +537,7 @@ private fun Header(model: ComposerModel, actions: ComposerActions, strings: AppS
         Row(
             modifier = Modifier
                 .height(28.dp)
-                .widthIn(min = 64.dp, max = 150.dp)
+                .widthIn(min = 64.dp, max = personaWidth)
                 .clip(RoundedCornerShape(14.dp))
                 .background(theme.fieldBackground)
                 .clickable(enabled = !flow.isGenerating, role = Role.Button, onClick = actions.onPersona)
@@ -607,12 +615,14 @@ private fun Header(model: ComposerModel, actions: ComposerActions, strings: AppS
 
         if (hasSource) {
             Text(
-                text = "$count / ${model.sourceLimit}",
+                text = if (counterWidth < fullCounter) "$count/${model.sourceLimit}" else "$count / ${model.sourceLimit}",
                 fontSize = 11.sp,
                 fontFamily = FontFamily.Monospace,
                 color = if (overLimit) theme.destructive else theme.secondaryText,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
+                    .widthIn(max = counterWidth)
                     .padding(start = 6.dp)
                     .semantics { contentDescription = strings.get(R.string.kb_character_count, count, model.sourceLimit) }
             )
@@ -734,7 +744,7 @@ private fun ComposingRow(
             )
         }
         if (model.voice.offered) MicButton(strings, theme, enabled = !generating, onClick = actions.onMic)
-        ActionPill(
+        PrimaryActionPill(
             label = when {
                 generating -> strings[R.string.kb_stop]
                 failed -> strings[R.string.kb_retry]
@@ -743,8 +753,34 @@ private fun ComposingRow(
             enabled = canGenerate || generating,
             busy = generating,
             theme = theme,
-            modifier = Modifier.widthIn(min = 104.dp),
+            minimum = 104.dp,
             onClick = actions.onPrimary
+        )
+    }
+}
+
+/** Keep the mic and an intent plus its pager reachable beside Write or Reply. */
+@Composable
+internal fun PrimaryActionPill(
+    label: String,
+    enabled: Boolean,
+    busy: Boolean,
+    theme: KeyboardTheme,
+    minimum: Dp,
+    icon: ImageVector? = null,
+    onClick: () -> Unit
+) {
+    BoxWithConstraints {
+        // The row has already measured the microphone. The remaining width
+        // belongs to this pill and the flexible intent/suggestion slot.
+        val narrow = maxWidth < 280.dp
+        val maximum = (maxWidth - 108.dp).coerceAtLeast(minimum)
+        ActionPill(
+            label, enabled, theme, Modifier.widthIn(min = minimum, max = maximum),
+            busy = busy,
+            icon = if (narrow) null else icon,
+            horizontalPadding = if (narrow) 8.dp else PILL_PADDING.dp,
+            onClick = onClick
         )
     }
 }
@@ -777,16 +813,18 @@ internal fun ResultRow(
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         // Measured with the normal title even while Stop is shown, so starting
         // or finishing a new version never moves the controls.
-        val layout = remember(maxWidth, regenerateTitle, insertTitle) {
+        val (layout, fitsTitle) = remember(maxWidth, regenerateTitle, insertTitle, density) {
             fun width(text: String, style: TextStyle) =
                 with(density) { measurer.measure(text, style).size.width.toDp().value }
             val padding = PILL_PADDING * 2 + PILL_ROUNDING
-            ResultActionsLayout.of(
+            val regenerateWidth = width(regenerateTitle, TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium)) +
+                padding + PILL_ICON + PILL_ICON_GAP
+            val positions = ResultActionsLayout.of(
                 width = maxWidth.value,
-                regenerateWidth = width(regenerateTitle, TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium)) +
-                    padding + PILL_ICON + PILL_ICON_GAP,
+                regenerateWidth = regenerateWidth,
                 insertWidth = width(insertTitle, TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold)) + padding
             )
+            positions to (positions.regenerate.width + 0.01f >= regenerateWidth)
         }
         val target = ResultActionsLayout.TARGET.dp
         fun Modifier.at(box: KeyBox) = this.offset(box.left.dp, box.top.dp).size(box.width.dp, box.height.dp)
@@ -796,7 +834,11 @@ internal fun ResultRow(
                 modifier = Modifier.at(layout.back), onClick = onBack
             )
             ActionPill(
-                label = if (regenerating) strings[R.string.kb_stop] else regenerateTitle,
+                label = when {
+                    regenerating -> strings[R.string.kb_stop]
+                    fitsTitle -> regenerateTitle
+                    else -> strings[R.string.kb_another_reply_compact]
+                },
                 enabled = stage == ReplyComposerFlow.Stage.Result || editing || regenerating,
                 theme = theme,
                 modifier = Modifier.at(layout.regenerate).semantics {
@@ -856,19 +898,25 @@ internal fun ConflictRow(
     strings: AppStrings,
     theme: KeyboardTheme
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth().height(ROW_HEIGHT),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        ActionPill(strings[R.string.kb_replace_existing], true, theme, Modifier.weight(1f)) {
-            onConflict(ReplyComposerFlow.ConflictChoice.REPLACE)
-        }
-        ActionPill(strings[R.string.kb_append_existing], true, theme, Modifier.weight(1f)) {
-            onConflict(ReplyComposerFlow.ConflictChoice.APPEND)
-        }
-        ActionPill(strings[R.string.kb_keep_typing], true, theme, Modifier.weight(1f), quiet = true) {
-            onConflict(ReplyComposerFlow.ConflictChoice.CANCEL)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val narrow = maxWidth < 324.dp
+        Row(
+            modifier = Modifier.fillMaxWidth().height(ROW_HEIGHT),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            listOf(
+                R.string.kb_replace_existing to ReplyComposerFlow.ConflictChoice.REPLACE,
+                R.string.kb_append_existing to ReplyComposerFlow.ConflictChoice.APPEND,
+                R.string.kb_keep_typing to ReplyComposerFlow.ConflictChoice.CANCEL
+            ).forEach { (label, choice) ->
+                ActionPill(
+                    strings[label], true, theme, Modifier.weight(1f),
+                    quiet = choice == ReplyComposerFlow.ConflictChoice.CANCEL,
+                    fontSize = if (narrow) 13.sp else 15.sp,
+                    horizontalPadding = if (narrow) 4.dp else PILL_PADDING.dp
+                ) { onConflict(choice) }
+            }
         }
     }
 }
@@ -876,9 +924,9 @@ internal fun ConflictRow(
 // -------------------------------------------------------------------- intents
 
 /**
- * The one-tap intents, laid out so that a pill is either FULLY visible or not
- * on the row at all: nothing is clipped, nothing scrolls out of sight. What
- * does not fit is one tap on "…" away - it shows the next ones.
+ * Show whole pills and page through the rest with "…". If even one full
+ * label would not fit alongside "…", shorten that label so every action is
+ * still reachable.
  */
 @Composable
 internal fun IntentRow(
@@ -910,7 +958,10 @@ internal fun IntentRow(
                         .padding(horizontal = 11.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(intent.label, fontSize = 12.5.sp, fontWeight = FontWeight.Medium, color = theme.primaryText, maxLines = 1)
+                    Text(
+                        intent.label, fontSize = 12.5.sp, fontWeight = FontWeight.Medium,
+                        color = theme.primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
             CircleIcon(
@@ -922,9 +973,13 @@ internal fun IntentRow(
     ) { measurables, constraints ->
         val gap = 6.dp.roundToPx()
         val loose = Constraints(maxWidth = constraints.maxWidth, maxHeight = constraints.maxHeight)
-        val placeables = measurables.map { it.measure(loose) }
-        val more = placeables.last()
-        val pills = placeables.dropLast(1)
+        val more = measurables.last().measure(loose)
+        val pills = measurables.dropLast(1).mapIndexed { index, pill ->
+            val maxWidth = if (index == 0 && intents.size > 1) {
+                (loose.maxWidth - gap - more.width).coerceAtLeast(0)
+            } else loose.maxWidth
+            pill.measure(loose.copy(maxWidth = maxWidth))
+        }
         val width = constraints.maxWidth
 
         var used = 0
@@ -939,7 +994,7 @@ internal fun IntentRow(
         }
         pager.shown = shown
         val showsMore = shown < pills.size
-        val height = placeables.maxOf { it.height }.coerceAtMost(constraints.maxHeight)
+        val height = maxOf(more.height, pills.maxOf { it.height }).coerceAtMost(constraints.maxHeight)
         layout(width, height) {
             var x = 0
             pills.take(shown).forEach { pill ->
@@ -970,6 +1025,7 @@ internal fun ActionPill(
     height: Dp = 32.dp,
     fontSize: TextUnit = 15.sp,
     fontWeight: FontWeight = FontWeight.SemiBold,
+    horizontalPadding: Dp = PILL_PADDING.dp,
     onClick: () -> Unit
 ) {
     val background = when {
@@ -983,7 +1039,7 @@ internal fun ActionPill(
             .clip(RoundedCornerShape(height / 2))
             .background(background)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = PILL_PADDING.dp),
+            .padding(horizontal = horizontalPadding),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {

@@ -275,6 +275,30 @@ class ImeComposingTest {
     }
 
     @Test
+    fun `rebuilding the keyboard mid-word without finishing input preserves the typed prefix`() {
+        start(ImeFakeInputConnection("Ну "))
+        type("прив")
+        assertEquals("прив", connection.composing)
+
+        // Android can re-show the view over the same input on a resize, without a hide.
+        host.startInput(info, restarting = false)
+        controller.startInput(info, smartCorrection = true, language = KeyboardLanguage.RUSSIAN)
+        assertEquals("", connection.composing)
+        type("ет")
+        assertEquals("Ну привет", connection.toString())
+        assertEquals(connection.text.length, connection.selectionEnd)
+    }
+
+    @Test
+    fun `a different editor receives no finish call for the previous word`() {
+        start()
+        type("прив")
+        start(ImeFakeInputConnection("Другой чат"))
+        assertFalse("finishComposingText" in connection.calls)
+        assertEquals("", host.composingText)
+    }
+
+    @Test
     fun `the keyboard shown again over the same field keeps the caret it knows`() {
         start(ImeFakeInputConnection("Ну "))
         type("привет ")

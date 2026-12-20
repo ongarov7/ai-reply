@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Description
@@ -162,7 +164,12 @@ fun LegalConsentScreen() {
         AlertDialog(
             onDismissRequest = { showingDecline = false },
             title = { Text(stringResource(R.string.legal_consent_declined_title)) },
-            text = { Text(stringResource(R.string.legal_consent_declined_body)) },
+            text = {
+                Text(
+                    stringResource(R.string.legal_consent_declined_body),
+                    modifier = Modifier.verticalScroll(rememberScrollState())
+                )
+            },
             confirmButton = {
                 TextButton(onClick = { showingDecline = false }) { Text(stringResource(R.string.common_done)) }
             }

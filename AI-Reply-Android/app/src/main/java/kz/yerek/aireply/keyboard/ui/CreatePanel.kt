@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Reply
@@ -413,7 +412,7 @@ private fun CreateComposingRow(
             modifier = Modifier.weight(1f)
         )
         if (model.voice.offered) MicButton(strings, theme, enabled = !generating, onClick = actions.onMic)
-        ActionPill(
+        PrimaryActionPill(
             label = when {
                 generating -> strings[R.string.kb_stop]
                 failed -> strings[R.string.kb_retry]
@@ -423,7 +422,7 @@ private fun CreateComposingRow(
             busy = generating,
             icon = if (generating || failed) null else Icons.Filled.AutoAwesome,
             theme = theme,
-            modifier = Modifier.widthIn(min = 96.dp),
+            minimum = 96.dp,
             onClick = actions.onPrimary
         )
     }

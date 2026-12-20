@@ -164,7 +164,9 @@ data class ResultActionsLayout(
             val row = max(0f, width)
             val pager = TARGET * 2 + VERSION_WIDTH
             val regenerate = min(max(MIN_REGENERATE, regenerateWidth), max(TARGET, row - TARGET * 2 - GAP * 2))
-            val insert = min(row, max(MIN_INSERT, insertWidth))
+            // Reserve the pager even when a scaled Insert label needs more
+            // than the space beside it on a folded phone.
+            val insert = minOf(row, max(TARGET, row - pager - GAP), max(MIN_INSERT, insertWidth))
             val first = TARGET * 2 + regenerate + GAP * 2
             val oneRow = first + GAP + pager + GAP + insert <= row
             val second = if (oneRow) 0f else TARGET + GAP

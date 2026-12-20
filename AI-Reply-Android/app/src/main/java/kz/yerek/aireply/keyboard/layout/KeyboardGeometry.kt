@@ -36,6 +36,7 @@ data class KeyboardSizing(
      */
     fun columnGap(columns: Int): Float {
         val dense = columns >= 11
+        if (width < 320f) return if (dense) 2f else 3f
         if (isLandscape) return if (dense) 5f else 6f
         if (width < 360f) return if (dense) 4f else 5f
         return if (dense) 5f else 6f
@@ -70,9 +71,9 @@ data class KeyboardSizing(
     fun pixel(value: Float): Float = (value * density).roundToInt() / density
 
     companion object {
-        /** Wider than tall is landscape. */
+        /** Short rows are for low windows. A wide inner display can still fit full-height keys. */
         fun isLandscape(width: Float, screenHeight: Float): Boolean =
-            screenHeight > 0f && width > screenHeight
+            screenHeight > 0f && screenHeight < 560f && width > screenHeight
     }
 }
 
@@ -247,6 +248,9 @@ object KeyboardGeometry {
             val columns = max(row.unitColumns ?: page.columns, 1)
             val gap = sizing.columnGap(columns)
             val unit = (innerWidth - (columns - 1) * gap) / columns
+            // At 320dp the minimum controls fit with a usable space bar. On
+            // narrower covers and email/URL rows, share the squeeze across them.
+            fun KeyWidth.AtLeast.fittedWidth() = max(minimum * min(1f, width / 320f), units * unit)
 
             // Gaps sit only between two KEYS. A spacer is itself the space
             // between its neighbours, so it never gets a gap of its own. A
@@ -257,7 +261,7 @@ object KeyboardGeometry {
             row.slots.forEachIndexed { index, slot ->
                 when (val w = slot.width) {
                     is KeyWidth.Units -> fixedWidth += w.units * unit
-                    is KeyWidth.AtLeast -> fixedWidth += max(w.minimum, w.units * unit)
+                    is KeyWidth.AtLeast -> fixedWidth += w.fittedWidth()
                     is KeyWidth.Flexible -> {
                         flexibleWeight += max(w.weight, 0f)
                         gapCount += max(w.gaps, 0)
@@ -278,7 +282,7 @@ object KeyboardGeometry {
                 if (index > 0 && slot.isSolid && row.slots[index - 1].isSolid) x += gap
                 val slotWidth = when (val w = slot.width) {
                     is KeyWidth.Units -> w.units * unit
-                    is KeyWidth.AtLeast -> max(w.minimum, w.units * unit)
+                    is KeyWidth.AtLeast -> w.fittedWidth()
                     is KeyWidth.Flexible ->
                         (if (flexibleWeight > 0f) flexibleWidth * max(w.weight, 0f) / flexibleWeight else 0f) +
                             max(w.gaps, 0) * gap

@@ -46,6 +46,18 @@ object PanelFit {
     }
 
     /**
+     * Reserve one complete input line even with a tall gesture bar. Plan
+     * this before opening a panel so typing and dictation share one layout.
+     * On extremely short windows retain at least half the usable area for keys.
+     */
+    fun fitKeyHeight(natural: Float, window: Float?, navigationBar: Float, compact: Boolean): Float {
+        val usable = roomAbove(window, navigationBar, 0f) ?: return natural
+        val chrome = if (compact) CREATE_COMPACT_CHROME else CREATE_COMPOSING_CHROME
+        val minimumPanel = chrome + CREATE_FIELD_PADDING + CREATE_FIELD_LINE + 2f
+        return minOf(natural, max(usable / 2f, usable - minimumPanel))
+    }
+
+    /**
      * Lines for Create's request field: [preferred] where they fit in [room]
      * (dp above the keys) beside the [notice] under the field (dp, from
      * [createNotice]), fewer where they do not, never under one. Unknown room

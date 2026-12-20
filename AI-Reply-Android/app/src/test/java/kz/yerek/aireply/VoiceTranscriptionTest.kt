@@ -31,6 +31,7 @@ import kz.yerek.aireply.support.FakeResponse
 import kz.yerek.aireply.support.FakeServer
 import kz.yerek.aireply.support.sessionOn
 import kz.yerek.aireply.support.tokenPair
+import kz.yerek.aireply.ui.feature.setup.PermissionStatusModel
 import kz.yerek.aireply.voice.RecordedAudio
 import kz.yerek.aireply.voice.TranscriptionPurpose
 import kz.yerek.aireply.voice.TranscriptionRequest
@@ -388,6 +389,21 @@ class VoiceTranscriptionTest {
         assertFalse("a server without a features block offers none", service(account).isOffered)
         assertTrue(service(account) { DebugTranscribeMock() }.isOffered)
         assertFalse("the developer switch is off", service(account) { null }.isOffered)
+    }
+
+    @Test
+    fun `microphone setup works on a phone without an Android speech service`() {
+        AILimits.install(InMemoryPreferences())
+        val keyboard = service(ScriptedTransport { Transcript("x") })
+        assertFalse(PermissionStatusModel.speechAvailable(keyboard) { false })
+        assertTrue(PermissionStatusModel.speechAvailable(keyboard) { true })
+
+        AILimits.apply(ServerConfigDto(features = ServerFeaturesDto(voiceTranscription = true)))
+        assertTrue(PermissionStatusModel.speechAvailable(keyboard) { false })
+        assertTrue(PermissionStatusModel.speechAvailable(keyboard) { error("no speech service") })
+
+        AILimits.apply(ServerConfigDto())
+        assertFalse(PermissionStatusModel.speechAvailable(keyboard) { error("no speech service") })
     }
 
     @Test

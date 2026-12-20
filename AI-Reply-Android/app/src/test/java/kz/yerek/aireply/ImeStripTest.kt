@@ -11,6 +11,7 @@ import kz.yerek.aireply.keyboard.autocorrect.AutocorrectController
 import kz.yerek.aireply.keyboard.autocorrect.Suggestion
 import kz.yerek.aireply.keyboard.input.HostField
 import kz.yerek.aireply.keyboard.input.KeyboardTextFieldState
+import kz.yerek.aireply.keyboard.ui.StripSlots
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -61,6 +62,19 @@ class ImeStripTest {
     }
 
     private val texts: List<String> get() = controller.suggestions.map { it.text }
+
+    @Test
+    fun `a narrow strip removes empty slots and keeps every suggestion in order`() {
+        start(KeyboardLanguage.RUSSIAN)
+        type("сегодян")
+        val words = controller.suggestions
+        assertEquals(3, words.size)
+        for (size in 0..3) {
+            val shown = words.take(size)
+            assertEquals(shown, StripSlots.place(shown, 3, compact = true))
+        }
+        assertEquals(listOf(null, words.first(), null), StripSlots.place(words.take(1), 3))
+    }
 
     @Test
     fun `a pending correction shows the typed word, the correction and one more`() {
