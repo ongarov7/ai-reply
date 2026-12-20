@@ -452,6 +452,30 @@ a.link:hover { text-decoration: underline; }
 
 
 /* Dashboard: a stable grid and readable purchase reporting on every width. */
+.dashboard-revenue { margin-bottom: 18px; overflow: hidden; font-variant-numeric: tabular-nums; }
+.dashboard-revenue.skeleton { height: 156px; }
+.revenue-grid { display: flex; padding: 18px 0 12px; }
+.revenue-grid > div { flex: 1; min-width: 0; padding: 0 20px; overflow-wrap: anywhere; }
+.revenue-grid > div + div { border-left: 1px solid var(--line); }
+.revenue-grid > div:first-child { flex: 1.35; }
+.revenue-grid h2 { margin: 0; color: var(--muted); font-size: 14px; font-weight: 600; }
+.revenue-grid b { display: block; font-size: 22px; line-height: 1.3; margin: 6px 0; letter-spacing: -.025em; }
+.revenue-grid > div:first-child b { color: var(--brand-ink); font-size: 28px; line-height: 1.05; }
+.revenue-note { display: flex; gap: 6px 16px; align-items: center; flex-wrap: wrap; padding: 0 20px 12px; }
+.revenue-warning { color: #964209; background: var(--warn-soft); border-radius: 6px; padding: 2px 7px; }
+.dashboard-revenue summary { border-top: 1px solid var(--line-2); padding: 9px 20px; cursor: pointer; color: var(--brand-ink); font-size: 13px; font-weight: 600; }
+.dashboard-revenue summary:focus-visible { outline: 2px solid var(--brand); outline-offset: -3px; }
+.dashboard-revenue td:last-child, .dashboard-revenue th:last-child { text-align: right; }
+.dashboard-revenue th, .dashboard-revenue td { padding: 8px 20px; }
+@media (max-width: 640px), (min-width: 821px) and (max-width: 990px) {
+  .revenue-grid { flex-wrap: wrap; row-gap: 12px; padding-top: 14px; }
+  .revenue-grid > div { padding: 0 14px; }
+  .revenue-grid > div:first-child { flex-basis: 100%; border-bottom: 1px solid var(--line-2); padding-bottom: 10px; }
+  .revenue-grid > div:nth-child(2) { border: 0; }
+  .revenue-grid b { font-size: 19px; }
+  .revenue-note, .dashboard-revenue summary { padding-inline: 14px; }
+  .dashboard-revenue th, .dashboard-revenue td { padding: 8px; font-size: 12px; letter-spacing: 0; }
+}
 .dashboard .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .dashboard .kpi { min-width: 0; }
 .dashboard .kpi .label { min-height: 2.9em; }

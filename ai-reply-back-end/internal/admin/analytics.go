@@ -42,20 +42,21 @@ func ParseRange(key, fromRaw, toRaw string, loc *time.Location, now time.Time) R
 
 // Dashboard — басқару тақтасының деректері (тек метадерек).
 type Dashboard struct {
-	Range             Range
-	Stats             repository.Stats
-	Purchases         repository.PurchaseTotals
-	PurchaseBreakdown []repository.PurchaseBreakdown
-	Registrations     []repository.Point
-	Generations       []repository.Point
-	Tokens            []repository.Point
-	Cost              []repository.Point
-	ActiveUsers       []repository.Point
-	PlanMix           []repository.Point
-	PlatformMix       []repository.Point
-	Errors            []repository.Point
-	TopCost           []repository.Point
-	AppVersions       []repository.Point
+	Range                    Range
+	Stats                    repository.Stats
+	Purchases                repository.PurchaseTotals
+	PurchaseBreakdown        []repository.PurchaseBreakdown
+	AllTimePurchaseBreakdown []repository.PurchaseBreakdown
+	Registrations            []repository.Point
+	Generations              []repository.Point
+	Tokens                   []repository.Point
+	Cost                     []repository.Point
+	ActiveUsers              []repository.Point
+	PlanMix                  []repository.Point
+	PlatformMix              []repository.Point
+	Errors                   []repository.Point
+	TopCost                  []repository.Point
+	AppVersions              []repository.Point
 	// ProductEvents — қолданба оқиғаларының саны атауы бойынша.
 	ProductEvents []repository.Point
 	CostUSD       float64
@@ -76,6 +77,9 @@ func (s *Service) Dashboard(ctx context.Context, rng Range) (Dashboard, error) {
 		return Dashboard{}, err
 	}
 	if d.PurchaseBreakdown, err = s.repo.PurchaseBreakdown(ctx, rng.From, rng.To); err != nil {
+		return Dashboard{}, err
+	}
+	if d.AllTimePurchaseBreakdown, err = s.repo.AllTimePurchaseBreakdown(ctx, s.Now()); err != nil {
 		return Dashboard{}, err
 	}
 

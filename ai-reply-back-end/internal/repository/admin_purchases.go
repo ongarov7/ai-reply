@@ -12,17 +12,17 @@ import (
 // The same completed production transactions feed totals, product breakdown and
 // history. Historical amounts come only from signed receipts or sold bank orders;
 // a catalogue edit must never change recorded sales amounts.
-const adminPurchasesCTE = `WITH admin_purchases AS (
+const completedPurchasesCTE = `WITH completed_purchases AS (
  SELECT 'iap:' || p.id AS id, p.user_id, p.provider,
   COALESCE(NULLIF(p.product_code,''),NULLIF(p.store_product_id,''),'unknown') AS product_code,
   COALESCE(c.kind,'') AS kind,
   COALESCE(c.name_kk,'') AS name_kk, COALESCE(c.name_ru,'') AS name_ru,
   COALESCE(c.name_en,'') AS name_en, COALESCE(c.name_uz,'') AS name_uz,
   COALESCE(c.price_minor,0) AS catalog_price_minor, COALESCE(c.currency,'') AS catalog_currency,
-  p.purchased_at, p.quantity, p.units, p.price_milliunits AS amount_milliunits, p.currency,
+  p.purchased_at, p.created_at, p.quantity, p.units, p.price_milliunits AS amount_milliunits, p.currency,
   p.price_milliunits>0 AND p.currency<>'' AS price_known
  FROM iap_purchases p LEFT JOIN iap_products c ON c.code=p.product_code
- WHERE p.environment='Production' AND p.status='granted' AND p.purchased_at BETWEEN ? AND ?
+ WHERE p.environment='Production' AND p.status='granted'
  UNION ALL
  SELECT 'bank:' || o.id, o.user_id, o.provider, o.product_code,
   COALESCE(NULLIF(json_extract(o.snapshot_json,'$.kind'),''),c.kind,''),
@@ -31,16 +31,15 @@ const adminPurchasesCTE = `WITH admin_purchases AS (
   COALESCE(NULLIF(c.name_en,''),json_extract(o.snapshot_json,'$.name.en'),''),
   COALESCE(NULLIF(c.name_uz,''),json_extract(o.snapshot_json,'$.name.uz'),''),
   COALESCE(c.price_minor,0), COALESCE(c.currency,''),
-  o.created_at, 1, COALESCE(CAST(json_extract(o.snapshot_json,'$.units') AS INTEGER),0),
+  o.created_at, o.created_at, 1, COALESCE(CAST(json_extract(o.snapshot_json,'$.units') AS INTEGER),0),
   o.amount_minor*10, o.currency, o.amount_minor>0 AND o.currency<>''
  FROM billing_orders o LEFT JOIN iap_products c ON c.code=o.product_code
- WHERE o.environment='production' AND o.status='succeeded' AND o.created_at BETWEEN ? AND ?
-)
-`
+ WHERE o.environment='production' AND o.status='succeeded'
+), admin_purchases AS (
+ SELECT * FROM completed_purchases WHERE `
 
-func adminPurchaseArgs(from, to time.Time) []any {
-	return []any{ms(from), ms(to), ms(from), ms(to)}
-}
+const adminPurchasesCTE = completedPurchasesCTE + `purchased_at BETWEEN ? AND ?)
+`
 
 // PurchaseTotals counts completed production purchases, including packs and
 // subscription renewals. Test checkouts and refunded purchases are excluded.
@@ -53,7 +52,7 @@ type PurchaseTotals struct {
 func (s *Store) PurchaseTotals(ctx context.Context, from, to time.Time) (PurchaseTotals, error) {
 	var out PurchaseTotals
 	err := s.db.Reader().QueryRowContext(ctx, adminPurchasesCTE+`
-		SELECT COUNT(*), COUNT(DISTINCT user_id) FROM admin_purchases`, adminPurchaseArgs(from, to)...).
+		SELECT COUNT(*), COUNT(DISTINCT user_id) FROM admin_purchases`, ms(from), ms(to)).
 		Scan(&out.Purchases, &out.Buyers)
 	return out, err
 }
@@ -87,14 +86,24 @@ type PurchaseBreakdown struct {
 }
 
 func (s *Store) PurchaseBreakdown(ctx context.Context, from, to time.Time) ([]PurchaseBreakdown, error) {
-	rows, err := s.db.Reader().QueryContext(ctx, adminPurchasesCTE+`
+	return s.purchaseBreakdown(ctx, adminPurchasesCTE, ms(from), ms(to))
+}
+
+// AllTimePurchaseBreakdown includes older receipts without a purchase date.
+// Use their recording date only here, never to attribute a sale to a specific period.
+func (s *Store) AllTimePurchaseBreakdown(ctx context.Context, now time.Time) ([]PurchaseBreakdown, error) {
+	return s.purchaseBreakdown(ctx, completedPurchasesCTE+`COALESCE(purchased_at, created_at) <= ?)`, ms(now))
+}
+
+func (s *Store) purchaseBreakdown(ctx context.Context, cte string, args ...any) ([]PurchaseBreakdown, error) {
+	rows, err := s.db.Reader().QueryContext(ctx, cte+`
  SELECT sales.product_code, MAX(sales.kind), MAX(sales.name_kk), MAX(sales.name_ru), MAX(sales.name_en), MAX(sales.name_uz),
   MAX(sales.catalog_price_minor), MAX(sales.catalog_currency), COUNT(*), COUNT(DISTINCT sales.user_id), SUM(sales.units),
   SUM(CASE WHEN sales.price_known THEN 0 ELSE 1 END),
   (SELECT json_group_array(json_object('currency',currency,'amount_milliunits',amount,'priced_purchases',priced))
    FROM (SELECT currency,SUM(amount_milliunits) AS amount,COUNT(*) AS priced FROM admin_purchases money
          WHERE money.product_code=sales.product_code AND money.price_known GROUP BY currency ORDER BY currency))
- FROM admin_purchases sales GROUP BY sales.product_code ORDER BY COUNT(*) DESC, sales.product_code`, adminPurchaseArgs(from, to)...)
+ FROM admin_purchases sales GROUP BY sales.product_code ORDER BY COUNT(*) DESC, sales.product_code`, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -131,7 +140,7 @@ type PurchaseHistoryRow struct {
 
 func (s *Store) PurchaseHistory(ctx context.Context, from, to time.Time, product string, page traits.Page) ([]PurchaseHistoryRow, int, error) {
 	where := ""
-	args := adminPurchaseArgs(from, to)
+	args := []any{ms(from), ms(to)}
 	if product != "" {
 		where = " WHERE sales.product_code=?"
 		args = append(args, product)

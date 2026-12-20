@@ -490,6 +490,20 @@
     </div><span v-else>—</span>`
   };
 
+  // Receipt amounts are already transaction totals, including any quantity.
+  function summarizePurchases(rows) {
+    var totals = Object.create(null), purchases = 0, unknown = 0;
+    rows.forEach(function (row) {
+      purchases += row.purchases;
+      unknown += row.unknown_price_purchases || 0;
+      (row.amounts || []).forEach(function (amount) {
+        totals[amount.currency] = (totals[amount.currency] || 0) + amount.amount_milliunits;
+      });
+    });
+    return { purchases: purchases, unknown: unknown,
+      amounts: Object.keys(totals).sort().map(currency => ({ currency: currency, amount_milliunits: totals[currency] })) };
+  }
+
   /* -------------------------------------------------------------- views */
   var Dashboard = {
     components: { LineChart: LineChart, BarChart: BarChart, DonutChart: DonutChart },
@@ -498,7 +512,7 @@
         dateDraftEdited: false, dateError: "", error: "", refreshing: false, autoRefresh: true,
         lastUpdated: "", refreshTimer: null, batchTimer: null, batchController: null, visibilityHandler: null, stopped: false,
         requestVersion: 0, pendingRefresh: false, product: "", purchasePage: 1, purchaseLimit: 10,
-        purchaseRows: [], purchaseTotal: 0, historyLoaded: false };
+        allTimeBreakdown: null, purchaseRows: [], purchaseTotal: 0, historyLoaded: false };
     },
     computed: {
       breakdown: function () { return (this.data && this.data.purchase_breakdown) || []; },
@@ -510,17 +524,18 @@
         return rows;
       },
       purchasePages: function () { return Math.max(1, Math.ceil(this.purchaseTotal / this.purchaseLimit)); },
-      receivedAmounts: function () {
-        var totals = {};
-        this.breakdown.forEach(function (row) {
-          (row.amounts || []).forEach(function (amount) {
-            totals[amount.currency] = (totals[amount.currency] || 0) + amount.amount_milliunits;
-          });
-        });
-        return Object.keys(totals).sort().map(currency => ({ currency: currency, amount_milliunits: totals[currency] }));
-      },
-      unknownPrices: function () {
-        return this.breakdown.reduce((sum, row) => sum + (row.unknown_price_purchases || 0), 0);
+      periodSales: function () { return summarizePurchases(this.breakdown); },
+      allTimeTotal: function () { return summarizePurchases(this.allTimeBreakdown || []); },
+      allTimeGroups: function () {
+        var rows = this.allTimeBreakdown || [];
+        var groups = [
+          { label: t("admin.dashboard.all_time_revenue"), sales: this.allTimeTotal },
+          { label: t("admin.dashboard.packs"), sales: summarizePurchases(rows.filter(p => p.kind === "pack")) },
+          { label: t("admin.plans.title"), sales: summarizePurchases(rows.filter(p => p.kind === "subscription")) }
+        ];
+        var other = rows.filter(p => p.kind !== "pack" && p.kind !== "subscription");
+        if (other.length) groups.push({ label: t("admin.dashboard.other_sales"), sales: summarizePurchases(other) });
+        return groups;
       }
     },
     mounted: function () {
@@ -601,6 +616,8 @@
           var results = responses.map(result => result.value);
           if (this.stopped || version !== this.requestVersion) return;
           this.data = results[0];
+          // Keep the last accepted lifetime figures visible while a new range loads.
+          this.allTimeBreakdown = this.data.all_time_purchase_breakdown || null;
           this.purchaseRows = results[1].purchases || [];
           this.purchaseTotal = results[1].total;
           this.historyLoaded = true;
@@ -659,6 +676,37 @@
     },
     template: `
       <div class="dashboard">
+        <section v-if="allTimeBreakdown" class="card dashboard-revenue" :aria-label="t('admin.dashboard.all_time_revenue')">
+          <div class="revenue-grid">
+            <div v-for="group in allTimeGroups" :key="group.label">
+              <h2>{{ group.label }}</h2>
+              <b v-for="a in group.sales.amounts" :key="a.currency">{{ amount(a.amount_milliunits, a.currency, 1000) }}</b>
+              <b v-if="!group.sales.amounts.length">{{ group.sales.purchases ? '—' : nf(0) }}</b>
+              <span class="muted small">{{ t('admin.dashboard.purchase_count') }}: {{ nf(group.sales.purchases) }}</span>
+            </div>
+          </div>
+          <div class="revenue-note muted small">
+            <span>{{ t('admin.dashboard.revenue_hint') }}</span>
+            <span v-if="allTimeTotal.unknown" class="revenue-warning">{{ tf('admin.dashboard.excluded_prices', {count: nf(allTimeTotal.unknown)}) }}</span>
+          </div>
+          <details v-if="allTimeBreakdown.length">
+            <summary>{{ t('admin.dashboard.by_product') }}</summary>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>{{ t('admin.iap.product') }}</th><th>{{ t('admin.dashboard.purchase_count') }}</th><th>{{ t('admin.dashboard.received') }}</th></tr></thead>
+                <tbody>
+                  <tr v-for="p in allTimeBreakdown" :key="p.product_code">
+                    <td>{{ p.name }}<div class="muted small">{{ productKind(p.kind) || p.product_code }}</div></td>
+                    <td>{{ nf(p.purchases) }}</td>
+                    <td><div v-for="a in p.amounts" :key="a.currency">{{ amount(a.amount_milliunits, a.currency, 1000) }}</div>
+                      <span v-if="p.unknown_price_purchases" class="muted small">{{ tf('admin.dashboard.unknown_prices', {count: nf(p.unknown_price_purchases)}) }}</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </details>
+        </section>
+        <div v-else-if="loading" class="card dashboard-revenue skeleton" aria-hidden="true"></div>
         <div class="toolbar">
           <div class="segmented">
             <button v-for="key in ['today','7d','30d','month','prev_month']" :key="key"
@@ -717,9 +765,9 @@
             <div class="card-head dashboard-section-head">
               <div><h2>{{ t('admin.dashboard.products_title') }}</h2>
                 <p class="muted small">{{ t('admin.dashboard.products_hint') }}</p></div>
-              <div class="dashboard-received" v-if="receivedAmounts.length">
+              <div class="dashboard-received" v-if="periodSales.amounts.length">
                 <span class="muted small">{{ t('admin.dashboard.received') }}</span>
-                <b v-for="a in receivedAmounts" :key="a.currency">{{ amount(a.amount_milliunits, a.currency, 1000) }}</b>
+                <b v-for="a in periodSales.amounts" :key="a.currency">{{ amount(a.amount_milliunits, a.currency, 1000) }}</b>
               </div>
             </div>
             <div class="table-wrap">
@@ -744,7 +792,7 @@
               </table>
             </div>
             <div class="dashboard-commerce-note muted small">{{ t('admin.dashboard.amount_hint') }}
-              <span v-if="unknownPrices"> {{ tf('admin.dashboard.unknown_prices', {count: nf(unknownPrices)}) }}</span></div>
+              <span v-if="periodSales.unknown"> {{ tf('admin.dashboard.unknown_prices', {count: nf(periodSales.unknown)}) }}</span></div>
           </section>
 
           <section class="card dashboard-commerce" :aria-busy="refreshing ? 'true' : 'false'">

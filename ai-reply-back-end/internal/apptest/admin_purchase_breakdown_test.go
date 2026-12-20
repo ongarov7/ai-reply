@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -11,10 +12,10 @@ import (
 	"github.com/aireply/ai-reply-back-end/internal/iap/appstore/appstoretest"
 )
 
-func purchaseBreakdownByCode(t *testing.T, res response) map[string]map[string]any {
+func purchaseBreakdownByCode(t *testing.T, res response, field string) map[string]map[string]any {
 	t.Helper()
 	out := map[string]map[string]any{}
-	for _, row := range reportingRows(t, res, "purchase_breakdown") {
+	for _, row := range reportingRows(t, res, field) {
 		code, ok := row["product_code"].(string)
 		if !ok || code == "" || out[code] != nil {
 			t.Fatalf("each product needs one distinct summary: %s", res.raw)
@@ -66,9 +67,12 @@ func TestAdminPurchaseBreakdownReflectsVerifiedPacksAndSubscription(t *testing.T
 	if dashboard.num("stats", "purchases_range") != 4 || dashboard.num("stats", "buyers_range") != 2 || dashboard.num("stats", "paid_users") != 1 {
 		t.Fatalf("replays, pack buyers and subscriptions must be distinct: %s", dashboard.raw)
 	}
-	products := purchaseBreakdownByCode(t, dashboard)
+	products := purchaseBreakdownByCode(t, dashboard, "purchase_breakdown")
 	if len(products) != 3 {
 		t.Fatalf("want both packs and the subscription separately: %s", dashboard.raw)
+	}
+	if all := purchaseBreakdownByCode(t, dashboard, "all_time_purchase_breakdown"); !reflect.DeepEqual(all, products) {
+		t.Fatalf("all verified packs and subscriptions should also appear once in lifetime sales: %v", all)
 	}
 	for _, tc := range []struct {
 		code, kind   string
@@ -142,7 +146,11 @@ func TestAdminPurchaseBreakdownPreservesUnknownPricesBankSnapshotsAndDeletedSale
 		iap(tc.id, "pack30", "app_store", tc.environment, tc.status, first.userID, 130000, "KZT", inside)
 	}
 	iap("too-old", "pack30", "app_store", "Production", "granted", first.userID, 130000, "KZT", now.AddDate(0, 0, -40))
-	iap("future", "pack30", "app_store", "Production", "granted", first.userID, 130000, "KZT", now.Add(time.Hour))
+	iap("future", "pack30", "app_store", "Production", "granted", first.userID, 150000, "KZT", now.Add(time.Hour))
+	// Older records may lack a purchase date. Only the lifetime report falls back to creation time.
+	iap("undated", "pack30", "app_store", "Production", "granted", first.userID, 2100, "USD", inside)
+	iap("undated-future", "pack30", "app_store", "Production", "granted", first.userID, 3200, "USD", now.Add(time.Hour))
+	h.exec(`UPDATE iap_purchases SET created_at=purchased_at,purchased_at=NULL WHERE id IN ('undated','undated-future')`)
 	if h.scalar(`SELECT COUNT(*) FROM billing_catalog_versions WHERE state='published'`) == 0 {
 		h.exec(`INSERT INTO billing_catalog_versions(state,products_json,created_by,updated_by,published_by,created_at,updated_at,published_at) VALUES('published','[]','test','test','test',?,?,?)`, inside.UnixMilli(), inside.UnixMilli(), inside.UnixMilli())
 	}
@@ -158,7 +166,7 @@ func TestAdminPurchaseBreakdownPreservesUnknownPricesBankSnapshotsAndDeletedSale
 	h.exec(`INSERT INTO payments(id,user_id,plan_id,provider,amount,currency,status,created_at,updated_at) SELECT 'breakdown-demo',?,id,'demo',399000,'KZT','succeeded',?,? FROM plans WHERE code='free'`, first.userID, inside.UnixMilli(), now.UnixMilli())
 
 	dashboard := h.adminCall(admin, http.MethodGet, "/dashboard?range=30d", nil)
-	products := purchaseBreakdownByCode(t, dashboard)
+	products := purchaseBreakdownByCode(t, dashboard, "purchase_breakdown")
 	if dashboard.num("stats", "purchases_range") != 3 || dashboard.num("stats", "buyers_range") != 2 || len(products) != 2 {
 		t.Fatalf("summary totals must use the same completed production set: %s", dashboard.raw)
 	}
@@ -171,6 +179,15 @@ func TestAdminPurchaseBreakdownPreservesUnknownPricesBankSnapshotsAndDeletedSale
 	}
 	if missing := products["retired_package"]; missing == nil || missing["purchases"] != float64(1) || missing["buyers"] != float64(0) || missing["name"] == "" {
 		t.Fatalf("missing catalogue/deleted account must not erase a sale: %v", missing)
+	}
+	all := purchaseBreakdownByCode(t, dashboard, "all_time_purchase_breakdown")
+	allPack := all["pack30"]
+	if len(all) != 2 || !reflect.DeepEqual(all["retired_package"], products["retired_package"]) ||
+		allPack["purchases"] != float64(4) || allPack["unknown_price_purchases"] != float64(1) {
+		t.Fatalf("lifetime sales must include older, undated and anonymized purchases: %v", all)
+	}
+	if amounts := purchaseAmountsByCurrency(t, allPack); len(amounts) != 2 || amounts["KZT"] != 260000 || amounts["USD"] != 2100 {
+		t.Fatalf("lifetime amounts must only include known completed sales through now: %v", amounts)
 	}
 	history := h.adminCall(admin, http.MethodGet, "/dashboard/purchases?range=30d&limit=100", nil)
 	rows := reportingRows(t, history, "purchases")
@@ -193,8 +210,14 @@ func TestAdminPurchaseBreakdownPreservesUnknownPricesBankSnapshotsAndDeletedSale
 			t.Errorf("report exposed %s", secret)
 		}
 	}
-	// Choosing an empty historical month must refresh both totals and rows.
-	empty := h.adminCall(admin, http.MethodGet, "/dashboard/purchases?range=custom&from=2000-01-01&to=2000-01-31", nil)
+	// Choosing an empty historical month only changes the period report and history.
+	const emptyRange = "?range=custom&from=2000-01-01&to=2000-01-31"
+	past := h.adminCall(admin, http.MethodGet, "/dashboard"+emptyRange, nil)
+	if len(purchaseBreakdownByCode(t, past, "purchase_breakdown")) != 0 ||
+		!reflect.DeepEqual(purchaseBreakdownByCode(t, past, "all_time_purchase_breakdown"), all) {
+		t.Fatalf("lifetime sales must be independent of the selected range: %s", past.raw)
+	}
+	empty := h.adminCall(admin, http.MethodGet, "/dashboard/purchases"+emptyRange, nil)
 	if rows := reportingRows(t, empty, "purchases"); empty.num("total") != 0 || len(rows) != 0 {
 		t.Fatalf("custom range must scope history: %s", empty.raw)
 	}
@@ -219,7 +242,7 @@ func TestAdminPurchaseBreakdownIncludesTheEntireSelectedLocalDay(t *testing.T) {
 	}
 	query := "?range=custom&from=" + day.Format("2006-01-02") + "&to=" + day.Format("2006-01-02")
 	dashboard := h.adminCall(admin, http.MethodGet, "/dashboard"+query, nil)
-	products := purchaseBreakdownByCode(t, dashboard)
+	products := purchaseBreakdownByCode(t, dashboard, "purchase_breakdown")
 	if dashboard.num("stats", "purchases_range") != 2 || products["pack30"]["purchases"] != float64(2) {
 		t.Fatalf("selected day must include 23:59:59.999 in app timezone: %s", dashboard.raw)
 	}

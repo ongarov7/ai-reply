@@ -79,8 +79,8 @@ test('dashboard refresh keeps known data, one timer and separate receipt currenc
   await loading;
   assert.equal(h.model.data.stats.purchases_range, 8);
   assert.equal(h.model.purchaseRows.length, 1);
-  assert.equal(h.model.unknownPrices, 1);
-  assert.deepEqual(Array.from(h.model.receivedAmounts, a => [a.currency, a.amount_milliunits]), [['KZT', 1640000], ['USD', 2500]]);
+  assert.equal(h.model.periodSales.unknown, 1);
+  assert.deepEqual(Array.from(h.model.periodSales.amounts, a => [a.currency, a.amount_milliunits]), [['KZT', 1640000], ['USD', 2500]]);
   assert.equal([...h.timers.values()].filter(timer => timer.delay === 30000).length, 1);
   const known = h.model.data;
   const next = h.model.load();
@@ -91,6 +91,34 @@ test('dashboard refresh keeps known data, one timer and separate receipt currenc
   assert.equal(h.model.data.stats.purchases_range, 9);
   assert.equal([...h.timers.values()].filter(timer => timer.delay === 30000).length, 1);
   assert(h.model.amount(130000, 'KZT', 1000).includes('130'));
+});
+
+test('lifetime revenue stays above the range filters, including when the period is empty', async () => {
+  const h = dashboardHarness();
+  const model = h.model;
+  const rows = [...summary().purchase_breakdown,
+    { product_code: 'pro_monthly', kind: 'subscription', purchases: 2, amounts: [{ currency: 'KZT', amount_milliunits: 4989000 }] },
+    { product_code: 'retired', kind: '', purchases: 1, amounts: [{ currency: 'USD', amount_milliunits: 1000 }] }];
+  const initial = model.load();
+  settleBatch(h, 0, { ...summary(), all_time_purchase_breakdown: rows });
+  await initial;
+  assert.deepEqual(Array.from(model.allTimeGroups, g => [g.sales.purchases, g.sales.unknown,
+    ...Array.from(g.sales.amounts, a => [a.currency, a.amount_milliunits])]), [
+    [10, 1, ['KZT', 6629000], ['USD', 3500]], [7, 1, ['KZT', 1640000], ['USD', 2500]],
+    [2, 0, ['KZT', 4989000]], [1, 0, ['USD', 1000]]
+  ]);
+  model.setRange('today');
+  assert.equal(model.allTimeTotal.purchases, 10, 'the card must not disappear while loading');
+  settleBatch(h, 2, { ...summary('today', 0), purchase_breakdown: [], all_time_purchase_breakdown: rows }, history('', 0));
+  await flush();
+  assert.equal(model.periodSales.purchases, 0);
+  assert.equal(model.allTimeTotal.purchases, 10);
+  assert.equal(model.allTimeTotal.amounts[0].amount_milliunits, 6629000);
+  const refresh = model.load();
+  settleBatch(h, 4, { ...summary(), all_time_purchase_breakdown: [] });
+  await refresh;
+  assert.equal(model.allTimeTotal.purchases, 0, 'a refresh can remove refunded sales');
+  assert.equal(model.allTimeGroups.length, 3);
 });
 
 test('current prices distinguish the iOS reference from the actual configuration and other platforms', () => {
