@@ -473,6 +473,7 @@
  "admin.nav.dashboard": "Boshqaruv paneli",
  "admin.nav.logout": "Chiqish",
  "admin.nav.menu": "Menyu",
+ "admin.nav.close_menu": "Menyuni yopish",
  "admin.nav.notifications": "Bildirishnomalar",
  "admin.nav.diagnostics": "Klaviatura va ruxsatlar",
  "admin.nav.plans": "Tariflar",

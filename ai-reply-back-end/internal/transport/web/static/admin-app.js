@@ -75,6 +75,7 @@
   window.addEventListener("popstate", function () {
     state.route = parseRoute(location.pathname);
     state.routeSeq++;
+    state.sidebarOpen = false;
   });
 
   function toast(kind, message) {
@@ -287,7 +288,13 @@
     unmounted: function () { window.removeEventListener("resize", this.onResize); },
     methods: {
       onResize: function () {
-        if (this.$el && this.$el.parentElement) this.width = this.$el.parentElement.clientWidth || 560;
+        if (this.$el) this.width = this.$el.clientWidth || 560;
+      },
+      showTick: function (index, count) {
+        // Reserve space for both end dates before placing the intermediate labels.
+        var intervals = Math.max(1, Math.floor((this.width - 60) / 52));
+        var step = Math.max(1, Math.ceil((count - 1) / intervals));
+        return index === 0 || index === count - 1 || (index % step === 0 && count - 1 - index >= step);
       },
       niceMax: function (value) {
         if (value <= 0) return 1;
@@ -366,7 +373,7 @@
             <circle class="dot-active" :cx="layout.coords[hover].x" :cy="layout.coords[hover].y" r="5"/>
           </g>
           <text v-for="(c, i) in layout.coords" :key="'l' + i" class="tick" :x="c.x" :y="layout.h - 8"
-                text-anchor="middle" v-show="i === 0 || i === layout.coords.length - 1 || i % Math.ceil(layout.coords.length / 6) === 0">
+                text-anchor="middle" v-show="showTick(i, layout.coords.length)">
             {{ shortLabel(c.p.label) }}
           </text>
         </svg>
@@ -388,7 +395,7 @@
         var innerW = Math.max(w - pad.l - pad.r, 10), innerH = h - pad.t - pad.b;
         var max = this.niceMax(Math.max.apply(null, this.points.map(function (p) { return p.value; }).concat([0])));
         var slot = this.points.length ? innerW / this.points.length : innerW;
-        var barW = Math.max(6, Math.min(34, slot - 8));
+        var barW = Math.min(34, slot * 0.75);
         var bars = this.points.map(function (p, i) {
           var height = (p.value / max) * innerH;
           return { x: pad.l + i * slot + (slot - barW) / 2, y: pad.t + innerH - height,
@@ -408,7 +415,7 @@
           <g v-for="(b, i) in layout.bars" :key="i" @mouseenter="hover = i" @mouseleave="hover = -1">
             <rect class="bar" :class="{ 'is-hot': hover === i }" :x="b.x" :y="b.y" :width="b.w" :height="b.h" rx="5"/>
             <text class="tick" :x="b.cx" :y="layout.h - 8" text-anchor="middle"
-                  v-show="layout.bars.length <= 8 || i % Math.ceil(layout.bars.length / 6) === 0">
+                  v-show="showTick(i, layout.bars.length)">
               {{ shortLabel(b.p.label) }}
             </text>
           </g>
@@ -778,11 +785,12 @@
                 <tbody>
                   <tr v-for="p in breakdown" :key="p.product_code" :class="{'dashboard-selected': product === p.product_code}">
                     <td><b>{{ p.name }}</b><div class="dashboard-product-meta"><span v-if="p.kind" class="badge badge-muted">{{ productKind(p.kind) }}</span><span class="mono small">{{ p.product_code }}</span></div></td>
-                    <td><offer-prices v-if="data.offer_prices && data.offer_prices[p.product_code]" :offers="data.offer_prices[p.product_code]"/>
+                    <td :data-label="t('admin.dashboard.catalog_price')"><offer-prices v-if="data.offer_prices && data.offer_prices[p.product_code]" :offers="data.offer_prices[p.product_code]"/>
                       <span v-else>{{ p.catalog_price_minor > 0 ? amount(p.catalog_price_minor, p.catalog_currency, 100) : '—' }}</span></td>
-                    <td><b class="dashboard-sales-count">{{ nf(p.purchases) }}</b></td><td>{{ nf(p.buyers) }}</td>
-                    <td>{{ p.units > 0 ? nf(p.units) : '—' }}</td>
-                    <td class="nowrap"><div v-for="a in (p.amounts || [])" :key="a.currency">{{ amount(a.amount_milliunits, a.currency, 1000) }}</div>
+                    <td :data-label="t('admin.dashboard.purchase_count')"><b class="dashboard-sales-count">{{ nf(p.purchases) }}</b></td>
+                    <td :data-label="t('admin.dashboard.buyer_count')">{{ nf(p.buyers) }}</td>
+                    <td :data-label="t('admin.dashboard.reply_units')">{{ p.units > 0 ? nf(p.units) : '—' }}</td>
+                    <td class="nowrap" :data-label="t('admin.dashboard.received')"><div v-for="a in (p.amounts || [])" :key="a.currency">{{ amount(a.amount_milliunits, a.currency, 1000) }}</div>
                       <span v-if="!(p.amounts || []).length">—</span>
                       <div class="muted small" v-if="p.unknown_price_purchases">{{ tf('admin.dashboard.unknown_prices', {count: nf(p.unknown_price_purchases)}) }}</div></td>
                     <td><button type="button" class="btn btn-sm" :aria-pressed="product === p.product_code ? 'true' : 'false'" @click="selectProduct(p.product_code)">{{ t('admin.dashboard.show_buyers') }}</button></td>
@@ -811,13 +819,14 @@
                   <th>{{ t('admin.dashboard.quantity') }}</th><th>{{ t('admin.dashboard.paid_amount') }}</th></tr></thead>
                 <tbody>
                   <tr v-for="p in purchaseRows" :key="p.id">
-                    <td class="mono nowrap">{{ p.purchased_at }}</td>
-                    <td><template v-if="p.user_id"><a class="dashboard-buyer-link" :href="appPath(userPath(p.user_id))" @click.prevent="$root.go(userPath(p.user_id))">{{ p.identifier || shortID(p.user_id) }}</a>
+                    <td class="mono nowrap" :data-label="t('admin.dashboard.purchase_date')">{{ p.purchased_at }}</td>
+                    <td :data-label="t('admin.dashboard.buyer')"><template v-if="p.user_id"><a class="dashboard-buyer-link" :href="appPath(userPath(p.user_id))" @click.prevent="$root.go(userPath(p.user_id))">{{ p.identifier || shortID(p.user_id) }}</a>
                         <div class="mono muted small">{{ shortID(p.user_id) }}</div></template>
                       <span v-else class="muted">{{ t('admin.dashboard.deleted_buyer') }}</span></td>
-                    <td><b>{{ p.name }}</b><div class="muted small">{{ productKind(p.kind) }}<span v-if="p.units > 0"> · {{ tf('admin.dashboard.units_count', {count: nf(p.units)}) }}</span></div></td>
-                    <td class="nowrap">{{ providerName(p.provider) }}</td><td>{{ nf(p.quantity) }}</td>
-                    <td class="nowrap">{{ p.price_known ? amount(p.amount_milliunits, p.currency, 1000) : t('admin.dashboard.price_unknown') }}</td>
+                    <td :data-label="t('admin.iap.product')"><b>{{ p.name }}</b><div class="muted small">{{ productKind(p.kind) }}<span v-if="p.units > 0"> · {{ tf('admin.dashboard.units_count', {count: nf(p.units)}) }}</span></div></td>
+                    <td class="nowrap" :data-label="t('admin.iap.provider')">{{ providerName(p.provider) }}</td>
+                    <td :data-label="t('admin.dashboard.quantity')">{{ nf(p.quantity) }}</td>
+                    <td class="nowrap" :data-label="t('admin.dashboard.paid_amount')">{{ p.price_known ? amount(p.amount_milliunits, p.currency, 1000) : t('admin.dashboard.price_unknown') }}</td>
                   </tr>
                   <tr v-if="!purchaseRows.length"><td colspan="6" class="empty">{{ historyLoaded ? t('admin.dashboard.no_purchases') : (refreshing ? t('admin.dashboard.refreshing') : t('admin.dashboard.refresh_error')) }}</td></tr>
                 </tbody>
@@ -902,18 +911,18 @@
           <div class="right"><span class="badge badge-muted">{{ t('common.total') }}: {{ nf(total) }}</span></div>
         </div>
         <div class="card-body filters-row">
-          <input type="text" v-model="filters.q" :placeholder="t('admin.users.search')"
-                 @keyup.enter="search" style="min-width:260px; flex:1">
-          <select v-model="filters.status" @change="search">
+          <input class="user-search" type="text" v-model="filters.q" :placeholder="t('admin.users.search')"
+                 :aria-label="t('admin.users.search')" @keyup.enter="search">
+          <select v-model="filters.status" @change="search" :aria-label="t('admin.users.col_status')">
             <option value="">{{ t('common.all') }}</option>
             <option value="active">{{ t('common.active') }}</option>
             <option value="disabled">{{ t('common.disabled') }}</option>
           </select>
-          <select v-model="filters.platform" @change="search">
+          <select v-model="filters.platform" @change="search" :aria-label="t('admin.users.col_platform')">
             <option value="">{{ t('common.all') }}</option>
             <option value="ios">iOS</option><option value="android">Android</option><option value="legacy">Legacy</option>
           </select>
-          <select v-model="filters.plan" @change="search">
+          <select v-model="filters.plan" @change="search" :aria-label="t('admin.users.col_plan')">
             <option value="">{{ t('common.all') }}</option>
             <option v-for="p in plans" :key="p.id" :value="p.id">{{ p.code }}</option>
           </select>
@@ -1066,7 +1075,7 @@
           <button class="btn btn-sm" @click="$root.go('/admin/users')">← {{ t('common.back') }}</button>
         </div>
         <div class="notice notice-info">{{ t('admin.user.no_messages') }}</div>
-        <div class="detail-grid">
+        <div class="detail-grid user-detail">
           <div>
             <div class="card">
               <div class="card-head">
@@ -1389,7 +1398,7 @@
                   <td>{{ p.name[$root.state.locale] || p.name.en }}</td>
                   <td><b>{{ p.daily_message_limit }}</b></td>
                   <td>{{ p.monthly_message_limit || '∞' }}</td>
-                  <td><offer-prices v-if="!p.is_free && offerPrices[p.code]" :offers="offerPrices[p.code]"/>
+                  <td class="catalog-prices"><offer-prices v-if="!p.is_free && offerPrices[p.code]" :offers="offerPrices[p.code]"/>
                     <span v-else>{{ p.price_text }}</span></td>
                   <td>{{ p.subscribers }}</td>
                   <td><span :class="'badge ' + (p.is_active ? 'badge-ok' : 'badge-muted')">
@@ -1397,10 +1406,10 @@
                   <td><span :class="'badge ' + (p.listed ? 'badge-ok' : 'badge-muted')">
                     {{ p.listed ? t('admin.plans.shown') : t('admin.plans.hidden') }}</span>
                     <span v-if="p.purchasable" class="badge badge-brand">{{ t('admin.plans.for_sale') }}</span></td>
-                  <td style="text-align:right; white-space:nowrap">
+                  <td><div class="catalog-actions">
                     <button class="btn btn-sm" v-if="!['free','base_monthly','base_yearly','pro_monthly','pro_yearly','pack30','pack500'].includes(p.code)" @click="edit(p)">{{ t('common.edit') }}</button><a v-else class="btn btn-sm" :href="appPath('/admin/billing')">{{ t('admin.billing.title') }}</a>
                     <button class="btn btn-sm btn-danger" v-if="!['free','base_monthly','base_yearly','pro_monthly','pro_yearly','pack30','pack500'].includes(p.code)" @click="archive(p)">{{ t('common.archive') }}</button>
-                  </td>
+                  </div></td>
                 </tr>
                 <tr v-if="!plans.length && !loading"><td colspan="9" class="empty">{{ t('common.empty') }}</td></tr>
               </tbody>
@@ -1416,7 +1425,7 @@
           <div class="modal">
             <div class="modal-head">
               <h2>{{ editing.id ? editing.code : t('admin.plans.new') }}</h2>
-              <button class="btn btn-sm" @click="close">✕</button>
+              <button class="btn btn-sm" :aria-label="t('common.cancel')" @click="close">✕</button>
             </div>
             <div class="modal-body">
               <div class="form-grid">
@@ -3676,6 +3685,7 @@
     }),
     template: `
       <div class="card support-card">
+        <a class="btn btn-sm support-back" :href="appPath('/admin/support')" @click.prevent="go('/admin/support')">← {{ t('common.back') }}</a>
         <div v-if="loading && !data" class="card-body"><div class="skeleton-row"></div></div>
         <template v-else-if="data">
           <div class="card-head">
@@ -3764,8 +3774,8 @@
       changed() { this.load(true); refreshSupportBadge(); }
     }),
     template: `
-      <div class="detail-grid support-grid">
-        <div class="card">
+      <div class="detail-grid support-grid" :class="{ 'has-thread': route.id }">
+        <div class="card support-inbox">
           <div class="card-head"><h2>{{ t('admin.support.title') }}</h2>
             <div class="right"><span class="badge badge-muted">{{ t('common.total') }}: {{ nf(total) }}</span></div></div>
           <div class="card-body filters-row">
@@ -3802,7 +3812,7 @@
           </div>
         </div>
         <support-thread v-if="route.id" :id="route.id" :key="route.id" @changed="changed"/>
-        <div v-else class="card"><div class="empty">{{ t('admin.support.select') }}</div></div>
+        <div v-else class="card support-placeholder"><div class="empty">{{ t('admin.support.select') }}</div></div>
       </div>`
   };
   /* ------------------------------------------------------------ purchases */
@@ -3871,7 +3881,7 @@
             <div class="right"><span :class="'badge ' + (iap.enabled ? 'badge-ok' : 'badge-muted')">
               {{ t('admin.iap.sales') }}: {{ iap.enabled ? t('admin.iap.on') : t('admin.iap.off') }}</span></div></div>
           <div class="card-body">
-            <dl class="kv">
+            <dl class="kv store-accounts">
               <dt>App Store</dt>
               <dd><span :class="'badge ' + (iap.apple ? 'badge-ok' : 'badge-muted')">
                 {{ iap.apple ? t('admin.iap.configured') : t('admin.iap.not_configured') }}</span>
@@ -3907,17 +3917,17 @@
                   <td>{{ iapKind(p.kind) }}</td>
                   <td><b>{{ nf(p.units) }}</b></td>
                   <td>{{ p.kind === 'pass' ? tf('admin.iap.hours', { n: p.duration_hours }) : '—' }}</td>
-                  <td><div class="mono">{{ p.apple_product_id || '—' }}</div><offer-prices v-if="offers(p, 'ios').length" :offers="offers(p, 'ios')"/></td>
-                  <td><div class="mono">{{ p.google_product_id || '—' }}</div><offer-prices v-if="offers(p, 'android').length" :offers="offers(p, 'android')"/></td>
-                  <td class="nowrap"><span v-if="p.archived" class="badge badge-muted">{{ t('admin.iap.archived') }}</span>
+                  <td class="catalog-prices"><div class="mono">{{ p.apple_product_id || '—' }}</div><offer-prices v-if="offers(p, 'ios').length" :offers="offers(p, 'ios')"/></td>
+                  <td class="catalog-prices"><div class="mono">{{ p.google_product_id || '—' }}</div><offer-prices v-if="offers(p, 'android').length" :offers="offers(p, 'android')"/></td>
+                  <td><div class="catalog-platforms"><span v-if="p.archived" class="badge badge-muted">{{ t('admin.iap.archived') }}</span>
                     <span v-else :class="'badge ' + (p.is_active ? 'badge-ok' : 'badge-muted')">
                       {{ p.is_active ? t('common.active') : t('common.disabled') }}</span>
                     <span v-if="offerPrices ? offers(p, 'ios').length : p.offered_ios" class="badge badge-brand">iOS</span>
-                    <span v-if="offerPrices ? offers(p, 'android').length : p.offered_android" class="badge badge-brand">Android</span></td>
+                    <span v-if="offerPrices ? offers(p, 'android').length : p.offered_android" class="badge badge-brand">Android</span></div></td>
                   <td>{{ nf(p.sales) }}</td>
-                  <td style="text-align:right; white-space:nowrap"><template v-if="!p.archived">
+                  <td><div class="catalog-actions" v-if="!p.archived">
                     <button class="btn btn-sm" v-if="!['free','base_monthly','base_yearly','pro_monthly','pro_yearly','pack30','pack500'].includes(p.code)" @click="edit(p)">{{ t('common.edit') }}</button><a v-else class="btn btn-sm" :href="appPath('/admin/billing')">{{ t('admin.billing.title') }}</a>
-                    <button class="btn btn-sm btn-danger" v-if="!['free','base_monthly','base_yearly','pro_monthly','pro_yearly','pack30','pack500'].includes(p.code)" @click="archive(p)">{{ t('common.archive') }}</button></template></td>
+                    <button class="btn btn-sm btn-danger" v-if="!['free','base_monthly','base_yearly','pro_monthly','pro_yearly','pack30','pack500'].includes(p.code)" @click="archive(p)">{{ t('common.archive') }}</button></div></td>
                 </tr>
                 <tr v-if="!loading && !products.length"><td colspan="9" class="empty">{{ t('admin.iap.no_products') }}</td></tr>
               </tbody>
@@ -3930,7 +3940,7 @@
           <div class="modal">
             <div class="modal-head">
               <h2>{{ editing.id ? editing.code : t('admin.iap.new') }}</h2>
-              <button class="btn btn-sm" @click="close">✕</button>
+              <button class="btn btn-sm" :aria-label="t('common.cancel')" @click="close">✕</button>
             </div>
             <div class="modal-body">
               <div class="form-grid">
@@ -4054,7 +4064,7 @@
                     <span v-else class="muted">{{ t('admin.iap.deleted_account') }}</span></td>
                   <td class="nowrap">{{ iapProvider(p.provider) }}
                     <div><span :class="'badge ' + iapEnvBadge(p.environment)">{{ iapEnv(p.environment) }}</span></div></td>
-                  <td><b>{{ p.product_code || '—' }}</b><div class="mono muted small">{{ p.store_product_id }}</div></td>
+                  <td class="catalog-prices"><b>{{ p.product_code || '—' }}</b><div class="mono muted small">{{ p.store_product_id }}</div></td>
                   <td>{{ nf(p.units) }}<span v-if="p.quantity > 1" class="muted"> ({{ p.quantity }}×)</span></td>
                   <td class="nowrap"><span :class="'badge ' + iapStatusBadge(p.status)">{{ iapStatus(p.status) }}</span>
                     <div class="muted small" v-if="p.provider === 'google_play' && p.status === 'granted' && !p.subscription_order">
@@ -4151,16 +4161,18 @@
         <div class="card"><div class="card-head"><h2>{{ t('admin.billing.title') }}</h2><span class="badge badge-ok">{{ t('admin.billing.live_version') }} {{ published.id }}</span></div>
           <div class="card-body"><p>{{ t('admin.billing.workflow') }}</p><p class="muted">{{ t('admin.billing.store_hint') }}</p><p class="muted">{{ t('admin.billing.google_hint') }}</p>
             <label class="checkline"><input type="checkbox" v-model="showUnavailable"> {{ t('admin.billing.show_unavailable') }}</label>
-            <div class="right"><button class="btn" @click="load" :disabled="saving">{{ t('admin.billing.reload') }}</button><button class="btn btn-primary" @click="save" :disabled="saving">{{ t('admin.billing.save_draft') }}</button><button class="btn" v-if="draft && !dirty" @click="reviewing = !reviewing">{{ t('admin.billing.review') }}</button></div>
+            <div class="billing-actions"><button class="btn" @click="load" :disabled="saving">{{ t('admin.billing.reload') }}</button><button class="btn btn-primary" @click="save" :disabled="saving">{{ t('admin.billing.save_draft') }}</button><button class="btn" v-if="draft && !dirty" @click="reviewing = !reviewing">{{ t('admin.billing.review') }}</button></div>
           </div>
-          <div class="table-wrap"><table><thead><tr><th>{{ t('admin.iap.product') }}</th><th>{{ t('admin.billing.base_price') }} · ₸</th><th>{{ t('admin.dashboard.catalog_price') }}</th><th>{{ t('admin.billing.allowance') }}</th><th>App Store Product ID</th><th>Google Play Product ID</th><th>{{ t('admin.billing.availability') }}</th></tr></thead>
-            <tbody><tr v-for="p in visibleProducts" :key="p.code"><td><b>{{ p.name[$root.state.locale] || p.name.en }}</b><div class="mono muted">{{ p.code }}</div><input :aria-label="t('admin.plans.name')" v-model="p.name[$root.state.locale]" @input="modified"></td>
-              <td><input type="number" min="0" max="1000000" step="0.01" :disabled="p.kind === 'welcome'" :value="p.price_minor / 100" @input="price(p, $event)" :aria-label="t('admin.billing.base_price')"><div class="muted">{{ p.billing_period === 'month' ? t('admin.billing.month') : p.billing_period === 'year' ? t('admin.billing.year') : t('admin.billing.once') }}</div></td>
-              <td><offer-prices :offers="offerPrices[p.code] || []"/></td>
-              <td><span v-if="p.unlimited">{{ t('admin.billing.unlimited') }}</span><input v-else-if="p.monthly_limit > 0" type="number" min="1" max="1000000" v-model.number="p.monthly_limit" @input="modified" :aria-label="t('admin.billing.monthly_bundle')"><input v-else-if="p.kind === 'subscription'" type="number" min="1" max="1000000" v-model.number="p.daily_limit" @input="modified" :aria-label="t('admin.plans.daily')"><input v-else type="number" min="1" max="1000000" v-model.number="p.units" @input="modified" :aria-label="t('admin.credits.units')"><div class="muted">{{ kind(p) }}</div></td>
-              <td><input v-if="p.kind !== 'welcome'" v-model.trim="p.apple_product_id" @input="modified" aria-label="App Store Product ID"><span class="badge badge-warn" v-if="p.kind !== 'welcome'">{{ p.apple_product_id ? t('admin.billing.store_unverified') : t('admin.billing.store_missing') }}</span></td>
-              <td><input v-if="p.kind !== 'welcome'" v-model.trim="p.google_product_id" @input="modified" aria-label="Google Play Product ID"><span class="badge badge-warn" v-if="p.kind !== 'welcome' && !p.google_product_id">{{ t('admin.billing.store_missing') }}</span></td>
-              <td><label><input type="checkbox" v-model="p.active" :disabled="p.kind === 'welcome'" @change="modified"> {{ t('common.active') }}</label><label><input type="checkbox" v-model="p.available_ios" @change="modified"> iOS</label><label><input type="checkbox" v-model="p.available_android" @change="modified"> Android</label><label><input type="checkbox" v-model="p.available_web" @change="modified"> Web</label></td>
+          <div class="table-wrap billing-editor"><table><thead><tr><th>{{ t('admin.iap.product') }}</th><th>{{ t('admin.billing.base_price') }} · ₸</th><th>{{ t('admin.dashboard.catalog_price') }}</th><th>{{ t('admin.billing.allowance') }}</th><th>App Store Product ID</th><th>Google Play Product ID</th><th>{{ t('admin.billing.availability') }}</th></tr></thead>
+            <tbody><tr v-for="p in visibleProducts" :key="p.code"><td><b>{{ p.name[$root.state.locale] || p.name.en }}</b><div class="mono muted">{{ p.code }}</div><input type="text" :aria-label="t('admin.plans.name')" v-model="p.name[$root.state.locale]" @input="modified"></td>
+              <td :data-label="t('admin.billing.base_price') + ' · ₸'"><input type="number" min="0" max="1000000" step="0.01" :disabled="p.kind === 'welcome'" :value="p.price_minor / 100" @input="price(p, $event)" :aria-label="t('admin.billing.base_price')"><div class="muted">{{ p.billing_period === 'month' ? t('admin.billing.month') : p.billing_period === 'year' ? t('admin.billing.year') : t('admin.billing.once') }}</div></td>
+              <td :data-label="t('admin.dashboard.catalog_price')"><offer-prices :offers="offerPrices[p.code] || []"/></td>
+              <td :data-label="t('admin.billing.allowance')"><span v-if="p.unlimited">{{ t('admin.billing.unlimited') }}</span><input v-else-if="p.monthly_limit > 0" type="number" min="1" max="1000000" v-model.number="p.monthly_limit" @input="modified" :aria-label="t('admin.billing.monthly_bundle')"><input v-else-if="p.kind === 'subscription'" type="number" min="1" max="1000000" v-model.number="p.daily_limit" @input="modified" :aria-label="t('admin.plans.daily')"><input v-else type="number" min="1" max="1000000" v-model.number="p.units" @input="modified" :aria-label="t('admin.credits.units')"><div class="muted">{{ kind(p) }}</div></td>
+              <td data-label="App Store Product ID"><input type="text" v-if="p.kind !== 'welcome'" v-model.trim="p.apple_product_id" @input="modified" aria-label="App Store Product ID"><span class="badge badge-warn" v-if="p.kind !== 'welcome'">{{ p.apple_product_id ? t('admin.billing.store_unverified') : t('admin.billing.store_missing') }}</span></td>
+              <td data-label="Google Play Product ID"><input type="text" v-if="p.kind !== 'welcome'" v-model.trim="p.google_product_id" @input="modified" aria-label="Google Play Product ID"><span class="badge badge-warn" v-if="p.kind !== 'welcome' && !p.google_product_id">{{ t('admin.billing.store_missing') }}</span></td>
+              <td :data-label="t('admin.billing.availability')"><div class="billing-platforms">
+                <label><input type="checkbox" v-model="p.active" :disabled="p.kind === 'welcome'" @change="modified"> {{ t('common.active') }}</label><label><input type="checkbox" v-model="p.available_ios" @change="modified"> iOS</label><label><input type="checkbox" v-model="p.available_android" @change="modified"> Android</label><label><input type="checkbox" v-model="p.available_web" @change="modified"> Web</label>
+              </div></td>
             </tr></tbody></table></div>
         </div>
         <div class="card" v-if="reviewing && draft && !dirty"><div class="card-head"><h2>{{ t('admin.billing.review') }} · {{ draft.id }} / {{ draft.revision }}</h2></div><div class="card-body"><p>{{ t('admin.billing.publish_hint') }}</p>
@@ -4168,7 +4180,7 @@
           <button class="btn btn-primary" @click="publish" :disabled="saving">{{ t('admin.billing.publish') }}</button></div></div>
         <div class="card" v-if="bankEnabled"><div class="card-head"><h2>BCC · sandbox</h2></div><div class="card-body"><p>{{ t('admin.billing.refund_policy') }}</p></div><div class="table-wrap"><table><thead><tr><th>{{ t('admin.iap.product') }}</th><th>{{ t('admin.plans.price') }}</th><th>{{ t('admin.users.col_status') }}</th><th></th></tr></thead><tbody><tr v-for="o in orders" :key="o.payment_id"><td>{{ o.product_code }}<div class="mono">{{ o.payment_id }}</div></td><td>{{ money({price_minor:o.amount_minor,currency:o.currency}) }}</td><td>{{ o.status }}<div v-if="o.refund_status">{{ t('admin.billing.refund') }}: {{ o.refund_status }}</div></td><td><button v-if="o.status === 'succeeded' && !o.refund_status" class="btn btn-sm btn-danger" :disabled="saving" @click="refund(o)">{{ t('admin.billing.refund') }}</button></td></tr></tbody></table></div></div>
         <div class="card"><div class="card-head"><h2>{{ t('admin.billing.history') }}</h2></div><div class="table-wrap"><table><thead><tr><th>{{ t('admin.billing.version') }}</th><th>{{ t('admin.users.col_status') }}</th><th>{{ t('admin.audit.admin') }}</th><th>{{ t('admin.audit.when') }}</th></tr></thead><tbody><tr v-for="v in history" :key="v.id"><td>{{ v.id }} / {{ v.revision }}</td><td>{{ v.state }}</td><td>{{ v.published_by || v.updated_by }}</td><td>{{ date(v.published_at || v.updated_at) }}</td></tr></tbody></table></div></div>
-        <div class="card"><div class="card-head"><h2>{{ t('admin.billing.audit') }}</h2></div><div class="table-wrap"><table><tbody><tr v-for="a in audit" :key="a.id"><td>{{ a.version_id }}</td><td>{{ a.action }}</td><td>{{ a.actor }}</td><td>{{ date(a.created_at) }}</td><td><details><summary>{{ t('admin.billing.review') }}</summary><pre>{{ JSON.stringify({ before: a.before, after: a.after }, null, 2) }}</pre></details></td></tr></tbody></table></div></div>
+        <div class="card"><div class="card-head"><h2>{{ t('admin.billing.audit') }}</h2></div><div class="table-wrap"><table><tbody><tr v-for="a in audit" :key="a.id"><td>{{ a.version_id }}</td><td>{{ a.action }}</td><td>{{ a.actor }}</td><td>{{ date(a.created_at) }}</td><td><details><summary>{{ t('admin.billing.review') }}</summary><pre class="billing-changes">{{ JSON.stringify({ before: a.before, after: a.after }, null, 2) }}</pre></details></td></tr></tbody></table></div></div>
       </div>`
   };
 
@@ -4191,25 +4203,47 @@
     methods: {
       t: t,
       go: navigate,
+      toggleMenu: function () {
+        state.sidebarOpen = !state.sidebarOpen;
+        this.$nextTick(() => (state.sidebarOpen ? this.$refs.closeMenu : this.$refs.openMenu).focus());
+      },
+      closeOnResize: function () {
+        if (state.sidebarOpen && !this.$refs.openMenu.offsetWidth) state.sidebarOpen = false;
+      },
       isActive: function (name) {
         return state.route.name === name || (name === "users" && state.route.name === "user");
       },
       async setLocale(locale) {
         state.locale = locale;
-        try { await api("/locale", { method: "POST", body: { locale: locale } }); } catch (e) { /* көрнекі тіл бәрібір ауысты */ }
+        document.documentElement.lang = locale;
+        try {
+          await api("/locale", { method: "POST", body: { locale: locale } });
+          // Refresh localized product names without resetting the selected range.
+          if (this.$refs.dashboard) this.$refs.dashboard.load();
+        } catch (e) { /* көрнекі тіл бәрібір ауысты */ }
       },
       logout: function () { document.getElementById("logout-form").submit(); }
     },
     mounted: function () {
+      window.addEventListener("resize", this.closeOnResize);
       // Operators learn about new support messages here only: poll while the panel is open.
       refreshSupportBadge();
       this.supportTimer = setInterval(function () { if (!document.hidden) refreshSupportBadge(); }, 30000);
     },
-    unmounted: function () { clearInterval(this.supportTimer); },
+    unmounted: function () {
+      window.removeEventListener("resize", this.closeOnResize);
+      clearInterval(this.supportTimer);
+    },
     template: `
       <div class="shell">
-        <aside class="sidebar" :class="{ 'is-open': state.sidebarOpen }">
-          <div class="brand"><img class="mark" :src="appPath('/static/reply-ai-icon.png')" alt=""> Reply&nbsp;AI</div>
+        <div v-if="state.sidebarOpen" class="menu-shade" aria-hidden="true" @click="toggleMenu"></div>
+        <aside id="admin-menu" class="sidebar" :class="{ 'is-open': state.sidebarOpen }" :aria-label="t('admin.nav.menu')"
+               @keydown.esc="state.sidebarOpen && toggleMenu()">
+          <div class="brand"><img class="mark" :src="appPath('/static/reply-ai-icon.png')" alt=""> Reply&nbsp;AI
+            <button type="button" class="burger" ref="closeMenu" :aria-label="t('admin.nav.close_menu')" @click="toggleMenu">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
+            </button>
+          </div>
           <a class="item" :href="appPath('/admin')" :class="{ 'is-active': isActive('dashboard') }"
              :aria-current="isActive('dashboard') ? 'page' : null" @click.prevent="go('/admin')">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
@@ -4256,25 +4290,33 @@
             {{ t('admin.settings.timezone') }}: <b>{{ state.timezone }}</b></div>
         </aside>
 
-        <div class="main">
+        <div class="main" :inert="state.sidebarOpen">
           <header class="topbar">
-            <button class="burger" :aria-label="t('admin.nav.menu')" :aria-expanded="state.sidebarOpen ? 'true' : 'false'"
-                    @click="state.sidebarOpen = !state.sidebarOpen">☰</button>
+            <button type="button" class="burger" ref="openMenu" aria-controls="admin-menu" :aria-label="t('admin.nav.menu')"
+                    :aria-expanded="state.sidebarOpen ? 'true' : 'false'" @click="toggleMenu">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+            </button>
             <h1>{{ title }}</h1>
             <div class="right">
-              <div class="lang">
-                <a v-for="l in state.locales" :key="l" :class="{ 'is-active': state.locale === l }"
-                   @click="setLocale(l)">{{ l }}</a>
+              <div class="lang" role="group" :aria-label="t('common.language')">
+                <button type="button" v-for="l in state.locales" :key="l" :class="{ 'is-active': state.locale === l }"
+                   :aria-pressed="state.locale === l" @click="setLocale(l)">{{ l }}</button>
               </div>
+              <select class="compact-language" :aria-label="t('common.language')" :value="state.locale" @change="setLocale($event.target.value)">
+                <option v-for="l in state.locales" :key="l" :value="l">{{ l.toUpperCase() }}</option>
+              </select>
               <span class="who">{{ state.admin.email }}</span>
               <form id="logout-form" method="post" :action="appPath('/admin/logout')">
                 <input type="hidden" name="csrf" :value="state.csrf">
-                <button class="btn btn-sm" type="submit">{{ t('admin.nav.logout') }}</button>
+                <button class="btn btn-sm" type="submit" :aria-label="t('admin.nav.logout')" :title="t('admin.nav.logout')">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5M10 12h11m-5-5 5 5-5 5"/></svg>
+                  <span>{{ t('admin.nav.logout') }}</span>
+                </button>
               </form>
             </div>
           </header>
           <main class="content">
-            <dashboard v-if="state.route.name === 'dashboard'"/>
+            <dashboard v-if="state.route.name === 'dashboard'" ref="dashboard"/>
             <users v-else-if="state.route.name === 'users'"/>
             <user-detail v-else-if="state.route.name === 'user'" :id="state.route.id" :key="state.route.id"/>
             <billing-catalog v-else-if="state.route.name === 'billing'"/>

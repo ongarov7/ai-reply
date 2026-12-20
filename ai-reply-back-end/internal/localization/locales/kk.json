@@ -473,6 +473,7 @@
  "admin.nav.dashboard": "Басқару тақтасы",
  "admin.nav.logout": "Шығу",
  "admin.nav.menu": "Мәзір",
+ "admin.nav.close_menu": "Мәзірді жабу",
  "admin.nav.notifications": "Хабарландырулар",
  "admin.nav.diagnostics": "Пернетақта және рұқсаттар",
  "admin.nav.plans": "Тарифтер",

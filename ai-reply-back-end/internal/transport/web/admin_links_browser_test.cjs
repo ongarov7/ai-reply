@@ -73,6 +73,30 @@ test('user card links and SPA navigation preserve the primary or sandbox environ
   }
 });
 
+test('the mobile menu releases the page on close, navigation and rotation to desktop', () => {
+  const { root } = loadAdmin();
+  const { state } = root.data();
+  let focused;
+  const refs = { openMenu: { offsetWidth: 42, focus() { focused = 'open'; } },
+    closeMenu: { focus() { focused = 'close'; } } };
+  const vm = { ...root.methods, $refs: refs, $nextTick: callback => callback() };
+  vm.toggleMenu();
+  assert.equal(state.sidebarOpen, true);
+  assert.equal(focused, 'close');
+  vm.closeOnResize();
+  assert.equal(state.sidebarOpen, true);
+  vm.toggleMenu();
+  assert.equal(state.sidebarOpen, false);
+  assert.equal(focused, 'open');
+  vm.toggleMenu();
+  vm.go('/admin/plans');
+  assert.equal(state.sidebarOpen, false);
+  vm.toggleMenu();
+  refs.openMenu.offsetWidth = 0;
+  vm.closeOnResize();
+  assert.equal(state.sidebarOpen, false);
+});
+
 test('the admin plan picker states a daily number only for a plan that has one', () => {
   const { runtime, root } = loadAdmin();
   const option = root.components.UserDetail.template.match(/<option v-for="p in plans"[\s\S]*?<\/option>/)[0];

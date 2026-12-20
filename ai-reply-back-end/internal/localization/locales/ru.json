@@ -473,6 +473,7 @@
  "admin.nav.dashboard": "Дашборд",
  "admin.nav.logout": "Выйти",
  "admin.nav.menu": "Меню",
+ "admin.nav.close_menu": "Закрыть меню",
  "admin.nav.notifications": "Уведомления",
  "admin.nav.diagnostics": "Клавиатура и разрешения",
  "admin.nav.plans": "Тарифы",

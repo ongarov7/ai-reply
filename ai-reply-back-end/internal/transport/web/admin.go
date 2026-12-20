@@ -211,6 +211,7 @@ func (s *Server) endSession(w http.ResponseWriter, r *http.Request) bool {
 
 type loginView struct {
 	BasePath string
+	Version  string
 	T        func(string) string
 	Locale   string
 	Locales  []string
@@ -231,7 +232,7 @@ func (s *Server) handleLoginForm(w http.ResponseWriter, r *http.Request) {
 	}
 	s.render(w, "admin_login", "admin_login", loginView{
 		T: s.bundle.Translator(locale), Locale: locale, Locales: domain.Locales,
-		CSRF: token, Error: message, BasePath: s.basePath(),
+		CSRF: token, Error: message, BasePath: s.basePath(), Version: s.adminVersion,
 	})
 }
 

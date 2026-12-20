@@ -473,6 +473,7 @@
  "admin.nav.dashboard": "Dashboard",
  "admin.nav.logout": "Sign out",
  "admin.nav.menu": "Menu",
+ "admin.nav.close_menu": "Close menu",
  "admin.nav.notifications": "Notifications",
  "admin.nav.diagnostics": "Keyboard & permissions",
  "admin.nav.plans": "Plans",
