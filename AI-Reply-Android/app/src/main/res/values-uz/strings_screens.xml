@@ -37,7 +37,7 @@
     <string name="keyboard_help_not_listed_title">Roʻyxatda Reply AI yoʻq</string>
     <string name="keyboard_help_not_listed_body">Klaviatura sozlamalarini oching va «Ekran klaviaturasi» yoki «Klaviaturalarni boshqarish» boʻlimini toping — nomlari telefonga qarab farq qiladi. Reply AI hali ham boʻlmasa, telefonni qayta yoqing.</string>
     <string name="keyboard_help_warning_title">Android ogohlantirish koʻrsatadi</string>
-    <string name="keyboard_help_warning_body">U telefonga oʻrnatilmagan har qanday klaviatura uchun chiqadi. Reply AI’ni yoqish uchun «OK»ni bosing: matn faqat «Javob berish» yoki «Yozish»ni bosganingizda yuboriladi.</string>
+    <string name="keyboard_help_warning_body">U telefonga oʻrnatilmagan har qanday klaviatura uchun chiqadi. Reply AI’ni yoqish uchun «OK»ni bosing. Nusxalangan xabar faqat javob soʻraganingizda yuboriladi. Xatolar telefonda tuzatiladi va soʻzlar shu yerda taklif qilinadi. Aqlli tuzatish yoqilgan boʻlsa, Reply AI maydonida yozgan koʻrsatmangiz matnni yaxshilash uchun Reply AI serveri orqali OpenAI’ga yuborilishi mumkin.</string>
     <string name="keyboard_help_other_title">Hali ham boshqa klaviatura ochilyapti</string>
     <string name="keyboard_help_other_body">«Reply AI’ni tanlash»ni bosing yoki yozayotganda navigatsiya panelidagi klaviatura belgisini bosing. Baʼzi telefonlarda probel tugmasini bosib turish kerak.</string>
     <string name="keyboard_help_paste_title">Nusxalangan xabar chiqmayapti</string>

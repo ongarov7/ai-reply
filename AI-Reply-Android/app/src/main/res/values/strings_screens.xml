@@ -37,7 +37,7 @@
     <string name="keyboard_help_not_listed_title">Reply AI is not in the list</string>
     <string name="keyboard_help_not_listed_body">Open keyboard settings and look under On-screen keyboard or Manage keyboards; the names differ from phone to phone. If Reply AI is still missing, restart the phone.</string>
     <string name="keyboard_help_warning_title">Android shows a warning</string>
-    <string name="keyboard_help_warning_body">It appears for every keyboard that did not come with the phone. Tap OK to turn Reply AI on: it sends text only when you tap Reply or Write.</string>
+    <string name="keyboard_help_warning_body">It appears for every keyboard that did not come with the phone. Tap OK to turn on Reply AI. Copied messages are sent only when you request a reply. Typo fixes and word suggestions run on your phone. With Smart correction on, an instruction you type in the Reply AI field may be sent through the Reply AI server to OpenAI to suggest a cleaner version.</string>
     <string name="keyboard_help_other_title">Another keyboard still opens</string>
     <string name="keyboard_help_other_body">Tap Choose Reply AI, or, while typing, tap the keyboard icon in the navigation bar. On some phones you press and hold the space bar instead.</string>
     <string name="keyboard_help_paste_title">The copied message does not appear</string>

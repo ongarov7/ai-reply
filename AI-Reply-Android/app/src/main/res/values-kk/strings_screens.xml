@@ -37,7 +37,7 @@
     <string name="keyboard_help_not_listed_title">Тізімде Reply AI жоқ</string>
     <string name="keyboard_help_not_listed_body">Пернетақта баптауларын ашып, «Экрандық пернетақта» немесе «Пернетақталарды басқару» бөлімін табыңыз — атаулары телефонға байланысты. Reply AI әлі жоқ болса, телефонды қайта қосыңыз.</string>
     <string name="keyboard_help_warning_title">Android ескерту көрсетеді</string>
-    <string name="keyboard_help_warning_body">Ол телефонға кірістірілмеген кез келген пернетақта үшін шығады. Reply AI қосу үшін «OK» басыңыз: мәтін тек «Жауап беру» не «Жазу» басқанда жіберіледі.</string>
+    <string name="keyboard_help_warning_body">Ол телефонға кірістірілмеген кез келген пернетақта үшін шығады. Reply AI қосу үшін «OK» басыңыз. Көшірілген хабарлама жауап сұраған кезде ғана жіберіледі. Қателер телефонда түзетіліп, сөздер сонда ұсынылады. Ақылды түзету қосулы болса, Reply AI өрісінде жазған нұсқауыңыз мәтінді жақсарту үшін Reply AI сервері арқылы OpenAI-ға жіберілуі мүмкін.</string>
     <string name="keyboard_help_other_title">Әлі де басқа пернетақта ашылады</string>
     <string name="keyboard_help_other_body">«Reply AI таңдау» түймесін басыңыз немесе теру кезінде навигация панеліндегі пернетақта белгішесін басыңыз. Кейбір телефондарда бос орын пернесін басып тұру керек.</string>
     <string name="keyboard_help_paste_title">Көшірілген хабарлама шықпайды</string>

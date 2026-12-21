@@ -1,0 +1,1 @@
+Reply AI now adapts better to foldable displays. We improved keyboard sizing, voice controls, and text entry when the screen size changes.

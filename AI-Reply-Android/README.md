@@ -68,7 +68,7 @@ disabled on supported API levels.
 | | |
 |---|---|
 | Android Studio | Narwhal (2025.1.1) or newer, compatible with AGP 8.11.1 |
-| JDK | 17 (Android Studio's bundled JBR is fine) |
+| JDK | 17+ with current time-zone data; 1.2.8 validated with JDK 23.0.2 |
 | Android SDK | API 36 platform, build-tools 35.0.0 (AGP default) |
 | Gradle | 8.14.5, via the checked-in wrapper |
 | AGP / Kotlin | 8.11.1 / 2.0.21 |
@@ -98,10 +98,10 @@ for IDE, JDK and default build-tools compatibility.
 ```
 
 Each Play upload needs a higher `versionCode`. The current release defaults are
-9 / "1.2.5". A subsequent upload can override them:
+12 / "1.2.8". A subsequent upload can override them:
 
 ```bash
-./gradlew bundleRelease -Paireply.versionCode=10 -Paireply.versionName=1.2.6
+./gradlew bundleRelease -Paireply.versionCode=13 -Paireply.versionName=1.2.9
 ```
 
 A release build without `app/google-services.json` warns that push is absent.
@@ -110,7 +110,7 @@ the repository's known iOS ID stops packaging. Debug, lint and unit tests can
 run without one. The public production Web client ID is the checked-in
 default, so a clean checkout does not need local OAuth configuration.
 
-For the public 1.2.5 release, the guarded helper forces production/code 9,
+For the public 1.2.8 release, the guarded helper forces production/code 12,
 preserves older bundles and checks the existing upload certificate:
 
 ```bash
@@ -121,6 +121,9 @@ preserves older bundles and checks the existing upload certificate:
 
 Outputs are under `app/build/play-production/`. The helper never uploads or
 publishes a release. See [the 1.2.3 hotfix handoff](docs/release/1.2.3/RELEASE.md).
+The helper explicitly uses `JAVA_HOME` for both Gradle and signing, overriding
+any local `org.gradle.java.home` setting. For manual Gradle checks, pass
+`-Dorg.gradle.java.home="$JAVA_HOME"` as well if such a local setting exists.
 
 ### Google Play sandbox build
 
