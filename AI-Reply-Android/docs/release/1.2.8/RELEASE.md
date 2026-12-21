@@ -79,3 +79,13 @@ Native Mac browser control repeatedly became unavailable, including
 `noWindowsAvailable`, blocking the remaining Console operations. Submission is
 pending. Preparation and temporary API staging alone do not establish upload
 to the committed library, review, or publication.
+
+A separate bundle-only upload also returned the exact code 12 hash. Its attempt
+to save without review was refused with HTTP 400: Google requires automatic
+review and prohibits `changesNotSentForReview` for this app. The flag was not
+removed, because the remaining asset declaration must be completed first. The
+owned edit was explicitly deleted. Version 12 is therefore not committed to
+the bundle library, and production remains version 11. The saved store listing
+changes have not been sent for review. Continue in an authenticated owner
+Console session, complete the AI labels and screenshot order, upload the signed
+bundle, and submit the production and listing changes together.
