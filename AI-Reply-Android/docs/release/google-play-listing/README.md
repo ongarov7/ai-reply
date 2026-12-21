@@ -12,8 +12,8 @@ order. The English folder also contains the 512 × 512 app icon and the
 
 Both locale records and all 18 graphics have been checked for the Reply AI
 brand. The owner confirmed that generative AI was used for the new icon and
-promotional artwork; declare this in the Console review step and mark the
-corresponding assets.
+promotional artwork; these were individually declared as AI assets in the
+Console. Screenshots of real app UI were not marked as generated assets.
 
 The screenshot set includes updated English and Russian Android emulator
 captures of Home, Keyboard setup, and the keyboard connection screen. These
@@ -24,7 +24,21 @@ and retain the existing privacy and support URLs.
 [Main store listing](https://play.google.com/console/u/0/developers/4669560719422191406/app/4974342352292703805/store-listings/default/edit) ·
 [Publishing overview](https://play.google.com/console/u/0/developers/4669560719422191406/app/4974342352292703805/publishing)
 
-## Play Console handoff
+## Current submission
+
+On 21 December 2026, the owner Console submitted both localized listings and
+production 1.2.8 (12) together: 11 changes in total. Console showed **Changes
+in review**. An independent Publisher API read at 11:36:47 Asia/Almaty confirmed
+version 12 in review, both titles as Reply AI, and all 18 graphics matching the
+prepared hashes. This establishes review submission, not Google approval or
+publication.
+
+The submitted screenshots retain bulk upload-completion order. Their exact
+order is recorded in the [1.2.8 release report](../1.2.8/RELEASE.md) and
+`outputs/android-release-2026-12-21/release-submission-confirmation.json`.
+All images were verified; the order did not block submission.
+
+## Console workflow for future updates
 
 The current listing editor has two steps: Assets (Объекты) and Review (Отзыв).
 The old `/main-store-listing` URL redirects to the Console home page; use the
@@ -57,6 +71,5 @@ uncommitted edit was discarded and did not change the published listing.
 
 The previous production bundle, version 1.2.7 (11), was published on
 12 December 2026. Its store listing draft was separate and had not been sent
-for review. That published bundle does not establish submission of the new
-listing or any subsequent release; their status requires a separate Console
-confirmation.
+for review. No historical moderation rejection was found; the unfinished
+listing was completed and submitted with 1.2.8 as recorded above.

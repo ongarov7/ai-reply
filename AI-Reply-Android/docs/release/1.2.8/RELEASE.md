@@ -60,32 +60,43 @@ Pure unit tests cover narrow cover and wide inner display sizes, landscape,
 large fonts, composing text, and touch cancellation on resize. Physical Samsung
 Flip/Fold continuity and hinge callbacks were not exercised in this session.
 
-The combined Publisher API edit accepted the bundle and all prepared listing
-text/graphics, with exact readback, but validation returned HTTP 403
-`PERMISSION_DENIED` / `The caller does not have permission`. That owned,
-uncommitted edit was explicitly deleted. No API commit or review submission
-was attempted for that edit.
+## Submitted for review
 
-Through the owner Console, both localized titles/descriptions, the shared icon
-and feature graphic, and eight screenshots per locale were saved. Independent
-API reads confirmed the exact 18 graphic hashes and both Reply AI titles.
-The Console then showed ten listing changes not yet sent for review. Bulk
-image upload produced completion order rather than filename order; that order
-still needs correction. The owner confirmed generative AI was used for the
-icon and promotional artwork, so the asset-specific AI declaration must be
-completed before submission.
+The owner's Chrome Console uploaded the signed bundle above and saved
+production 1.2.8 (12) with a 100% rollout in the existing three countries.
+English and Russian release notes match the prepared text. The owner confirmed
+generative AI was used for the new icon and promotional artwork; both were
+individually marked as AI assets in the Console. The screenshots show real app
+UI and were not marked as generated assets.
+This declaration was observed in the Console. The Publisher API returns
+`aiGeneratedStateUnspecified` for the images, so the API readback independently
+confirms the graphic hashes, not the AI-label state.
 
-Native Mac browser control repeatedly became unavailable, including
-`noWindowsAvailable`, blocking the remaining Console operations. Submission is
-pending. Preparation and temporary API staging alone do not establish upload
-to the committed library, review, or publication.
+Play's release check reported no errors and one non-blocking recommendation to
+upload native debug symbols. The ReTrace mapping is attached. Device coverage
+was unchanged: 11,708 phones and 6,640 tablets, with no newly unsupported
+devices in the release comparison.
 
-A separate bundle-only upload also returned the exact code 12 hash. Its attempt
-to save without review was refused with HTTP 400: Google requires automatic
-review and prohibits `changesNotSentForReview` for this app. The flag was not
-removed, because the remaining asset declaration must be completed first. The
-owned edit was explicitly deleted. Version 12 is therefore not committed to
-the bundle library, and production remains version 11. The saved store listing
-changes have not been sent for review. Continue in an authenticated owner
-Console session, complete the AI labels and screenshot order, upload the signed
-bundle, and submit the production and listing changes together.
+All 11 changes were submitted together: ten localized listing changes and the
+production release. Console showed **Changes in review**, with managed
+publishing off. An independent Publisher API read at **11:36:47 Asia/Almaty
+(UTC+5) on 21 December 2026** confirmed
+`RELEASE_LIFECYCLE_STATE_IN_REVIEW` for version 12, the exact bundle SHA-256,
+both titles as Reply AI, and all 18 graphics matching the prepared hashes.
+Countries, app details, and other tracks remained unchanged. This confirms
+submission for review; Google approval and publication are not yet confirmed.
+Receipt: `outputs/android-release-2026-12-21/release-submission-confirmation.json`.
+
+Bulk screenshot upload retained asynchronous completion order rather than
+numeric filename order. All eight images per locale were verified and included
+in the submitted listing. The receipt records the actual order:
+
+- en-US: `07, 08, 06, 01, 05, 04, 02, 03`.
+- ru-RU: `07, 06, 02, 08, 03, 01, 05, 04`.
+
+Earlier temporary API attempts returned HTTP 403 (`The caller does not have
+permission`) for combined validation and HTTP 400 when saving a bundle without
+review using `changesNotSentForReview`. Both uncommitted edits were explicitly
+deleted. The final submission completed successfully through the owner Console
+after the asset declarations were completed. The API errors were not
+content-policy rejections.
