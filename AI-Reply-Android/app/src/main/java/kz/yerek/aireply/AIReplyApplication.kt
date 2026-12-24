@@ -1,6 +1,7 @@
 package kz.yerek.aireply
 
 import android.app.Application
+import android.content.Context
 import kz.yerek.aireply.ai.AILimits
 import kz.yerek.aireply.analytics.ProductEvents
 import kz.yerek.aireply.diagnostics.CrashReporter
@@ -18,10 +19,15 @@ class AIReplyApplication : Application() {
     lateinit var services: ServiceLocator
         private set
 
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(base)
+        // As early as the app can: content providers start before onCreate,
+        // and a crash in one of them has to be heard of as well.
+        CrashReporter.start(this)
+    }
+
     override fun onCreate() {
         super.onCreate()
-        // First, so a crash anywhere below is summarised for the next start.
-        CrashReporter.install(this)
         services = ServiceLocator(this)
         // Pull the preferences file into memory now. Everything that reads it
         // later — including the keyboard's first frame — is then an in-memory
@@ -31,7 +37,6 @@ class AIReplyApplication : Application() {
         ProductEvents.install(services.deviceState.sharedPreferences)
         ProductEvents.sink = services.productEvents
         instance = this
-        services.reportPendingCrash()
     }
 
     companion object {
@@ -47,7 +52,7 @@ class AIReplyApplication : Application() {
          * crashes inside WhatsApp is a much worse failure than one extra
          * construction.
          */
-        fun services(context: android.content.Context): ServiceLocator {
+        fun services(context: Context): ServiceLocator {
             (context.applicationContext as? AIReplyApplication)?.let { return it.services }
             return instance?.services ?: ServiceLocator(context.applicationContext)
         }

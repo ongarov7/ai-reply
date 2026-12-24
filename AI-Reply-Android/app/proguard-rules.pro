@@ -19,3 +19,11 @@
 
 # The IME is instantiated by the system from the manifest entry.
 -keep class kz.yerek.aireply.keyboard.ReplyKeyboardService { *; }
+
+# A crash alert (diagnostics/CrashReporter.kt) names the exception and our own
+# frame, so these keep their names and are not merged into one another: R8 had
+# turned UninitializedPropertyAccessException into androidx's StartupException.
+# Unused code still goes, and methods are still inlined and optimised.
+-keepnames class * extends java.lang.Throwable
+-keepnames class kz.yerek.aireply.**
+-keepclassmembers,allowshrinking,allowoptimization class kz.yerek.aireply.** { *; }

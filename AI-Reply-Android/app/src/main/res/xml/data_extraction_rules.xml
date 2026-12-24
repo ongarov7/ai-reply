@@ -25,6 +25,9 @@
     noBackupFilesDir, which is never backed up, so a restored or reinstalled
     app registers as a new installation.
 
+    aireply_crash_report.xml holds a crash not yet reported. It happened on this
+    phone; restored elsewhere it would be reported as the new phone's.
+
     aireply_account.xml holds the session's non-secret values (the server's
     device id, the account e-mail shown in Settings, the cached quota). The
     tokens they go with never leave the phone, so neither do they.
@@ -36,6 +39,7 @@
         <exclude domain="sharedpref" path="aireply_autocorrect.xml" />
         <exclude domain="sharedpref" path="aireply_emoji.xml" />
         <exclude domain="sharedpref" path="aireply_push.xml" />
+        <exclude domain="sharedpref" path="aireply_crash_report.xml" />
         <exclude domain="sharedpref" path="aireply_account.xml" />
         <!-- Sandbox sessions and test data are not backed up or transferred. -->
         <exclude domain="sharedpref" path="sandbox_aireply_secure.xml" />
@@ -57,6 +61,7 @@
         <exclude domain="sharedpref" path="aireply_autocorrect.xml" />
         <exclude domain="sharedpref" path="aireply_emoji.xml" />
         <exclude domain="sharedpref" path="aireply_push.xml" />
+        <exclude domain="sharedpref" path="aireply_crash_report.xml" />
         <exclude domain="sharedpref" path="aireply_account.xml" />
         <!-- Sandbox sessions and test data are not backed up or transferred. -->
         <exclude domain="sharedpref" path="sandbox_aireply_secure.xml" />

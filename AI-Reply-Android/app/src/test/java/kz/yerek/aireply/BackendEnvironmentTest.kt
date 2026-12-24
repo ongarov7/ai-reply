@@ -170,7 +170,7 @@ class BackendEnvironmentTest {
         DeviceStateStore(context, sandbox).updateLastCheck = 111L
         assertEquals(99L, DeviceStateStore(context, production).updateLastCheck)
 
-        val crash = CrashReporter.Pending("LiveCrash", "code.kt:1", 1, 0)
+        val crash = CrashReporter.Pending("LiveCrash", "MainActivity onCreate:1", 1, "1.2.9 (13)", atLaunch = false)
         CrashReporter.PreferencesStore(context, production).save(crash)
         assertNull(CrashReporter.PreferencesStore(context, sandbox).load())
         CrashReporter.PreferencesStore(context, sandbox).clear()

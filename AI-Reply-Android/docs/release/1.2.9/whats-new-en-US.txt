@@ -1,0 +1,1 @@
+Reply AI adapts better to foldable displays. We also learn about crashes sooner now, so fixes reach you faster. Your messages are never part of a crash report.

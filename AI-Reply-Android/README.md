@@ -68,7 +68,7 @@ disabled on supported API levels.
 | | |
 |---|---|
 | Android Studio | Narwhal (2025.1.1) or newer, compatible with AGP 8.11.1 |
-| JDK | 17+ with current time-zone data; 1.2.8 validated with JDK 23.0.2 |
+| JDK | 17+ with current time-zone data; 1.2.8 validated with JDK 23.0.2, 1.2.9 with 21.0.10 |
 | Android SDK | API 36 platform, build-tools 35.0.0 (AGP default) |
 | Gradle | 8.14.5, via the checked-in wrapper |
 | AGP / Kotlin | 8.11.1 / 2.0.21 |
@@ -98,10 +98,10 @@ for IDE, JDK and default build-tools compatibility.
 ```
 
 Each Play upload needs a higher `versionCode`. The current release defaults are
-12 / "1.2.8". A subsequent upload can override them:
+13 / "1.2.9". A subsequent upload can override them:
 
 ```bash
-./gradlew bundleRelease -Paireply.versionCode=13 -Paireply.versionName=1.2.9
+./gradlew bundleRelease -Paireply.versionCode=14 -Paireply.versionName=1.2.10
 ```
 
 A release build without `app/google-services.json` warns that push is absent.
@@ -110,7 +110,7 @@ the repository's known iOS ID stops packaging. Debug, lint and unit tests can
 run without one. The public production Web client ID is the checked-in
 default, so a clean checkout does not need local OAuth configuration.
 
-For the public 1.2.8 release, the guarded helper forces production/code 12,
+For the public 1.2.9 release, the guarded helper forces production/code 13,
 preserves older bundles and checks the existing upload certificate:
 
 ```bash
@@ -120,7 +120,7 @@ preserves older bundles and checks the existing upload certificate:
 ```
 
 Outputs are under `app/build/play-production/`. The helper never uploads or
-publishes a release. See [the 1.2.3 hotfix handoff](docs/release/1.2.3/RELEASE.md).
+publishes a release. See [the 1.2.9 release notes](docs/release/1.2.9/RELEASE.md).
 The helper explicitly uses `JAVA_HOME` for both Gradle and signing, overriding
 any local `org.gradle.java.home` setting. For manual Gradle checks, pass
 `-Dorg.gradle.java.home="$JAVA_HOME"` as well if such a local setting exists.
@@ -305,6 +305,61 @@ foreground path with a sample payload (it opens Plan), and *Always show the
 notification card* shows the Home card and the Settings controls without
 Firebase or a server that delivers.
 
+### Crash alerts
+
+A crash becomes a message in the operator's Telegram channel, as on iOS, and
+without a crash SDK. The app keeps a short summary and sends it to
+`POST /api/v1/client-errors` the next time its process starts, for the app or
+for the keyboard; the server posts the alert:
+
+```text
+app crash reported
+platform: android
+code: IllegalStateException
+app_version: 1.2.9 (13)
+os_version: 16
+count: 1
+detail: keyboard/ReplyKeyboardService onStartInput:120 · samsung SM-S921B
+```
+
+| `code` | What happened | `detail` | Android |
+|---|---|---|---|
+| the exception's class | Kotlin code threw and nothing caught it | our first frame in the stack | all |
+| `ANR_NOT_RESPONDING` | the app hung and was closed | where the main thread stood | 11+ |
+| `NATIVE_CRASH:SIGSEGV` (or another signal) | native code crashed | - | 11+ |
+| `START_FAILED` | the process never finished starting | - | 11+ |
+
+The phone's model always ends the detail. Memory reclaimed by the system, a
+force stop and an update are not faults and are not reported.
+
+* **A crash on every start is heard of too.** After a crash within five seconds
+  of the start, the next start waits for the report, two seconds at most, before
+  it builds anything else.
+* **Offline is fine.** Without a network, on 429 and on a 5xx the summary stays
+  for the next start. The same crash again only raises `count`; a different one
+  takes its place.
+* **The number in a release build is not a source line**: R8 leaves an
+  instruction position there. The `mapping.txt` of the same `app_version` turns
+  it into files and lines, inlined calls included. Keep that file for every
+  upload (`app/build/outputs/mapping/release/`; Play Console has a copy in App
+  bundle explorer ▸ Downloads):
+
+  ```bash
+  printf 'crash\n\tat kz.yerek.aireply.MainActivity.onCreate(Unknown Source:43)\n' > trace.txt
+  "$ANDROID_HOME/cmdline-tools/latest/bin/retrace" mapping.txt trace.txt
+  ```
+
+* **To check the whole path**, crash an installed build and open it again. A
+  production build alerts the real channel; debug builds say `debug` after the
+  version.
+
+  ```bash
+  adb shell am crash kz.yerek.aireply
+  ```
+
+Play Console ▸ Android vitals is a second source, for people who share
+diagnostics with Google; it is slower, and shows full stacks.
+
 ---
 
 ## Setting the keyboard up
@@ -396,6 +451,7 @@ app/src/main/java/kz/yerek/aireply/
 ├── voice/                     SpeechRecognitionClient + the Android one
 ├── push/                      installation id and registration, FCM service,
 │                              channels, notification links, permission
+├── diagnostics/               crash summaries for the operator's alerts
 ├── platform/                  logging that never carries message text
 └── ui/                        design system, navigation, and the app screens
 ```
@@ -475,6 +531,10 @@ These are properties of the code, not intentions:
   notification permission, the in-app switch and the FCM token. The account is
   never in it: the server takes it from the access token. Only the logout
   request names the installation in a header.
+* A crash sends an anonymous summary: the kind of error, the class and method it
+  happened in, how many times, the app and Android versions and the phone's
+  model. Never the exception's own message, which could quote typed text, and
+  never the account, the installation id or a token.
 * Working hours send a wall-clock time and two booleans. No timezone, no city,
   no coordinates.
 * There is no accessibility service in this project, and no code that reads
