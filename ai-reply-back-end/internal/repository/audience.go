@@ -87,6 +87,11 @@ const currentPlan = `COALESCE((SELECT s.plan_id FROM subscriptions s
 	WHERE s.user_id = u.id AND ` + usableSubscription + `
 	ORDER BY CASE s.status WHEN 'active' THEN 0 ELSE 1 END, s.created_at DESC LIMIT 1), ?)`
 
+// Shared by previews, recipient snapshots and each push attempt. Accepting
+// the participation rules is independent of opting into giveaway messages.
+const giveawayPushAllowed = `EXISTS (SELECT 1 FROM marketing_page WHERE id=1 AND published=1)
+	AND EXISTS (SELECT 1 FROM giveaway_push_consents g WHERE g.user_id=u.id AND g.opted_in=1)`
+
 // matchClause — сүзгі шарттары (қол жетімділікке қарамай).
 //
 // Only installations attached to an active, ordinary account: anonymous
@@ -97,6 +102,12 @@ func matchClause(q AudienceQuery) (string, []any) {
 	now := ms(q.Now)
 	where := []string{"u.status = 'active'", "u.deleted_at IS NULL", "u.kind = 'account'"}
 	args := []any{}
+	if f.Giveaway {
+		if q.Category != domain.CategoryMarketing {
+			return "0 = 1", nil
+		}
+		where = append(where, giveawayPushAllowed)
+	}
 	if q.RequireExternalWebTopup {
 		// Keep this in the creation transaction, so an unsupported token cannot
 		// consume a once-only event before a compatible installation registers.
@@ -122,6 +133,27 @@ func matchClause(q AudienceQuery) (string, []any) {
 		for _, p := range f.Platforms {
 			args = append(args, p)
 		}
+	}
+	// The legacy paid/free segments only cover the subscriptions table.
+	// Pro also includes active App Store, Play and BCC entitlements.
+	if f.Pro != "" {
+		clause := `(EXISTS (SELECT 1 FROM subscriptions s JOIN plans p ON p.id=s.plan_id
+     WHERE s.user_id=u.id AND s.status IN ('active','trial') AND (s.expires_at IS NULL OR s.expires_at>=?)
+     AND p.is_free=0 AND p.entitlement_kind='unlimited')
+    OR EXISTS (SELECT 1 FROM apple_subscriptions a JOIN plans p ON p.id=a.plan_id
+     WHERE a.user_id=u.id AND a.revoked_at IS NULL AND a.expires_at>? AND p.is_free=0 AND p.entitlement_kind='unlimited')
+    OR EXISTS (SELECT 1 FROM google_subscriptions g JOIN plans p ON p.id=g.plan_id
+     WHERE g.user_id=u.id AND g.revoked_at IS NULL AND g.superseded_by='' AND g.state IN (?,?,?)
+     AND (g.expires_at>? OR (g.auto_renew=1 AND g.state<>? AND g.read_at<g.expires_at AND g.expires_at>?))
+     AND p.is_free=0 AND p.entitlement_kind='unlimited')
+    OR EXISTS (SELECT 1 FROM bcc_subscription_periods period JOIN bcc_subscriptions b ON b.id=period.subscription_id
+     WHERE b.user_id=u.id AND period.revoked_at IS NULL AND period.starts_at<=? AND period.expires_at>?
+     AND json_extract(b.snapshot_json,'$.unlimited')=1))`
+		if f.Pro == "without" {
+			clause = "NOT " + clause
+		}
+		where = append(where, clause)
+		args = append(args, now, now, domain.GoogleSubActive, domain.GoogleSubGrace, domain.GoogleSubCanceled, now, domain.GoogleSubCanceled, ms(q.Now.Add(-googleRenewalBridge)), now, now)
 	}
 	switch f.Segment {
 	case domain.SegmentFree:

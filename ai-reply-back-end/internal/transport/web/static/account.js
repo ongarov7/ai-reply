@@ -342,6 +342,45 @@
       });
       updateOrderButtons();
     }
+    var join = document.getElementById('giveaway-join');
+    if (join && join.querySelector && join.querySelector('form')) {
+      var joinForm = join.querySelector('form'), joinStatus = join.querySelector('[role=status]');
+      var pushToggle = document.getElementById('giveaway-push'), submitJoin = joinForm.querySelector('button');
+      document.addEventListener('aireply:signedout', function () { join.hidden = true; joinForm.reset(); });
+      document.addEventListener('aireply:session', function () {
+        var current = state.session;
+        join.hidden = true;
+        joinForm.reset();
+        function showConsent(data) {
+          if (state.session !== current) return;
+          join.hidden = !data.published;
+          joinForm.hidden = !data.active || data.accepted;
+          joinStatus.textContent = data.accepted ? 'Вы приняли условия. Перед каждым этапом организатор проверяет подписку и соответствие правилам.' : '';
+          pushToggle.textContent = data.push ? 'Отключить уведомления о розыгрыше' : 'Получать уведомления о розыгрыше';
+          pushToggle.disabled = submitJoin.disabled = false;
+          async function save(action) {
+            if (state.session !== current || pushToggle.disabled) return;
+            pushToggle.disabled = submitJoin.disabled = true;
+            try {
+              action.expected_user_id = current.user.id;
+              action.version = data.version;
+              showConsent(await api('/giveaway', action));
+            } catch (_) {
+              if (state.session === current) {
+                joinStatus.textContent = 'Не удалось сохранить выбор. Обновите страницу и проверьте аккаунт.';
+                pushToggle.disabled = submitJoin.disabled = false;
+              }
+            }
+          }
+          joinForm.onsubmit = function (event) {
+            event.preventDefault();
+            if (joinForm.querySelector('input').checked) save({ accepted: true });
+          };
+          pushToggle.onclick = function () { save({ push: !data.push }); };
+        }
+        api('/giveaway').then(showConsent).catch(function () { /* Optional promotion must not block the account. */ });
+      });
+    }
     function renderSession(payload, restore) {
       if (!payload.user || !ID.test(payload.user.id || '')) throw new Error('INVALID_SESSION');
       var previous = state.session && state.session.user.id;

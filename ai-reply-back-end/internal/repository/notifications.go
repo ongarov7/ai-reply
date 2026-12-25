@@ -196,7 +196,8 @@ func insertOwnDelivery(ctx context.Context, tx *sql.Tx, notificationID, userID, 
 const campaignColumns = `id, name, title, body, content, fallback_locale, category, link, data, audience_filter,
 	status, created_by, COALESCE((SELECT a.email FROM admin_users a WHERE a.id = created_by), ''),
 	COALESCE(idempotency_key, ''), recipient_count, device_count, created_at, updated_at, queued_at,
-	started_at, completed_at, cancelled_at, final_stats, notification_type, recipient_snapshot_at`
+	started_at, completed_at, cancelled_at, final_stats, notification_type, recipient_snapshot_at,
+	schedule_first_at, schedule_next_at, schedule_daily_until, schedule_last_at, schedule_last_campaign_id, schedule_queued_count`
 
 func scanCampaign(row interface{ Scan(...any) error }) (domain.Campaign, error) {
 	var (
@@ -204,14 +205,28 @@ func scanCampaign(row interface{ Scan(...any) error }) (domain.Campaign, error) 
 		content, data, audience, final                      string
 		created, updated                                    int64
 		queued, started, completed, cancelledAt, snapshotAt sql.NullInt64
+		first, next, last                                   sql.NullInt64
+		schedule                                            domain.CampaignSchedule
 	)
 	err := row.Scan(&c.ID, &c.Name, &c.Title, &c.Body, &content, &c.FallbackLocale, &c.Category, &c.Link, &data,
 		&audience, &c.Status, &c.CreatedBy, &c.CreatedByEmail, &c.IdempotencyKey, &c.RecipientCount, &c.DeviceCount,
-		&created, &updated, &queued, &started, &completed, &cancelledAt, &final, &c.NotificationType, &snapshotAt)
+		&created, &updated, &queued, &started, &completed, &cancelledAt, &final, &c.NotificationType, &snapshotAt,
+		&first, &next, &schedule.DailyUntil, &last, &schedule.LastCampaignID, &schedule.QueuedCount)
 	if err != nil {
 		return domain.Campaign{}, err
 	}
 	c.RecipientSnapshotAt = timePtr(snapshotAt)
+	if first.Valid {
+		schedule.FirstAt = timeFrom(first.Int64).In(domain.MarketingLocation)
+		schedule.NextAt = timePtr(next)
+		schedule.LastAt = timePtr(last)
+		for _, at := range []*time.Time{schedule.NextAt, schedule.LastAt} {
+			if at != nil {
+				*at = at.In(domain.MarketingLocation)
+			}
+		}
+		c.Schedule = &schedule
+	}
 	c.Content = map[string]domain.LocalizedText{}
 	_ = json.Unmarshal([]byte(content), &c.Content)
 	c.Data = decodeData(data)
@@ -288,9 +303,20 @@ func (s *Store) CampaignByIdempotencyKey(ctx context.Context, key string) (domai
 
 // ListCampaigns — соңғылары алдымен.
 func (s *Store) ListCampaigns(ctx context.Context, status string, page traits.Page) ([]domain.Campaign, int, error) {
+	return s.listCampaigns(ctx, status, page, false)
+}
+
+func (s *Store) ListMarketingCampaigns(ctx context.Context, status string, page traits.Page) ([]domain.Campaign, int, error) {
+	return s.listCampaigns(ctx, status, page, true)
+}
+
+func (s *Store) listCampaigns(ctx context.Context, status string, page traits.Page, marketingOnly bool) ([]domain.Campaign, int, error) {
 	where, args := "1=1", []any{}
 	if status != "" {
 		where, args = "status = ?", []any{status}
+	}
+	if marketingOnly {
+		where += " AND category = 'marketing' AND notification_type = 'campaign' AND idempotency_key GLOB 'mkt:*'"
 	}
 	var total int
 	if err := s.db.Reader().QueryRowContext(ctx,
@@ -328,7 +354,7 @@ func (s *Store) QueueCampaign(ctx context.Context, c domain.Campaign, q Audience
 		if n, _ := res.RowsAffected(); n == 0 {
 			return nil
 		}
-		if _, _, err := snapshotCampaign(ctx, tx, c, q, texts); err != nil {
+		if _, _, err := snapshotCampaign(ctx, tx, c, q, texts, time.Time{}); err != nil {
 			return err
 		}
 		queued = true
@@ -343,8 +369,8 @@ func (s *Store) CancelCampaign(ctx context.Context, id string, now time.Time) (b
 	err := s.db.Tx(ctx, func(tx *sql.Tx) error {
 		changed = false
 		res, err := tx.ExecContext(ctx, `
-			UPDATE notification_campaigns SET status = 'cancelled', cancelled_at = ?, updated_at = ?
-			WHERE id = ? AND status IN ('draft','queued','processing')`, ms(now), ms(now), id)
+			UPDATE notification_campaigns SET status = 'cancelled', cancelled_at = ?, updated_at = ?, schedule_next_at = NULL
+			WHERE id = ? AND status IN ('draft','scheduled','queued','processing')`, ms(now), ms(now), id)
 		if err != nil {
 			return err
 		}
@@ -353,12 +379,23 @@ func (s *Store) CancelCampaign(ctx context.Context, id string, now time.Time) (b
 			return nil
 		}
 		changed = true
-		_, err = tx.ExecContext(ctx, `
-			UPDATE notification_deliveries SET status = 'cancelled', error_code = 'campaign_cancelled', updated_at = ?
-			WHERE campaign_id = ? AND status IN ('queued','retrying')`, ms(now), id)
-		return err
+		return cancelPendingDeliveries(ctx, tx, id, now)
 	})
 	return changed, err
+}
+
+func cancelPendingDeliveries(ctx context.Context, tx *sql.Tx, id string, now time.Time) error {
+	// A daily series can still have pending retries from its last occurrence.
+	if _, err := tx.ExecContext(ctx, `
+			UPDATE notification_campaigns SET status = 'cancelled', cancelled_at = ?, updated_at = ?
+			WHERE schedule_parent_id = ? AND status IN ('queued','processing')`, ms(now), ms(now), id); err != nil {
+		return err
+	}
+	_, err := tx.ExecContext(ctx, `
+			UPDATE notification_deliveries SET status = 'cancelled', error_code = 'campaign_cancelled', updated_at = ?
+			WHERE campaign_id IN (SELECT id FROM notification_campaigns WHERE id = ? OR schedule_parent_id = ?)
+			AND status IN ('queued','retrying')`, ms(now), id, id)
+	return err
 }
 
 // QueuedCampaignIDs — жіберуді күтіп тұрған науқандар.
@@ -409,7 +446,7 @@ func (s *Store) FanOutCampaign(ctx context.Context, c domain.Campaign, q Audienc
 			return err
 		}
 		if !snapshot.Valid {
-			devices, users, err = snapshotCampaign(ctx, tx, c, q, texts)
+			devices, users, err = snapshotCampaign(ctx, tx, c, q, texts, time.Time{})
 			if err != nil {
 				return err
 			}
@@ -423,8 +460,14 @@ func (s *Store) FanOutCampaign(ctx context.Context, c domain.Campaign, q Audienc
 	return claimed, devices, users, err
 }
 
-func snapshotCampaign(ctx context.Context, tx *sql.Tx, c domain.Campaign, q AudienceQuery, texts map[string]domain.LocalizedText) (devices, users int, err error) {
+func snapshotCampaign(ctx context.Context, tx *sql.Tx, c domain.Campaign, q AudienceQuery, texts map[string]domain.LocalizedText, deadline time.Time) (devices, users int, err error) {
 	now := ms(q.Now)
+	params := "{}"
+	if !deadline.IsZero() {
+		// Params stay on the server. Delivery retries and the provider TTL
+		// must respect the same expiration even after a worker restart.
+		params = encodeData(map[string]string{"schedule_deadline": deadline.UTC().Format(time.RFC3339Nano)})
+	}
 	for _, lang := range domain.Locales {
 		text, ok := texts[lang]
 		if !ok {
@@ -433,7 +476,7 @@ func snapshotCampaign(ctx context.Context, tx *sql.Tx, c domain.Campaign, q Audi
 		dedupe := "campaign:" + c.ID + ":" + lang
 		if _, err := tx.ExecContext(ctx, insertNotification,
 			traits.NewID(), dedupe, dedupe, c.ID, nil, c.Category, campaignType(c), lang,
-			text.Title, text.Body, c.Link, encodeData(c.Data), "{}", now); err != nil {
+			text.Title, text.Body, c.Link, encodeData(c.Data), params, now); err != nil {
 			return 0, 0, err
 		}
 		var notificationID string

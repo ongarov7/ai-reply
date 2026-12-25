@@ -103,6 +103,7 @@ func (s *Service) Run(ctx context.Context) {
 // Tick — бір толық өту. Тестте жұмысшыны қолмен айналдыру үшін де қолданылады.
 func (s *Service) Tick(ctx context.Context) {
 	if s.Ready() {
+		s.dispatchSchedules(ctx)
 		s.fanOutCampaigns(ctx)
 	}
 	for i := 0; i < batchesPerTick && ctx.Err() == nil; i++ {
@@ -139,11 +140,7 @@ func (s *Service) fanOutCampaigns(ctx context.Context) {
 			s.log.Error("campaign audience failed", "campaign_id", id, "error", err.Error())
 			continue
 		}
-		texts := make(map[string]domain.LocalizedText, len(domain.Locales))
-		for _, l := range domain.Locales {
-			texts[l], _ = campaign.TextFor(l)
-		}
-		claimed, devices, users, err := s.repo.FanOutCampaign(ctx, campaign, q, texts)
+		claimed, devices, users, err := s.repo.FanOutCampaign(ctx, campaign, q, campaignTexts(campaign))
 		if err != nil {
 			s.log.Error("campaign fan-out failed", "campaign_id", id, "error", err.Error())
 			continue
@@ -377,7 +374,19 @@ func (s *Service) sendPush(ctx context.Context, d repository.ClaimedDelivery, n 
 	case !s.Ready() || s.sealer == nil:
 		return skip("provider_unavailable")
 	}
-	if domain.CategoryOptional(n.Category) {
+	if n.Category == domain.CategoryMarketing && d.CampaignID != "" {
+		publisher, recipient, err := s.repo.MarketingDispatchAllowed(ctx, d.CampaignID, d.UserID)
+		if err != nil {
+			status, next := s.retry(d, 0)
+			return outcome{status: status, next: next, code: "marketing_access_lookup_failed", fingerprint: fingerprint}
+		}
+		if !publisher {
+			return skip("publisher_disabled")
+		}
+		if !recipient {
+			return skip(SkipDisabledByUser)
+		}
+	} else if domain.CategoryOptional(n.Category) {
 		// A stable recipient snapshot must still honor a category switched off before dispatch.
 		prefs, err := s.repo.NotificationPreferences(ctx, d.UserID)
 		if err != nil {

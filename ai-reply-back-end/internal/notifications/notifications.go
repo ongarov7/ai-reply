@@ -638,11 +638,7 @@ func (s *Service) SendCampaign(ctx context.Context, id string) (CampaignResult, 
 		if err != nil {
 			return CampaignResult{}, err
 		}
-		texts := make(map[string]domain.LocalizedText, len(domain.Locales))
-		for _, l := range domain.Locales {
-			texts[l], _ = campaign.TextFor(l)
-		}
-		queued, err := s.repo.QueueCampaign(ctx, campaign, q, texts)
+		queued, err := s.repo.QueueCampaign(ctx, campaign, q, campaignTexts(campaign))
 		if err != nil {
 			return CampaignResult{}, err
 		}
@@ -654,15 +650,23 @@ func (s *Service) SendCampaign(ctx context.Context, id string) (CampaignResult, 
 		if err != nil {
 			return CampaignResult{}, err
 		}
-		if !queued && current.Status == domain.CampaignCancelled {
-			return CampaignResult{}, domain.ErrConflict // cancelled in the meantime
+		if !queued && (current.Status == domain.CampaignCancelled || current.Status == domain.CampaignScheduled) {
+			return CampaignResult{}, domain.ErrConflict
 		}
 		return CampaignResult{Campaign: current, Queued: queued}, nil
-	case domain.CampaignCancelled:
+	case domain.CampaignCancelled, domain.CampaignScheduled:
 		return CampaignResult{}, domain.ErrConflict
 	default:
 		return CampaignResult{Campaign: campaign}, nil
 	}
+}
+
+func campaignTexts(c domain.Campaign) map[string]domain.LocalizedText {
+	texts := make(map[string]domain.LocalizedText, len(domain.Locales))
+	for _, l := range domain.Locales {
+		texts[l], _ = c.TextFor(l)
+	}
+	return texts
 }
 
 // CancelCampaign — әлі жіберілмегенін тоқтатады. Аяқталған науқанды тоқтату — қақтығыс.
@@ -675,7 +679,7 @@ func (s *Service) CancelCampaign(ctx context.Context, id string) (domain.Campaig
 	switch campaign.Status {
 	case domain.CampaignCancelled:
 		return campaign, false, nil
-	case domain.CampaignDraft, domain.CampaignQueued, domain.CampaignProcessing:
+	case domain.CampaignDraft, domain.CampaignScheduled, domain.CampaignQueued, domain.CampaignProcessing:
 		cancelled, err := s.repo.CancelCampaign(ctx, id, s.clock.Now())
 		if err != nil {
 			return domain.Campaign{}, false, err
@@ -699,6 +703,7 @@ func (s *Service) CancelCampaign(ctx context.Context, id string) (domain.Campaig
 // CampaignView — науқан және оның жеткізу есебі.
 type CampaignView struct {
 	Campaign domain.Campaign
+	Schedule *domain.CampaignSchedule
 	Stats    domain.DeliveryStats
 	Errors   []repository.ErrorCount
 }
@@ -740,15 +745,28 @@ func (s *Service) view(ctx context.Context, c domain.Campaign) (CampaignView, er
 			stats.ByLanguage[lang] = ls
 		}
 	}
-	return CampaignView{Campaign: c, Stats: stats}, nil
+	return CampaignView{Campaign: c, Schedule: c.Schedule, Stats: stats}, nil
 }
 
 // Campaigns — тізім (әр науқанның есебімен).
 func (s *Service) Campaigns(ctx context.Context, status string, page traits.Page) ([]CampaignView, int, error) {
+	return s.campaigns(ctx, status, page, false)
+}
+
+// MarketingCampaigns excludes test sends and campaigns from the general admin panel.
+func (s *Service) MarketingCampaigns(ctx context.Context, status string, page traits.Page) ([]CampaignView, int, error) {
+	return s.campaigns(ctx, status, page, true)
+}
+
+func (s *Service) campaigns(ctx context.Context, status string, page traits.Page, marketingOnly bool) ([]CampaignView, int, error) {
 	if status != "" && !oneOf(status, domain.CampaignStatuses) {
 		return nil, 0, domain.InvalidField("status", "unknown")
 	}
-	list, total, err := s.repo.ListCampaigns(ctx, status, page)
+	load := s.repo.ListCampaigns
+	if marketingOnly {
+		load = s.repo.ListMarketingCampaigns
+	}
+	list, total, err := load(ctx, status, page)
 	if err != nil {
 		return nil, 0, err
 	}

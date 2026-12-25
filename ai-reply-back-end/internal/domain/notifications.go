@@ -276,6 +276,7 @@ func DeliveryPending(status string) bool {
 // Науқан күйлері.
 const (
 	CampaignDraft           = "draft"
+	CampaignScheduled       = "scheduled"
 	CampaignQueued          = "queued"
 	CampaignProcessing      = "processing"
 	CampaignCompleted       = "completed"
@@ -286,7 +287,7 @@ const (
 
 // CampaignStatuses — барлық күй.
 var CampaignStatuses = []string{
-	CampaignDraft, CampaignQueued, CampaignProcessing, CampaignCompleted,
+	CampaignDraft, CampaignScheduled, CampaignQueued, CampaignProcessing, CampaignCompleted,
 	CampaignPartiallyFailed, CampaignFailed, CampaignCancelled,
 }
 
@@ -374,6 +375,8 @@ func QuotaLowThreshold(limit, percent int) int {
 // the named accounts. The backend turns the filter into SQL; the browser never
 // decides who receives a campaign.
 type AudienceFilter struct {
+	Giveaway     bool     `json:"giveaway,omitempty"`     // additional website opt-in for published giveaway notifications
+	Pro          string   `json:"pro,omitempty"`          // with | without: active unlimited access across store, web and admin grants
 	Segment      string   `json:"segment,omitempty"`      // free | paid | demo ("" or "all" — everyone)
 	PlanIDs      []string `json:"plan_ids,omitempty"`     // the account's current plan
 	Subscription string   `json:"subscription,omitempty"` // active | expired (a paid plan now / had one, none now)
@@ -434,6 +437,20 @@ type LocalizedText struct {
 // Filled — тақырып та, мәтін де бар.
 func (t LocalizedText) Filled() bool { return t.Title != "" && t.Body != "" }
 
+// MarketingLocation is fixed by the publishing calendar, independently of quota resets.
+var MarketingLocation = time.FixedZone("UTC+5", 5*60*60)
+
+// CampaignSchedule holds the original request and the last successful outbox
+// write. Delivery results live on the respective campaign, not on the schedule.
+type CampaignSchedule struct {
+	FirstAt        time.Time  `json:"first_at"`
+	NextAt         *time.Time `json:"next_at"`
+	DailyUntil     string     `json:"daily_until"`
+	LastAt         *time.Time `json:"last_at"`
+	LastCampaignID string     `json:"last_campaign_id"`
+	QueuedCount    int        `json:"queued_count"`
+}
+
 // Campaign — әкімші жіберетін жаппай хабарлама.
 //
 // Content holds the text per language; Title and Body repeat the fallback
@@ -463,6 +480,7 @@ type Campaign struct {
 	CompletedAt         *time.Time
 	CancelledAt         *time.Time
 	FinalStats          *DeliveryStats
+	Schedule            *CampaignSchedule
 
 	// NotificationType — notifications.type of the fan-out: "campaign", or a reminder type.
 	NotificationType string

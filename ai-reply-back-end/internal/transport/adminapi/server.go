@@ -20,6 +20,7 @@ import (
 	"github.com/aireply/ai-reply-back-end/internal/iap"
 	"github.com/aireply/ai-reply-back-end/internal/limits"
 	"github.com/aireply/ai-reply-back-end/internal/logging"
+	"github.com/aireply/ai-reply-back-end/internal/marketing"
 	"github.com/aireply/ai-reply-back-end/internal/middleware"
 	"github.com/aireply/ai-reply-back-end/internal/notifications"
 	"github.com/aireply/ai-reply-back-end/internal/payments"
@@ -41,25 +42,27 @@ const (
 
 // Server — әкімші API.
 type Server struct {
-	cfg      config.Config
-	admin    *admin.Service
-	limits   *limits.Service
-	notify   *notifications.Service
-	payments *payments.Service
-	reports  *reports.Service
-	credits  *credits.Service
-	support  *support.Service
-	iap      *iap.Service
-	catalog  *catalog.Service
-	bank     *bcc.CheckoutService
-	context  *aicontext.Service
-	shots    *screenshot.Service
-	limiter  *middleware.Limiter
-	log      *slog.Logger
+	marketing *marketing.Service
+	cfg       config.Config
+	admin     *admin.Service
+	limits    *limits.Service
+	notify    *notifications.Service
+	payments  *payments.Service
+	reports   *reports.Service
+	credits   *credits.Service
+	support   *support.Service
+	iap       *iap.Service
+	catalog   *catalog.Service
+	bank      *bcc.CheckoutService
+	context   *aicontext.Service
+	shots     *screenshot.Service
+	limiter   *middleware.Limiter
+	log       *slog.Logger
 }
 
 // Deps — тәуелділіктер.
 type Deps struct {
+	Marketing     *marketing.Service
 	Config        config.Config
 	Admin         *admin.Service
 	Limits        *limits.Service
@@ -91,15 +94,15 @@ func New(d Deps) *Server {
 	if limiter == nil {
 		limiter = middleware.NewLimiter()
 	}
-	return &Server{cfg: d.Config, admin: d.Admin, limits: d.Limits, notify: d.Notifications, payments: d.Payments,
+	return &Server{marketing: d.Marketing, cfg: d.Config, admin: d.Admin, limits: d.Limits, notify: d.Notifications, payments: d.Payments,
 		reports: d.Reports, credits: d.Credits, support: d.Support, iap: d.IAP, catalog: d.Catalog, bank: d.Bank,
 		context: d.AIContext, shots: d.Screenshots, limiter: limiter, log: d.Log}
 }
 
 // Register — маршруттар.
 func (s *Server) Register(mux *http.ServeMux) {
-	mux.Handle("GET /api/v1/admin/session", s.guard(s.handleSession))
-	mux.Handle("POST /api/v1/admin/locale", s.guard(s.handleSetLocale))
+	mux.Handle("GET /api/v1/admin/session", s.marketingGuard(s.handleSession))
+	mux.Handle("POST /api/v1/admin/locale", s.marketingGuard(s.handleSetLocale))
 	mux.Handle("GET /api/v1/admin/dashboard", s.guard(s.handleDashboard))
 	mux.Handle("GET /api/v1/admin/dashboard/purchases", s.guard(s.handleDashboardPurchases))
 	mux.Handle("GET /api/v1/admin/users", s.guard(s.handleUsers))
@@ -130,10 +133,21 @@ func (s *Server) Register(mux *http.ServeMux) {
 	s.registerIAP(mux)
 	s.registerCatalog(mux)
 	s.registerProDevices(mux)
+	s.registerMarketers(mux)
+	s.registerMarketing(mux)
 }
 
-// guard — cookie сессиясы + күй өзгертетін сұраныстарда CSRF тақырыбы.
+// Existing and future administration routes require a full administrator by default.
 func (s *Server) guard(next http.HandlerFunc) http.Handler {
+	return s.roleGuard(next, false)
+}
+
+// marketingGuard explicitly shares a route with the restricted marketer role.
+func (s *Server) marketingGuard(next http.HandlerFunc) http.Handler {
+	return s.roleGuard(next, true)
+}
+
+func (s *Server) roleGuard(next http.HandlerFunc, allowMarketer bool) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		cookie, err := r.Cookie(s.cfg.Admin.CookieName)
 		if err != nil {
@@ -143,6 +157,10 @@ func (s *Server) guard(next http.HandlerFunc) http.Handler {
 		adminUser, session, err := s.admin.Authenticate(r.Context(), cookie.Value)
 		if err != nil {
 			httpx.Error(w, http.StatusUnauthorized, httpx.CodeUnauthorized, "Sign in required.", nil)
+			return
+		}
+		if adminUser.Role != admin.AdminRole && !(allowMarketer && adminUser.Role == admin.MarketerRole) {
+			httpx.Error(w, http.StatusForbidden, "FORBIDDEN", "Administrator access required.", nil)
 			return
 		}
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
@@ -173,17 +191,20 @@ func (s *Server) ip(r *http.Request) string { return httpx.ClientIP(r, s.cfg.App
 
 func (s *Server) handleSession(w http.ResponseWriter, r *http.Request) {
 	adminUser := adminFrom(r.Context())
-	httpx.JSON(w, http.StatusOK, map[string]any{
+	response := map[string]any{
 		"admin": map[string]any{
 			"id": adminUser.ID, "email": adminUser.Email, "name": adminUser.Name,
 			"role": adminUser.Role, "locale": adminUser.Locale,
 		},
-		"csrf":         sessionFrom(r.Context()).CSRFToken,
-		"env":          s.cfg.App.Env,
-		"timezone":     s.cfg.App.Timezone,
-		"demo_mode":    s.cfg.Auth.DemoMode,
-		"payment_mode": s.cfg.Payments.Mode,
-	})
+		"csrf":     sessionFrom(r.Context()).CSRFToken,
+		"timezone": s.cfg.App.Timezone,
+	}
+	if adminUser.Role == admin.AdminRole {
+		response["env"] = s.cfg.App.Env
+		response["demo_mode"] = s.cfg.Auth.DemoMode
+		response["payment_mode"] = s.cfg.Payments.Mode
+	}
+	httpx.JSON(w, http.StatusOK, response)
 }
 
 func (s *Server) handleSetLocale(w http.ResponseWriter, r *http.Request) {

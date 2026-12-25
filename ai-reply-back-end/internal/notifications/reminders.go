@@ -152,6 +152,10 @@ func (s *Service) pushDeadline(n domain.Notification) time.Time {
 		start = *n.NotBefore
 	}
 	switch {
+	case n.Type == domain.TypeCampaign && n.Params["schedule_deadline"] != "":
+		// Malformed deadlines fail closed (zero time).
+		deadline, _ := time.Parse(time.RFC3339Nano, n.Params["schedule_deadline"])
+		return deadline
 	case n.Type == domain.TypeQuotaLow || n.Type == domain.TypeQuotaExhausted:
 		local := n.CreatedAt.In(s.loc)
 		if strings.Contains(n.IdempotencyKey, ":month:") {

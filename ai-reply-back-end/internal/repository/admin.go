@@ -47,6 +47,10 @@ func (s *Store) scanAdmin(row *sql.Row) (domain.AdminUser, error) {
 
 // CreateAdmin — bootstrap немесе қолмен қосу.
 func (s *Store) CreateAdmin(ctx context.Context, a domain.AdminUser) (domain.AdminUser, error) {
+	return createAdmin(ctx, s.db.Writer(), a)
+}
+
+func createAdmin(ctx context.Context, db execer, a domain.AdminUser) (domain.AdminUser, error) {
 	if a.ID == "" {
 		a.ID = traits.NewID()
 	}
@@ -58,7 +62,7 @@ func (s *Store) CreateAdmin(ctx context.Context, a domain.AdminUser) (domain.Adm
 	if a.Locale == "" {
 		a.Locale = "ru"
 	}
-	_, err := s.db.Writer().ExecContext(ctx, `
+	_, err := db.ExecContext(ctx, `
 		INSERT INTO admin_users (id, email, name, password_hash, role, locale, is_active, created_at, updated_at)
 		VALUES (?,?,?,?,?,?,1,?,?)`,
 		a.ID, a.Email, a.Name, a.PasswordHash, a.Role, a.Locale, ms(now), ms(now))
@@ -105,17 +109,24 @@ type AdminSession struct {
 	UserAgent string
 }
 
-// CreateAdminSession — сәтті кіруден кейін.
-func (s *Store) CreateAdminSession(ctx context.Context, sess AdminSession) (AdminSession, error) {
+// CreateAdminSession checks the verified credentials again in the same write as
+// session creation. A concurrent password reset or disable cannot leave a new
+// session valid after all previous sessions have been revoked.
+func (s *Store) CreateAdminSession(ctx context.Context, verified domain.AdminUser, sess AdminSession) (AdminSession, error) {
 	if sess.ID == "" {
 		sess.ID = traits.NewID()
 	}
 	sess.CreatedAt = time.Now().UTC()
-	_, err := s.db.Writer().ExecContext(ctx, `
+	sess.AdminID = verified.ID
+	res, err := s.db.Writer().ExecContext(ctx, `
 		INSERT INTO admin_sessions (id, admin_id, token_hash, csrf_token, created_at, expires_at, ip, user_agent)
-		VALUES (?,?,?,?,?,?,?,?)`,
-		sess.ID, sess.AdminID, sess.TokenHash, sess.CSRFToken, ms(sess.CreatedAt), ms(sess.ExpiresAt),
-		sess.IP, sess.UserAgent)
+		SELECT ?, id, ?, ?, ?, ?, ?, ? FROM admin_users
+		WHERE id = ? AND password_hash = ? AND role = ? AND is_active = 1`,
+		sess.ID, sess.TokenHash, sess.CSRFToken, ms(sess.CreatedAt), ms(sess.ExpiresAt),
+		sess.IP, sess.UserAgent, verified.ID, verified.PasswordHash, verified.Role)
+	if err = affected(res, err); errors.Is(err, domain.ErrNotFound) {
+		return AdminSession{}, domain.ErrUnauthorized
+	}
 	return sess, err
 }
 
@@ -143,7 +154,11 @@ func (s *Store) AdminSessionByHash(ctx context.Context, hash string) (AdminSessi
 
 // RevokeAdminSessions — әкімшінің барлық ашық сессиясын жабады (құпиясөз ауысқанда).
 func (s *Store) RevokeAdminSessions(ctx context.Context, adminID string) (int64, error) {
-	res, err := s.db.Writer().ExecContext(ctx,
+	return revokeAdminSessions(ctx, s.db.Writer(), adminID)
+}
+
+func revokeAdminSessions(ctx context.Context, db execer, adminID string) (int64, error) {
+	res, err := db.ExecContext(ctx,
 		`UPDATE admin_sessions SET revoked_at = ? WHERE admin_id = ? AND revoked_at IS NULL`, ms(time.Now()), adminID)
 	if err != nil {
 		return 0, err
@@ -162,6 +177,10 @@ func (s *Store) RevokeAdminSession(ctx context.Context, id string) error {
 
 // WriteAudit — әрбір маңызды әкімші әрекеті (құпия мазмұнсыз).
 func (s *Store) WriteAudit(ctx context.Context, e domain.AuditEntry) error {
+	return writeAudit(ctx, s.db.Writer(), e)
+}
+
+func writeAudit(ctx context.Context, db execer, e domain.AuditEntry) error {
 	if e.ID == "" {
 		e.ID = traits.NewID()
 	}
@@ -171,7 +190,7 @@ func (s *Store) WriteAudit(ctx context.Context, e domain.AuditEntry) error {
 			meta = string(b)
 		}
 	}
-	_, err := s.db.Writer().ExecContext(ctx, `
+	_, err := db.ExecContext(ctx, `
 		INSERT INTO admin_audit_logs (id, admin_id, admin_email, action, entity_type, entity_id, metadata, ip, created_at)
 		VALUES (?,?,?,?,?,?,?,?,?)`,
 		e.ID, e.AdminID, e.AdminEmail, e.Action, e.EntityType, e.EntityID, meta, e.IP, ms(time.Now()))

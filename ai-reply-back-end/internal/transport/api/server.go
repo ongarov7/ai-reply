@@ -15,6 +15,7 @@ import (
 	"github.com/aireply/ai-reply-back-end/internal/iap"
 	"github.com/aireply/ai-reply-back-end/internal/installations"
 	"github.com/aireply/ai-reply-back-end/internal/limits"
+	"github.com/aireply/ai-reply-back-end/internal/marketing"
 	"github.com/aireply/ai-reply-back-end/internal/middleware"
 	"github.com/aireply/ai-reply-back-end/internal/notifications"
 	"github.com/aireply/ai-reply-back-end/internal/payments"
@@ -43,6 +44,7 @@ type PurchaseOptions interface {
 
 // Server — мобильді API.
 type Server struct {
+	marketing     *marketing.Service
 	cfg           config.Config
 	auth          *auth.Service
 	users         *users.Service
@@ -69,6 +71,7 @@ type Server struct {
 
 // Deps — сервер тәуелділіктері.
 type Deps struct {
+	Marketing     *marketing.Service
 	Config        config.Config
 	Auth          *auth.Service
 	Users         *users.Service
@@ -108,7 +111,7 @@ func New(d Deps) *Server {
 		purchases = d.IAP
 	}
 	return &Server{
-		cfg: d.Config, auth: d.Auth, users: d.Users, plans: d.Plans, subs: d.Subs,
+		marketing: d.Marketing, cfg: d.Config, auth: d.Auth, users: d.Users, plans: d.Plans, subs: d.Subs,
 		ai: d.AI, limits: d.Limits, payments: d.Payments, events: d.Events,
 		installations: d.Installations, notifications: d.Notifications, reports: d.Reports,
 		proDevices: d.ProDevices, credits: d.Credits, iap: d.IAP, purchases: purchases, support: d.Support, aiContext: d.AIContext,

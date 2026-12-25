@@ -101,6 +101,10 @@ func (s *Server) guardWith(extra func(http.Handler) http.Handler, next http.Hand
 			httpx.Error(w, http.StatusUnauthorized, httpx.CodeUnauthorized, "Sign in required.", nil)
 			return
 		}
+		if adminUser.Role != admin.AdminRole {
+			httpx.Error(w, http.StatusForbidden, "FORBIDDEN", "Administrator access required.", nil)
+			return
+		}
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
 			if subtle.ConstantTimeCompare([]byte(r.Header.Get("X-CSRF-Token")), []byte(session.CSRFToken)) != 1 {
 				httpx.Error(w, http.StatusForbidden, "CSRF_MISMATCH", "CSRF token mismatch.", nil)

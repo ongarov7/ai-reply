@@ -33,6 +33,7 @@ import (
 	"github.com/aireply/ai-reply-back-end/internal/limits"
 	"github.com/aireply/ai-reply-back-end/internal/localization"
 	"github.com/aireply/ai-reply-back-end/internal/logging"
+	"github.com/aireply/ai-reply-back-end/internal/marketing"
 	"github.com/aireply/ai-reply-back-end/internal/middleware"
 	"github.com/aireply/ai-reply-back-end/internal/notifications"
 	"github.com/aireply/ai-reply-back-end/internal/payments"
@@ -380,6 +381,7 @@ func buildApplication(ctx context.Context, cfg config.Config, log *slog.Logger, 
 
 	limiter := middleware.NewLimiter()
 
+	marketingSvc := marketing.New(db)
 	mux := http.NewServeMux()
 	catalogSvc.RegisterPublic(mux)
 	bccNotify, err := registerBCCSandboxNotify(mux, cfg)
@@ -390,7 +392,8 @@ func buildApplication(ctx context.Context, cfg config.Config, log *slog.Logger, 
 		instance.closers = append(instance.closers, func() { _ = bccNotify.Close() })
 	}
 	apiServer := api.New(api.Deps{
-		Config: cfg, Auth: authSvc, Users: userSvc, Plans: planSvc, Subs: subSvc,
+		Marketing: marketingSvc,
+		Config:    cfg, Auth: authSvc, Users: userSvc, Plans: planSvc, Subs: subSvc,
 		AI: aiSvc, Limits: limitSvc, Payments: paymentSvc, Events: eventSvc,
 		Installations: installSvc, Notifications: notifySvc, Reports: reportSvc, Support: supportSvc,
 		Limiter: limiter, Log: log,
@@ -402,9 +405,10 @@ func buildApplication(ctx context.Context, cfg config.Config, log *slog.Logger, 
 	apiServer.RegisterWebAccount(mux, bccCheckout, catalogSvc)
 
 	adminapi.New(adminapi.Deps{
-		Catalog: catalogSvc,
-		Bank:    bccCheckout,
-		Config:  cfg, Admin: adminSvc, Limits: limitSvc, Notifications: notifySvc, Payments: paymentSvc,
+		Marketing: marketingSvc,
+		Catalog:   catalogSvc,
+		Bank:      bccCheckout,
+		Config:    cfg, Admin: adminSvc, Limits: limitSvc, Notifications: notifySvc, Payments: paymentSvc,
 		Reports: reportSvc, Credits: creditSvc, Support: supportSvc, IAP: iapSvc, AIContext: aiContextSvc,
 		Limiter: limiter, Log: log,
 	}).Register(mux)
@@ -414,8 +418,9 @@ func buildApplication(ctx context.Context, cfg config.Config, log *slog.Logger, 
 	}).Register(mux)
 
 	webServer, err := web.New(web.Deps{
-		Catalog: catalogSvc,
-		Config:  cfg, Admin: adminSvc, Plans: planSvc, Payments: paymentSvc, Notifications: notifySvc,
+		Marketing: marketingSvc,
+		Catalog:   catalogSvc,
+		Config:    cfg, Admin: adminSvc, Plans: planSvc, Payments: paymentSvc, Notifications: notifySvc,
 		Bundle: bundle, Limiter: limiter, Log: log,
 	})
 	if err != nil {

@@ -61,6 +61,14 @@ type seriesJSON struct {
 
 // guard — аутентификацияланған әкімші ғана өте алады.
 func (s *Server) guard(next http.HandlerFunc) http.Handler {
+	return s.roleGuard(next, false)
+}
+
+func (s *Server) marketingGuard(next http.HandlerFunc) http.Handler {
+	return s.roleGuard(next, true)
+}
+
+func (s *Server) roleGuard(next http.HandlerFunc, allowMarketer bool) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		cookie, err := r.Cookie(s.cfg.Admin.CookieName)
 		if err != nil {
@@ -71,6 +79,16 @@ func (s *Server) guard(next http.HandlerFunc) http.Handler {
 		if err != nil {
 			s.clearCookie(w)
 			http.Redirect(w, r, s.appPath("/admin/login"), http.StatusSeeOther)
+			return
+		}
+		w.Header().Set("Cache-Control", "no-store")
+		if adminUser.Role != admin.AdminRole && !(allowMarketer && adminUser.Role == admin.MarketerRole) {
+			path := r.URL.Path
+			if adminUser.Role == admin.MarketerRole && (path == "/admin" || path == "/admin/") {
+				http.Redirect(w, r, s.appPath("/admin/marketing"), http.StatusSeeOther)
+				return
+			}
+			http.Error(w, "forbidden", http.StatusForbidden)
 			return
 		}
 		// Күй өзгертетін сұраныстарда CSRF токені міндетті.
@@ -266,7 +284,11 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		Secure: s.cfg.Admin.SecureCookies, SameSite: http.SameSiteLaxMode,
 		Expires: session.ExpiresAt,
 	})
-	http.Redirect(w, r, s.appPath("/admin"), http.StatusSeeOther)
+	destination := "/admin"
+	if session.Admin.Role == admin.MarketerRole {
+		destination = "/admin/marketing"
+	}
+	http.Redirect(w, r, s.appPath(destination), http.StatusSeeOther)
 }
 
 func (s *Server) handleLogout(w http.ResponseWriter, r *http.Request) {

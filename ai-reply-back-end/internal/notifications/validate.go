@@ -286,6 +286,9 @@ func ValidateAudience(f domain.AudienceFilter) (domain.AudienceFilter, error) {
 	if !oneOf(f.Segment, []string{"", domain.SegmentFree, domain.SegmentPaid, domain.SegmentDemo}) {
 		return f, domain.InvalidField("audience.segment", "unknown")
 	}
+	if !oneOf(f.Pro, []string{"", "with", "without"}) {
+		return f, domain.InvalidField("audience.pro", "unknown")
+	}
 	f.Subscription = strings.ToLower(strings.TrimSpace(f.Subscription))
 	if !oneOf(f.Subscription, []string{"", domain.SubscriptionFilterActive, domain.SubscriptionFilterExpired}) {
 		return f, domain.InvalidField("audience.subscription", "unknown")

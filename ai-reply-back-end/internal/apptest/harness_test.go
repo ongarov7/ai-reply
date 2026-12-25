@@ -37,6 +37,7 @@ import (
 	"github.com/aireply/ai-reply-back-end/internal/legal"
 	"github.com/aireply/ai-reply-back-end/internal/limits"
 	"github.com/aireply/ai-reply-back-end/internal/localization"
+	"github.com/aireply/ai-reply-back-end/internal/marketing"
 	"github.com/aireply/ai-reply-back-end/internal/middleware"
 	"github.com/aireply/ai-reply-back-end/internal/notifications"
 	"github.com/aireply/ai-reply-back-end/internal/payments"
@@ -599,19 +600,23 @@ func newHarnessWithPhoneSender(t *testing.T, sender auth.Sender, opts ...harness
 
 	aiContextSvc := aicontext.New(store).WithTTL(0)
 
+	marketingSvc := marketing.New(db)
 	mux := http.NewServeMux()
-	api.New(api.Deps{Config: cfg, Auth: authSvc, Users: userSvc, Plans: planSvc, Subs: subSvc,
+	api.New(api.Deps{
+		Marketing: marketingSvc, Config: cfg, Auth: authSvc, Users: userSvc, Plans: planSvc, Subs: subSvc,
 		AI: aiSvc, Limits: limitSvc, Payments: paymentSvc, Events: eventSvc, Installations: installSvc,
 		Notifications: notifySvc, Reports: reportSvc, Support: supportSvc, Limiter: limiter, Log: log,
 		Ping:    func(ctx context.Context) error { return db.Reader().PingContext(ctx) },
 		Credits: creditSvc, IAP: iapSvc, ProDevices: proDeviceSvc, AIContext: aiContextSvc,
 		Screenshots: screenshotSvc}).Register(mux)
-	adminapi.New(adminapi.Deps{Config: cfg, Admin: adminSvc, Limits: limitSvc, Notifications: notifySvc,
+	adminapi.New(adminapi.Deps{
+		Marketing: marketingSvc, Config: cfg, Admin: adminSvc, Limits: limitSvc, Notifications: notifySvc,
 		Payments: paymentSvc, Reports: reportSvc, Credits: creditSvc, Support: supportSvc, IAP: iapSvc,
 		AIContext: aiContextSvc, Screenshots: screenshotSvc, Limiter: limiter, Log: log}).Register(mux)
 	simulatorapi.New(simulatorapi.Deps{Config: cfg, Admin: adminSvc, Simulator: simulatorSvc,
 		Limiter: limiter, Log: log}).Register(mux)
-	webServer, err := web.New(web.Deps{Config: cfg, Admin: adminSvc, Plans: planSvc, Payments: paymentSvc,
+	webServer, err := web.New(web.Deps{
+		Marketing: marketingSvc, Config: cfg, Admin: adminSvc, Plans: planSvc, Payments: paymentSvc,
 		Notifications: notifySvc, Bundle: bundle, Limiter: limiter, Log: log})
 	if err != nil {
 		t.Fatalf("web: %v", err)

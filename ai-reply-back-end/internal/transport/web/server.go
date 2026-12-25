@@ -16,6 +16,7 @@ import (
 	"github.com/aireply/ai-reply-back-end/internal/catalog"
 	"github.com/aireply/ai-reply-back-end/internal/domain"
 	"github.com/aireply/ai-reply-back-end/internal/localization"
+	"github.com/aireply/ai-reply-back-end/internal/marketing"
 	"github.com/aireply/ai-reply-back-end/internal/middleware"
 	"github.com/aireply/ai-reply-back-end/internal/notifications"
 	"github.com/aireply/ai-reply-back-end/internal/payments"
@@ -27,6 +28,7 @@ var assets embed.FS
 
 // Server — веб қабаты.
 type Server struct {
+	marketing *marketing.Service
 	cfg       config.Config
 	admin     *admin.Service
 	plans     *plans.Service
@@ -45,9 +47,10 @@ type Server struct {
 
 // Deps — тәуелділіктер.
 type Deps struct {
-	Config config.Config
-	Admin  *admin.Service
-	Plans  *plans.Service
+	Marketing *marketing.Service
+	Config    config.Config
+	Admin     *admin.Service
+	Plans     *plans.Service
 	// Payments — лендинг тариф сатылатын-сатылмайтынын осыдан біледі (nil — ештеңе сатылмайды).
 	Payments      *payments.Service
 	Catalog       *catalog.Service
@@ -60,11 +63,13 @@ type Deps struct {
 // New — шаблондарды жинап, серверді құрады.
 func New(d Deps) (*Server, error) {
 	s := &Server{
-		cfg: d.Config, admin: d.Admin, plans: d.Plans, payments: d.Payments, catalog: d.Catalog, notify: d.Notifications,
+		marketing: d.Marketing, cfg: d.Config, admin: d.Admin, plans: d.Plans, payments: d.Payments, catalog: d.Catalog, notify: d.Notifications,
 		bundle: d.Bundle, limiter: d.Limiter, log: d.Log,
 		templates: map[string]*template.Template{},
 	}
 	pages := map[string][]string{
+		"giveaway":     {"templates/giveaway.gohtml"},
+		"marketing":    {"templates/marketing.gohtml"},
 		"landing":      {"templates/public_layout.gohtml", "templates/landing.gohtml"},
 		"app_info":     {"templates/public_layout.gohtml", "templates/app_info.gohtml"},
 		"mac_info":     {"templates/public_layout.gohtml", "templates/mac_info.gohtml"},
@@ -87,7 +92,7 @@ func New(d Deps) (*Server, error) {
 		}
 		s.templates[name] = tpl
 	}
-	version, err := assetVersion("static/admin-app.js", "static/admin.css")
+	version, err := assetVersion("static/admin-app.js", "static/admin.css", "static/marketing.js", "static/marketing.css")
 	if err != nil {
 		return nil, err
 	}
@@ -113,6 +118,7 @@ func (s *Server) Register(mux *http.ServeMux) {
 	mux.Handle("GET /static/", http.StripPrefix("/static/", cacheStatic(http.FileServer(http.FS(static)))))
 
 	mux.HandleFunc("GET /{$}", s.handleLanding)
+	s.registerMarketing(mux)
 	mux.HandleFunc("GET /app", s.handleAppInfo)
 	mux.HandleFunc("GET /mac", s.handleMacInfo)
 	mux.HandleFunc("GET /windows", s.handleWindowsInfo)

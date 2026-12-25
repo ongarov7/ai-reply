@@ -1961,7 +1961,7 @@
   };
 
   /* ------------------------------------------------------ notifications */
-  var CAMPAIGN_STATUSES = ["draft", "queued", "processing", "completed", "partially_failed", "failed", "cancelled"];
+  var CAMPAIGN_STATUSES = ["draft", "scheduled", "queued", "processing", "completed", "partially_failed", "failed", "cancelled"];
   var DELIVERY_STATUSES = ["queued", "sending", "retrying", "provider_accepted", "provider_failed",
     "invalid_token", "skipped", "cancelled"];
   var PUSH_STATUSES = ["none", "active", "invalid", "replaced"];
@@ -1988,7 +1988,7 @@
 
   function campaignBadge(status) {
     return {
-      draft: "badge-muted", queued: "badge-brand", processing: "badge-brand", completed: "badge-ok",
+      draft: "badge-muted", scheduled: "badge-brand", queued: "badge-brand", processing: "badge-brand", completed: "badge-ok",
       partially_failed: "badge-warn", failed: "badge-danger", cancelled: "badge-muted"
     }[status] || "badge-muted";
   }
@@ -3058,7 +3058,7 @@
                   </dl>
                   <p class="hint">{{ t('admin.push.col.recipients_hint') }}</p>
                 </div>
-                <div class="card-foot" v-if="['draft', 'queued', 'processing'].indexOf(data.status) !== -1">
+                <div class="card-foot" v-if="['draft', 'scheduled', 'queued', 'processing'].indexOf(data.status) !== -1">
                   <button v-if="data.status === 'draft'" type="button" class="btn btn-primary" :disabled="!!busy" @click="askSend">
                     {{ t('admin.push.send') }}…</button>
                   <button type="button" class="btn btn-danger" :disabled="!!busy" @click="cancel">
@@ -4265,6 +4265,9 @@
              :aria-current="isActive('notifications') ? 'page' : null" @click.prevent="go('/admin/notifications')">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 5 2 6 2 6H4s2-1 2-6M10 20a2 2 0 0 0 4 0"/></svg>
             {{ t('admin.nav.notifications') }}</a>
+          <a class="item" :href="appPath('/admin/marketing')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9h5l12-5v16L8 15H3zM8 9v6M5 15l2 6h4l-2-6M21 10a2 2 0 0 1 0 4"/></svg>
+            {{ t('admin.nav.marketing') }}</a>
           <a class="item" :href="appPath('/admin/diagnostics')" :class="{ 'is-active': isActive('diagnostics') }"
              :aria-current="isActive('diagnostics') ? 'page' : null" @click.prevent="go('/admin/diagnostics')">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/></svg>

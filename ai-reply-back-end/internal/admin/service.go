@@ -17,6 +17,11 @@ import (
 	"github.com/aireply/ai-reply-back-end/internal/traits"
 )
 
+const (
+	AdminRole    = "admin"
+	MarketerRole = "marketer"
+)
+
 // Events — әкімші әрекетінен кейінгі оқиғалар (хабарлама қабаты іске асырады).
 // The call never fails the admin action: the implementation logs its own errors.
 type Events interface {
@@ -54,6 +59,9 @@ func (s *Service) Bootstrap(ctx context.Context) error {
 		return nil
 	}
 	if existing, err := s.repo.AdminByEmail(ctx, email); err == nil {
+		if existing.Role != AdminRole {
+			return errors.New("bootstrap admin address belongs to a non-admin account")
+		}
 		return s.rotatePassword(ctx, existing)
 	} else if !errors.Is(err, domain.ErrNotFound) {
 		return err
@@ -63,7 +71,7 @@ func (s *Service) Bootstrap(ctx context.Context) error {
 		return err
 	}
 	admin, err := s.repo.CreateAdmin(ctx, domain.AdminUser{
-		Email: email, Name: "Administrator", PasswordHash: hash, Role: "admin", Locale: "ru",
+		Email: email, Name: "Administrator", PasswordHash: hash, Role: AdminRole, Locale: "ru",
 	})
 	if err != nil {
 		return err
@@ -108,6 +116,15 @@ type Session struct {
 // audited with the IP; the password never is, and an address that is not an
 // admin is not recorded either (people type passwords into the e-mail field).
 func (s *Service) Login(ctx context.Context, email, password, ip, userAgent string) (Session, error) {
+	return s.login(ctx, email, password, ip, userAgent, true)
+}
+
+// LoginSimulator must never issue a session for a marketing-only account.
+func (s *Service) LoginSimulator(ctx context.Context, email, password, ip, userAgent string) (Session, error) {
+	return s.login(ctx, email, password, ip, userAgent, false)
+}
+
+func (s *Service) login(ctx context.Context, email, password, ip, userAgent string, allowMarketer bool) (Session, error) {
 	email = strings.ToLower(strings.TrimSpace(email))
 	admin, err := s.repo.AdminByEmail(ctx, email)
 	if err != nil {
@@ -126,10 +143,13 @@ func (s *Service) Login(ctx context.Context, email, password, ip, userAgent stri
 		s.Audit(ctx, admin, ip, "admin.login_failed", "admin_user", admin.ID, map[string]any{"reason": "disabled"})
 		return Session{}, domain.ErrAccountDisabled
 	}
+	if admin.Role != AdminRole && !(allowMarketer && admin.Role == MarketerRole) {
+		s.Audit(ctx, admin, ip, "admin.login_failed", "admin_user", admin.ID, map[string]any{"reason": "role"})
+		return Session{}, domain.ErrUnauthorized
+	}
 
 	token := traits.RandomToken(32)
-	sess, err := s.repo.CreateAdminSession(ctx, repository.AdminSession{
-		AdminID:   admin.ID,
+	sess, err := s.repo.CreateAdminSession(ctx, admin, repository.AdminSession{
 		TokenHash: auth.HashToken(s.cfg.Auth.AccessSecret, token),
 		CSRFToken: traits.RandomToken(16),
 		ExpiresAt: s.clock.Now().Add(s.cfg.Admin.SessionTTL),

@@ -70,6 +70,18 @@
           <div><h2 id="cabinet-overview-title" tabindex="-1">{{call .T "account.overview.greeting"}}</h2><p id="cabinet-greeting" class="cabinet-lede"></p></div>
           <nav class="cabinet-actions" aria-label="{{call .T "account.actions.title"}}"><a class="btn btn-primary btn-sm" href="#billing">{{call .T "account.top_up"}}</a><a class="btn btn-ghost btn-sm" href="#profile" data-feature="ai_context" hidden>{{call .T "account.actions.profile"}}</a><a class="btn btn-ghost btn-sm" href="#apps">{{call .T "account.actions.apps"}}</a></nav>
         </div>
+        {{if .Giveaway}}
+        <section class="cabinet-card" id="giveaway-join" hidden>
+          <h3>1 000 000 ₸ пользователям Reply AI Pro</h3>
+          <p>Для участия нужна месячная или годовая подписка Pro, оформленная в период акции. Казахстан, 18+.</p>
+          <p><a class="account-link" href="{{.BasePath}}/giveaway#rules" target="_blank" rel="noopener">Официальные условия участия</a></p>
+          <form><label><input type="checkbox" required> Я ознакомился(-ась) с условиями участия и принимаю их. Мне исполнилось 18 лет, я проживаю в Казахстане.</label>
+          <p><button class="btn btn-primary" type="submit">Принять условия</button></p></form>
+          <p role="status"></p>
+          <p class="cabinet-muted">Можно отдельно получать push-уведомления о розыгрыше и результатах. Для доставки разрешите предложения в настройках Reply AI. Участие в акции от этого не зависит.</p>
+          <button class="btn btn-ghost btn-sm" id="giveaway-push" type="button"></button>
+        </section>
+        {{end}}
         <dl class="cabinet-tiles">
           <div class="cabinet-card cabinet-tile"><dt>{{call .T "account.available"}}</dt><dd><span id="cabinet-tile-available" class="cabinet-tile-value">—</span><span id="cabinet-tile-available-note" class="cabinet-tile-note"></span></dd></div>
           <div class="cabinet-card cabinet-tile"><dt>{{call .T "account.overview.plan"}}</dt><dd><span id="cabinet-tile-plan" class="cabinet-tile-value cabinet-tile-text">—</span><span id="cabinet-tile-plan-note" class="cabinet-tile-note"></span></dd></div>

@@ -15,6 +15,7 @@ import (
 var accountRecipients = []string{"friend", "client", "colleague", "partner"}
 
 type accountView struct {
+	Giveaway bool
 	baseView
 	Boot        template.JS
 	AccountBoot template.JS
@@ -78,6 +79,10 @@ func (s *Server) renderAccount(w http.ResponseWriter, r *http.Request, paymentPa
 		PlayStoreURL:     storePageURL(s.cfg.App.PlayStoreURL, "https://play.google.com/"),
 		MacOSAvailable:   s.cfg.App.MacOSInstallerURL() != "",
 		WindowsAvailable: s.cfg.App.WindowsInstallerURL() != "",
+	}
+	if !paymentPage && locale == "ru" && s.marketing != nil {
+		p, err := s.marketing.Page(r.Context())
+		view.Giveaway = err == nil && p.Published
 	}
 	if paymentPage && s.catalog != nil {
 		published, err := s.catalog.Published(r.Context())

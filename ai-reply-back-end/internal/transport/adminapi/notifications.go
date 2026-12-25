@@ -124,6 +124,15 @@ func (s *Server) handleCampaignCreate(w http.ResponseWriter, r *http.Request) {
 	}
 	adminUser := adminFrom(r.Context())
 	key := strings.TrimSpace(r.Header.Get("Idempotency-Key"))
+	// The isolated marketing workspace owns these namespaces. Its listings never include general campaigns.
+	if strings.HasPrefix(key, "mkt:") || strings.HasPrefix(key, "test:") {
+		httpx.Fail(w, domain.InvalidField("idempotency_key", "reserved"))
+		return
+	}
+	if _, reserved := body.Data["marketing_image"]; reserved {
+		httpx.Fail(w, domain.InvalidField("data.marketing_image", "use the giveaway campaign editor"))
+		return
+	}
 	if body.Send {
 		// A retry of a create that already queued its campaign queues nothing:
 		// it does not use the send budget and gets the first answer back.
@@ -252,7 +261,10 @@ func (s *Server) allow(w http.ResponseWriter, key string, limit int, window time
 // емес, тек саны (толық сүзгі науқанның өзінде сақталады).
 func auditAudience(f domain.AudienceFilter) map[string]any {
 	out := map[string]any{}
-	for key, value := range map[string]string{"segment": f.Segment, "subscription": f.Subscription, "quota": f.Quota,
+	if f.Giveaway {
+		out["giveaway"] = true
+	}
+	for key, value := range map[string]string{"pro": f.Pro, "segment": f.Segment, "subscription": f.Subscription, "quota": f.Quota,
 		"diagnostics": f.Diagnostics} {
 		if value != "" {
 			out[key] = value
@@ -294,7 +306,7 @@ func (s *Server) campaignDTO(v notifications.CampaignView) map[string]any {
 	return map[string]any{
 		"id": c.ID, "name": c.Name, "title": titles, "body": bodies, "fallback_locale": c.FallbackLocale,
 		"category": c.Category, "link": c.Link, "data": data, "audience": c.Audience, "status": c.Status,
-		"created_by": c.CreatedBy, "created_by_email": c.CreatedByEmail,
+		"schedule": v.Schedule, "created_by": c.CreatedBy, "created_by_email": c.CreatedByEmail,
 		"recipient_count": c.RecipientCount, "device_count": c.DeviceCount,
 		"created_at":            c.CreatedAt.In(loc).Format("2006-01-02 15:04"),
 		"queued_at":             optionalTime(c.QueuedAt, loc),

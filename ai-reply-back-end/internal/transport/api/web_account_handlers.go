@@ -67,6 +67,10 @@ func (s *Server) RegisterWebAccount(mux *http.ServeMux, bank *bcc.CheckoutServic
 	// (docs/web-cabinet-ai-context.md §5.4).
 	readLimit := middleware.RateLimit(s.limiter, "web_account_read", 60, time.Minute, userKey)
 	saveLimit := middleware.RateLimit(s.limiter, "web_ai_context_save", 30, time.Minute, userKey)
+	if s.marketing != nil {
+		mux.Handle("GET /account/api/giveaway", a.headers(a.requireSession(readLimit(http.HandlerFunc(a.giveaway)))))
+		mux.Handle("POST /account/api/giveaway", post(a.requireSession(saveLimit(http.HandlerFunc(a.giveaway)))))
+	}
 	if s.aiContext != nil {
 		mux.Handle("GET /account/api/ai-context", a.headers(a.requireSession(readLimit(http.HandlerFunc(a.getAIContext)))))
 		mux.Handle("POST /account/api/ai-context", post(a.requireSession(saveLimit(http.HandlerFunc(a.saveAIContext)))))

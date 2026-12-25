@@ -123,6 +123,7 @@ type fcmAndroid struct {
 }
 
 type fcmAndroidNotification struct {
+	Image        string `json:"image,omitempty"`
 	ChannelID    string `json:"channel_id,omitempty"`
 	Tag          string `json:"tag,omitempty"`
 	DefaultSound bool   `json:"default_sound,omitempty"`
@@ -161,6 +162,10 @@ func buildFCMMessage(token string, msg Message, now time.Time) fcmRequest {
 		Notification: &fcmAndroidNotification{
 			ChannelID: channel, Tag: msg.CollapseID, DefaultSound: true,
 		},
+	}
+	// A single first-party asset, never an arbitrary URL from campaign data.
+	if banner := msg.Data["marketing_image"]; msg.Category == "marketing" && (banner == "https://ai-reply.kz/static/giveaway.jpg" || banner == "https://ai-reply.kz/sandbox/static/giveaway.jpg") {
+		android.Notification.Image = banner
 	}
 	headers := map[string]string{"apns-push-type": "alert", "apns-priority": apnsPriority}
 	if id := collapseID(msg.CollapseID); id != "" {

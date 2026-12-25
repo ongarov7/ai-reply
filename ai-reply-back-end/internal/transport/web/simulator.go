@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/aireply/ai-reply-back-end/internal/admin"
 	"github.com/aireply/ai-reply-back-end/internal/domain"
 	"github.com/aireply/ai-reply-back-end/internal/localization"
 	"github.com/aireply/ai-reply-back-end/internal/simulator"
@@ -24,7 +25,7 @@ const simulatorCSRFCookie = "aireply_sim_csrf"
 func (s *Server) handleSimulatorLoginForm(w http.ResponseWriter, r *http.Request) {
 	// Сессиясы барды бірден ішке жіберу — көрсетілім алдында артық қадам жоқ.
 	if cookie, err := r.Cookie(s.cfg.Admin.CookieName); err == nil {
-		if _, _, err := s.admin.Authenticate(r.Context(), cookie.Value); err == nil {
+		if actor, _, err := s.admin.Authenticate(r.Context(), cookie.Value); err == nil && actor.Role == admin.AdminRole {
 			http.Redirect(w, r, "/simulator", http.StatusSeeOther)
 			return
 		}
@@ -59,7 +60,7 @@ func (s *Server) handleSimulatorLogin(w http.ResponseWriter, r *http.Request) {
 	if !s.allowLoginFor(w, r, r.FormValue("email")) {
 		return
 	}
-	session, err := s.admin.Login(r.Context(), r.FormValue("email"), r.FormValue("password"),
+	session, err := s.admin.LoginSimulator(r.Context(), r.FormValue("email"), r.FormValue("password"),
 		clientIP(r, s.cfg.App.TrustProxy), r.UserAgent())
 	if err != nil {
 		if errors.Is(err, domain.ErrUnauthorized) {
@@ -98,6 +99,10 @@ func (s *Server) simulatorGuard(next http.HandlerFunc) http.Handler {
 		if err != nil {
 			s.clearCookie(w)
 			http.Redirect(w, r, "/simulator/login", http.StatusSeeOther)
+			return
+		}
+		if adminUser.Role != admin.AdminRole {
+			http.Error(w, "forbidden", http.StatusForbidden)
 			return
 		}
 		ctx := withAdmin(r.Context(), adminUser, session)
