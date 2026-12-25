@@ -224,7 +224,7 @@ track, а тестерам говорят закрыть приложение и
 { "features": { "email_otp": true, "whatsapp_otp": true, "whatsapp_link": true, "google_sign_in": true, "apple_sign_in": true, "compose": true,
                 "reply_preferences": true, "sender_profile": true, "instruction_polish": true,
                 "voice_transcription": true,
-                "product_events": true, "installations": true, "push_notifications": true,
+                "product_events": true, "installations": true, "push_notifications": true, "notification_inbox": true,
                 "preferred_language": true, "purchases": false, "ai_reports": true, "account_deletion": true,
                 "welcome_bonus": true, "credits": true, "idempotent_generation": true,
                 "permission_diagnostics": true, "push_reminders": false, "support_chat": true,
@@ -574,6 +574,7 @@ FCM-токене, смене языка, разрешения или внутр�
       "category": "marketing",
       "type": "campaign",
       "link": "https://ai-reply.kz/app",
+      "button": "details",
       "created_at": "2026-12-26T09:00:00Z",
       "read_at": null
     }
@@ -635,6 +636,28 @@ FCM-токене, смене языка, разрешения или внутр�
   Важные — `account`, `subscription`, `security`.
 - Дополнительные поля `conversation_id` для ответа оператора и
   `marketing_image` для баннера сохраняются. Без картинки показывается текст.
+
+#### Кнопка в push и истории
+
+Поле `button` необязательно. Один код в `data.button` и в объекте истории.
+Текст локализует клиент. И кнопка, и нажатие на уведомление открывают
+один проверенный `link`. Кнопка не содержит второго адреса. При отсутствии
+или неизвестном коде сохраняется обычная обработка уведомления.
+
+| Код | Подпись (ru) | Назначение |
+|---|---|---|
+| `open` | Открыть | Любая разрешённая ссылка |
+| `details` | Подробнее | Любая разрешённая ссылка |
+| `pro` | Посмотреть Pro | Только `aireply://purchase` |
+| `subscribe` | Оформить Pro | Только `aireply://purchase` |
+| `rules` | Условия акции | Только страница `/giveaway` своего окружения |
+
+В iOS 1.3.8 (57) для раскрытого уведомления `aps.category` содержит
+`REPLY_AI_` и код в верхнем регистре, например `REPLY_AI_SUBSCRIBE`.
+`aps.thread-id` и `data.category` сохраняют категорию сообщения.
+На Android код доступен обработчику FCM. Отрисовка действия на конкретной
+версии Android требует поддержки в клиенте. Обе кнопки Pro открывают
+магазин в приложении. Покупку пользователь подтверждает отдельно.
 
 #### Ссылки в push и истории
 
@@ -1403,6 +1426,7 @@ credits, admin, packs, pass { expires_at, remaining } | null, remaining_total }`
 |---|---|---|
 | GET | `/notifications` | состояние (`status: { enabled, worker, fcm, email, link_hosts }`) и справочники формы: категории кампаний (`subscription`, `system`, `marketing`), экраны, языки (`content_locales`, `required_locales`, `fallback_locale: "ru"`), сегменты, фильтры, платформы, каналы, типы, лимиты |
 | POST | `/notifications/audience/preview` | `{ audience, category }` → `{ preview: { matched_users, matched_devices, users, devices, android, ios, by_language, by_platform, exclusions, empty_reason, records, unresolved }, audience }`; только считает, 30 в минуту на админа |
+| POST | `/notifications/test` | Как создание кампании с ключом идемпотентности. Сервер заменяет аудиторию на аккаунт с почтой текущего администратора и сохраняет ограничения акции. До 12 проверок в час |
 | GET | `/notifications/campaigns?status=&page=&limit=` | список с live-статистикой |
 | POST | `/notifications/campaigns` | создать (и при `send: true` — отправить); заголовок `Idempotency-Key` обязателен |
 | GET | `/notifications/campaigns/{id}` | кампания + `stats` (в т.ч. `by_language`) + `errors: [{ code, count }]` |
@@ -1445,7 +1469,7 @@ credits, admin, packs, pass { expires_at, remaining } | null, remaining_total }`
 { "name": "Осенняя новость", "category": "marketing", "fallback_locale": "ru",
   "title": { "kk": "Жаңалық", "ru": "Новость", "en": "News", "uz": "" },
   "body":  { "kk": "Жаңа мүмкіндік", "ru": "Новая функция", "en": "A new feature", "uz": "" },
-  "link": "aireply://compose", "data": {},
+  "link": "aireply://compose", "button": "open", "data": {},
   "audience": { "segment": "paid", "plan_ids": [], "subscription": "", "platforms": ["ios"],
                 "languages": ["kk", "ru"], "quota": "", "user_ids": [], "emails": [] },
   "send": false }
@@ -1461,8 +1485,16 @@ credits, admin, packs, pass { expires_at, remaining } | null, remaining_total }`
   `languages` (язык уведомления), `quota` (`has_remaining` | `near_exhaustion` | `exhausted`,
   сегодняшний остаток по тому же порогу, что `quota_low`), `user_ids` + `emails` (≤ 500 вместе,
   конкретные люди). Неизвестное значение → `400` с `details.field` (`audience.segment`, …).
-- `category` — `subscription`, `system` или `marketing` (по умолчанию). `security` и `account`
-  только для событий самого сервера: в кампании и предпросмотре → `400`, `details.field = category`.
+- Для произвольных текстов доступна только категория `marketing` (по умолчанию).
+  Справочник и расчёт аудитории также сохраняют `subscription` и `system`.
+  Служебные напоминания создаёт сервер из шаблонов через `/notifications/reminders`.
+- В обеих панелях `button` задаётся на верхнем уровне запроса. Несовместимость
+  с `link` даёт 400. В ответе администратора код хранится в `data.button`,
+  в ответе маркетолога — в `button`. Передавать свой `data.button`,
+  `data.marketing_image` или `data.conversation_id` в кампании нельзя.
+- `image: true`, ссылка на правила и признаки розыгрыша в тексте включают
+  `audience.giveaway`. Требуются опубликованная акция и два согласия.
+  При копировании и тесте действуют те же проверки.
 - `data` — до 10 строк, ключ `^[a-z][a-z0-9_]{0,31}$`. Служебные ключи (`nid`, `did`, `type`,
   `category`, `link`, `from`, `message_type`, …) и всё, что начинается с `google` или `gcm`
   (FCM отклонил бы сообщение целиком) → `400`, `details.field = data.<ключ>`.
@@ -1475,7 +1507,9 @@ credits, admin, packs, pass { expires_at, remaining } | null, remaining_total }`
   адресов и id), `campaign.send`, `campaign.cancel`.
 - У отменённой кампании итог тоже сохраняется в `final_stats`, когда её последняя отправка
   записана: после удаления доставок по сроку хранения статистика остаётся.
-- «Принято провайдером» (`provider_accepted`) — не «прочитано»: открытие видно только по `opened_at`.
+- `stats.provider_accepted` показывает принятые провайдером доставки,
+  `stats.opened` — открытия push, `stats.read` — число аккаунтов, прочитавших
+  сообщение. Прочтение с другого устройства повторно не засчитывается.
 
 Ни один admin-эндпоинт не отдаёт текст сообщений — такой функции нет (исключение — текст
 ответа в жалобе, который человек сам решил отправить, `GET /reports`).
