@@ -79,7 +79,8 @@ final class NotificationInbox {
     private var reload = false
     private var firstPageSize: Int?
     private var firstCursor: String?
-    private var pendingTap: (payload: NotificationPayload, date: Date)?
+    // nil payload is a request for the current account's history only.
+    private var pendingTap: (payload: NotificationPayload?, date: Date)?
     private var recentTaps: [String] = []
     private var failedRead: (id: String, through: Bool)?
     private var lastRead: Task<Void, Never>?
@@ -113,7 +114,12 @@ final class NotificationInbox {
         if let tap = pendingTap {
             pendingTap = nil
             if now().timeIntervalSince(tap.date) <= AppRouter.pendingLifetime {
-                resolve(tap.payload)
+                if let payload = tap.payload {
+                    resolve(payload)
+                } else if isAvailable {
+                    // The first page is already being requested by connect.
+                    navigate?(.screen(.inbox))
+                }
             }
         }
     }
@@ -151,6 +157,17 @@ final class NotificationInbox {
             cache.clear()
         }
         Task { await refresh() }
+    }
+
+    /// Refresh the server count after a foreground push or scene activation.
+    /// Notification text or an APNs badge never changes the account count.
+    func requestRefresh() {
+        guard isAvailable else { return }
+        let generation = session
+        Task {
+            guard session == generation else { return }
+            await refresh()
+        }
     }
 
     func refresh() async {
@@ -279,11 +296,19 @@ final class NotificationInbox {
             guard !recentTaps.contains(key) else { return false }
             recentTaps = Array((recentTaps + [key]).suffix(64))
         }
+        // A plain FCM alert has no matching account record. It can only
+        // open history. Don't retain a link, text or sender across sign-in.
+        let bound = payload.notificationID == nil ? nil : payload
         guard owner != nil else {
-            pendingTap = (payload, now())
+            pendingTap = (bound, now())
             return true
         }
-        resolve(payload)
+        if let bound {
+            resolve(bound)
+        } else if isAvailable {
+            requestRefresh()
+            navigate?(.screen(.inbox))
+        }
         return true
     }
 
@@ -299,8 +324,7 @@ final class NotificationInbox {
             }
             return
         }
-        guard let id = payload.notificationID else { navigate?(.unavailable); return }
-        open(id: id, fromPush: true)
+        if let id = payload.notificationID { open(id: id, fromPush: true) }
     }
 
     func open(id: String, fromPush: Bool = false) {

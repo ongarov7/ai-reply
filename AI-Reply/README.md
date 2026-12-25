@@ -682,7 +682,7 @@ Behaviour:
 * **Permission.** Never asked at launch. Home shows a soft card to a signed-in
   user while it is undetermined; Settings ▸ Notifications has the iOS status,
   the in-app switch and the account's categories (security always on).
-* **Inbox.** Home shows a bell with the account's unread count when the
+* **Inbox.** Home shows a bell at the top left with the account's unread count when the
   backend advertises `features.notification_inbox`. The list uses authenticated
   `GET /api/v1/me/notifications` on sign-in, foreground, receipt and refresh.
   It keeps one page in protected app-private Caches, scoped by account and
@@ -698,6 +698,10 @@ Behaviour:
   unknown notification or any offer, an authenticated single-item GET checks
   ownership and current eligibility before opening. The absence of a link
   opens the message itself. An unavailable page offers a return to the list.
+  A plain alert without `nid`, such as a Firebase console test, opens and
+  refreshes the signed-in account's history. Its alert text, link and APNs
+  badge never become local history or change the account's unread count.
+  No individual read or delivery click is reported for that alert.
 * **Actions.** A message can select a localized foreground action using its
   `button` field. The supported values are `open`, `pro`, `details`, `rules`
   and `subscribe`. APNs uses the matching upper-case category prefixed with

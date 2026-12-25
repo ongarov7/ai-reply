@@ -188,6 +188,75 @@ final class NotificationInboxTests: XCTestCase {
         XCTAssertEqual(destinations, [.screen(.templates), .screen(.templates)])
     }
 
+    func testFCMAlertWithoutDataOpensRefreshedHistoryWithNoAutomaticRead() async {
+        let api = InboxStub([item("old")])
+        let inbox = connected(api)
+        let router = AppRouter()
+        router.mainInterfaceDidAppear()
+        router.scenePhaseDidChange(.active)
+        inbox.navigate = { router.open($0, fromNotification: true) }
+        await eventually { inbox.unreadCount == 1 }
+        await api.replace(first: [item("new"), item("old")])
+        let alert = NotificationPayload(userInfo: [
+            "aps": ["alert": ["title": "Personal", "body": "Test"], "badge": 90],
+            "gcm.message_id": "firebase-console"
+        ])
+        XCTAssertNil(alert.notificationID)
+        XCTAssertTrue(inbox.tapped(alert))
+        XCTAssertEqual(router.path, [.inbox])
+        await eventually { inbox.unreadCount == 2 }
+        XCTAssertEqual(inbox.items.map(\.id), ["new", "old"])
+        XCTAssertNil(inbox.issue)
+        let calls = await api.calls
+        XCTAssertEqual(calls, ["page:", "page:"])
+    }
+
+    func testUnboundPushRetainsOnlyARequestForHistoryAcrossSignIn() async {
+        let current = item("current")
+        let api = InboxStub([current])
+        let inbox = NotificationInbox(transport: api, cache: InboxCache(directory: nil))
+        var destinations: [DeepLinkDestination] = []
+        inbox.navigate = { destinations.append($0) }
+        let alert = NotificationPayload(userInfo: [
+            "aps": ["alert": "Previous account's message"], "nid": "  ",
+            "did": "delivery", "link": "https://ai-reply.kz/giveaway", "button": "rules"
+        ])
+        XCTAssertTrue(inbox.tapped(alert))
+        XCTAssertTrue(destinations.isEmpty)
+        XCTAssertTrue(inbox.items.isEmpty)
+        inbox.connect(userID: "new-owner", environment: site, supported: true)
+        await eventually { inbox.items == [current] }
+        XCTAssertEqual(destinations, [.screen(.inbox)])
+        let calls = await api.calls
+        XCTAssertEqual(calls, ["page:"])
+        inbox.disconnect()
+        inbox.connect(userID: "another", environment: site, supported: false)
+        inbox.tapped(NotificationPayload(link: "aireply://purchase"))
+        XCTAssertEqual(destinations, [.screen(.inbox)])
+        XCTAssertTrue(inbox.items.isEmpty)
+        XCTAssertEqual(inbox.unreadCount, 0)
+    }
+
+    func testBellRefreshesFromServerOnForegroundPushAndReactivationAndAfterReading() async {
+        let first = item("first"), second = item("second"), third = item("third")
+        let api = InboxStub([first])
+        let inbox = connected(api)
+        await eventually { inbox.unreadCount == 1 }
+        await api.replace(first: [second, first])
+        inbox.requestRefresh()
+        await eventually { inbox.unreadCount == 2 }
+        // The count includes unread messages beyond the first page.
+        await api.replace(first: [third, second], second: [first])
+        inbox.requestRefresh()
+        await eventually { inbox.unreadCount == 3 }
+        XCTAssertEqual(inbox.items.count, 2)
+        inbox.open(id: third.id)
+        await eventually { inbox.unreadCount == 2 && !inbox.isSaving }
+        inbox.readAll(through: third.id)
+        await eventually { inbox.unreadCount == 0 && !inbox.isSaving }
+        XCTAssertTrue(inbox.items.allSatisfy { $0.readAt != nil })
+    }
+
     func testMissingLinkOpensMessageAndUnknownPushCannotRoute() async {
         let note = item("note")
         let inbox = connected(InboxStub([note]))

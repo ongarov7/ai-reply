@@ -225,7 +225,7 @@ final class AppServices {
         requestInstallationSync(routine: true)
         // A purchase the server had not confirmed yet is sent again.
         Task { await purchases.processUnfinished() }
-        Task { await inbox.refresh() }
+        inbox.requestRefresh()
         // An operator may have answered meanwhile.
         Task { await support.refresh() }
     }
@@ -234,7 +234,7 @@ final class AppServices {
     /// banner: an operator's reply is not bannered over the chat itself,
     /// which shows it at once.
     func notificationWillPresent(_ payload: NotificationPayload) -> Bool {
-        Task { await inbox.refresh() }
+        inbox.requestRefresh()
         guard payload.isSupportReply else { return true }
         return support.replyArrived()
     }
@@ -262,7 +262,9 @@ final class AppServices {
 
     /// A notification was tapped (or, in DEBUG with auto-open, arrived).
     func notificationOpened(_ payload: NotificationPayload) {
-        guard inbox.tapped(payload) else { return }
+        // A plain alert opens the current account's list. It cannot claim a
+        // delivery click, a support conversation or an individual read.
+        guard inbox.tapped(payload), payload.notificationID != nil else { return }
         #if DEBUG
         if DebugLaunchOptions.sampleInbox { return }
         #endif
