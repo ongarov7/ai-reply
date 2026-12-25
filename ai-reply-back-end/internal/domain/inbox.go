@@ -11,6 +11,7 @@ type InboxItem struct {
 	Category  string     `json:"category"`
 	Type      string     `json:"type"`
 	Link      *string    `json:"link"`
+	Button    string     `json:"button,omitempty"`
 	CreatedAt time.Time  `json:"created_at"`
 	ReadAt    *time.Time `json:"read_at"`
 }

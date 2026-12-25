@@ -68,7 +68,7 @@ func (s *Server) marketingPreview(w http.ResponseWriter, r *http.Request) {
 
 func marketingDTO(v notifications.CampaignView) map[string]any {
 	c := v.Campaign
-	return map[string]any{"id": c.ID, "name": c.Name, "text": c.Content, "fallback": c.FallbackLocale, "link": c.Link,
+	return map[string]any{"id": c.ID, "name": c.Name, "text": c.Content, "fallback": c.FallbackLocale, "link": c.Link, "button": c.Data["button"],
 		"audience": marketingAudience{Giveaway: c.Audience.Giveaway, Pro: c.Audience.Pro, Platforms: c.Audience.Platforms, Languages: c.Audience.Languages},
 		"status":   c.Status, "stats": v.Stats, "schedule": v.Schedule, "recipients": c.RecipientCount,
 		"created": c.CreatedAt, "queued": c.QueuedAt, "image": c.Data["marketing_image"] != ""}
@@ -98,6 +98,7 @@ func (s *Server) marketingCreate(w http.ResponseWriter, r *http.Request) {
 		Fallback    string            `json:"fallback"`
 		Audience    marketingAudience `json:"audience"`
 		Link        string            `json:"link"`
+		Button      string            `json:"button"`
 		Image       bool              `json:"image"`
 	}
 	if err := httpx.Decode(w, r, 32768, &body); err != nil {
@@ -110,7 +111,7 @@ func (s *Server) marketingCreate(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, domain.InvalidField("idempotency_key", "invalid"))
 		return
 	}
-	in := notifications.CampaignInput{Name: body.Name, Category: domain.CategoryMarketing, FallbackLocale: body.Fallback, Title: body.Title, Body: body.Body, Link: body.Link, Audience: body.Audience.filter()}
+	in := notifications.CampaignInput{Name: body.Name, Category: domain.CategoryMarketing, FallbackLocale: body.Fallback, Title: body.Title, Body: body.Body, Link: body.Link, Button: body.Button, Audience: body.Audience.filter()}
 	if body.Image {
 		in.Audience.Giveaway = true
 		// This fixed, pre-optimised banner is shipped with the website. No tracking URLs.

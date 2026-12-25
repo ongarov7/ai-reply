@@ -162,6 +162,15 @@ func (s *Service) validateCampaign(in CampaignInput) (map[string]domain.Localize
 	if err != nil {
 		return nil, "", Content{}, err
 	}
+	if _, reserved := envelope.Data["button"]; reserved {
+		return nil, "", Content{}, domain.InvalidField("data.button", "use the button field")
+	}
+	if !domain.ValidNotificationButton(in.Button, envelope.Link) {
+		return nil, "", Content{}, domain.InvalidField("button", "select a button compatible with the link")
+	}
+	if in.Button != "" {
+		envelope.Data["button"] = in.Button
+	}
 	if !domain.IsCampaignCategory(envelope.Category) {
 		return nil, "", Content{}, domain.InvalidField("category", "not allowed for campaigns")
 	}

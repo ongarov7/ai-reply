@@ -68,7 +68,7 @@ test('admin: copied URL, banner, filters and dedicated self-test do not change t
   const link = 'https://ai-reply.kz/sandbox/giveaway?lang=ru';
   const { form, requests } = adminEditor('/sandbox', {
     link, category: 'marketing', name: 'Кампания', audience: { platforms: ['android'], languages: ['ru'], plan_ids: ['plan'] },
-    fallback_locale: 'ru', title: { ru: 'Новости' }, body: { ru: 'Текст' }, data: { marketing_image: '/static/giveaway.jpg' },
+    fallback_locale: 'ru', title: { ru: 'Новости' }, body: { ru: 'Текст' }, data: { marketing_image: '/static/giveaway.jpg', button: 'rules' },
   });
   assert.equal(form.form.linkType, 'url');
   assert.equal(form.checkedLink, link);
@@ -84,6 +84,7 @@ test('admin: copied URL, banner, filters and dedicated self-test do not change t
   assert.equal(requests[0].headers['X-CSRF-Token'], 'fixture');
   assert.equal(requests[0].body.send, undefined);
   assert.equal(requests[0].body.link, link);
+  assert.equal(requests[0].body.button, 'rules');
   assert.equal(form.confirming, false);
   await form.submit(true);
   assert.equal(requests.length, 1);
@@ -91,6 +92,7 @@ test('admin: copied URL, banner, filters and dedicated self-test do not change t
   await Promise.all([form.submit(true), form.submit(true)]);
   assert.equal(requests.length, 2);
   assert.equal(requests[1].body.link, link);
+  assert.equal(requests[1].body.button, 'rules');
   assert.notEqual(requests[0].headers['Idempotency-Key'], requests[1].headers['Idempotency-Key']);
   assert.deepEqual(requests[1].body.audience, { giveaway: true, platforms: ['android'], languages: ['ru'], plan_ids: ['plan'] });
 });
@@ -144,6 +146,7 @@ test('shared previews compile for both Vue delimiters, contain text only on iPho
     const render = context.Vue.compile(component.template, { delimiters, decodeEntities: text => text });
     const props = { title: '<b>Title</b>', body: 'Body', image: true, base: '/sandbox', broken: false,
       now: 'now', language: 'ru', missingImage: 'missing' };
+    Object.defineProperty(props, 'buttonLabel', { get: component.computed.buttonLabel });
     const cards = () => Array.from(render(props, []).children[0].children, node => node.children[1]);
     function find(node, cls) {
       if (node.props?.class === cls) return node;
@@ -153,11 +156,42 @@ test('shared previews compile for both Vue delimiters, contain text only on iPho
     assert.equal(ios.children.find(item => item.type === 'strong').props.textContent, props.title);
     assert.equal(find(android, 'sample-copy').props.textContent, props.body);
     assert.equal(find(ios, 'sample-image'), undefined);
+    assert.equal(find(ios, 'sample-action'), undefined);
+    props.button = 'subscribe';
+    for (const sample of cards()) assert.equal(find(sample, 'sample-action').props.textContent, 'Оформить Pro');
+    props.language = 'en';
+    assert.equal(find(cards()[0], 'sample-action').props.textContent, 'Subscribe to Pro');
     const image = find(android, 'sample-image');
     assert.equal(image.props.src, '/sandbox/static/giveaway.jpg');
     image.props.onError();
     const fallback = cards()[1];
     assert.equal(find(fallback, 'sample-fallback').props.textContent, 'missing');
     assert.equal(find(fallback, 'sample-copy').props.textContent, props.body);
+  }
+});
+
+test('admin: both Pro actions select native purchase, rules respect the environment, custom data cannot override them', () => {
+  for (const prefix of ['', '/sandbox']) {
+    const { form } = adminEditor(prefix);
+    form.chooseButton('details');
+    assert.equal(form.payload.button, '');
+    for (const code of ['pro', 'subscribe']) {
+      form.chooseButton(code);
+      assert.equal(form.payload.button, code);
+      assert.equal(form.payload.link, 'aireply://purchase');
+      form.form.screen = 'subscription';
+      assert.equal(form.localProblem().field, 'button');
+      form.syncButton();
+      assert.equal(form.payload.button, '');
+    }
+    form.chooseButton('rules');
+    assert.equal(form.payload.link, 'https://ai-reply.kz' + prefix + '/giveaway');
+    assert.equal(form.payload.audience.giveaway, true);
+    assert.equal(form.payload.button, 'rules');
+    form.form.data = [{ key: 'button', value: 'pro' }];
+    assert.equal(form.localProblem().field, 'data.button');
+    form.form.linkType = '';
+    form.syncButton();
+    assert.equal(form.payload.button, '');
   }
 });

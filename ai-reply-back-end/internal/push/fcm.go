@@ -7,12 +7,14 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/aireply/ai-reply-back-end/internal/domain"
 	"github.com/aireply/ai-reply-back-end/internal/googleauth"
 )
 
@@ -141,6 +143,17 @@ type fcmAPNsPayload struct {
 type fcmAPS struct {
 	Sound    string `json:"sound,omitempty"`
 	ThreadID string `json:"thread-id,omitempty"`
+	Category string `json:"category,omitempty"`
+}
+
+// APNs category identifiers select the pre-registered localized iOS action.
+// The ordinary notification category stays in data.category and thread-id.
+var buttonCategories = map[string]string{
+	"open":      "REPLY_AI_OPEN",
+	"pro":       "REPLY_AI_PRO",
+	"subscribe": "REPLY_AI_SUBSCRIBE",
+	"details":   "REPLY_AI_DETAILS",
+	"rules":     "REPLY_AI_RULES",
 }
 
 // buildFCMMessage — HTTP v1 денесі. Жіберуде де, өлшем тексерісінде де қолданылады.
@@ -175,6 +188,16 @@ func buildFCMMessage(token string, msg Message, now time.Time) fcmRequest {
 		android.TTL = fmt.Sprintf("%ds", int64(msg.TTL/time.Second))
 		headers["apns-expiration"] = strconv.FormatInt(now.Add(msg.TTL).Unix(), 10)
 	}
+	aps := fcmAPS{Sound: "default", ThreadID: msg.Category}
+	if button, exists := msg.Data["button"]; exists {
+		if link := msg.Data["link"]; link != "" && domain.ValidNotificationButton(button, link) {
+			aps.Category = buttonCategories[button]
+		}
+		if aps.Category == "" {
+			msg.Data = maps.Clone(msg.Data)
+			delete(msg.Data, "button")
+		}
+	}
 	return fcmRequest{Message: fcmMessage{
 		Token:        token,
 		Notification: &fcmNotification{Title: msg.Title, Body: msg.Body},
@@ -182,7 +205,7 @@ func buildFCMMessage(token string, msg Message, now time.Time) fcmRequest {
 		Android:      android,
 		APNs: &fcmAPNs{
 			Headers: headers,
-			Payload: fcmAPNsPayload{APS: fcmAPS{Sound: "default", ThreadID: msg.Category}},
+			Payload: fcmAPNsPayload{APS: aps},
 		},
 	}}
 }

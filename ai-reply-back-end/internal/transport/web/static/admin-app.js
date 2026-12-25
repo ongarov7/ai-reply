@@ -158,7 +158,7 @@
 
   var FIELD_KEYS = {
     name: "admin.push.form.name", title: "admin.push.form.title", body: "admin.push.form.body",
-    category: "admin.push.form.category", link: "admin.push.form.link", data: "admin.push.form.data",
+    button: "admin.push.button.label", category: "admin.push.form.category", link: "admin.push.form.link", data: "admin.push.form.data",
     fallback_locale: "admin.push.form.fallback", idempotency_key: "admin.push.form.request",
     "audience.segment": "admin.push.audience.segment", "audience.plan_ids": "admin.push.audience.plans",
     "audience.subscription": "admin.push.audience.subscription", "audience.platforms": "admin.push.audience.platforms",
@@ -2099,7 +2099,8 @@
     t: t, tf: tf, nf: nf, go: navigate, shortID: shortID, langName: langName, platformName: platformName,
     campaignBadge: campaignBadge, deliveryBadge: deliveryBadge, pushBadge: pushBadge,
     permissionBadge: permissionBadge, pendingOf: pendingOf, adminName: adminName,
-    pairs: function (value) { return flatten(value, ""); },
+    buttonName: function (code) { return replyPushButtonName(code, state.locale); },
+    pairs: function (value) { return flatten(value, "").filter(function (p) { return p.key !== "button"; }); },
     userLink: function (id) { return appPath("/admin/users/" + encodeURIComponent(id)); },
     // target — жеткізу қайда кетті: пошта не құрылғы.
     target: function (d) {
@@ -2262,7 +2263,7 @@
       m: function () { return pushMeta(this.meta); },
       summary: function () { return audienceSummary(this.audience, this.plans); },
       canSend: function () { return !this.busy && !this.loading && !this.blocked && !this.error && !!this.preview && this.preview.devices > 0; },
-      dataPairs: function () { return flatten(this.content.data || {}, ""); }
+      dataPairs: function () { return this.pairs(this.content.data || {}); }
     },
     mounted: function () {
       this.load();
@@ -2306,6 +2307,7 @@
               <dt>{{ t('admin.push.form.category') }}</dt><dd>{{ t('admin.push.category.' + content.category) }}</dd>
               <dt>{{ t('admin.push.form.fallback') }}</dt><dd>{{ langName(content.fallback_locale) }}</dd>
               <dt>{{ t('admin.push.form.link') }}</dt><dd class="mono">{{ content.link || '—' }}</dd>
+              <template v-if="content.button"><dt>{{ t('admin.push.button.label') }}</dt><dd>{{ buttonName(content.button) }}</dd></template>
               <dt>{{ t('admin.push.form.data') }}</dt>
               <dd><ul class="meta-list" v-if="dataPairs.length"><li v-for="p in dataPairs" :key="p.key">
                 <span class="k">{{ p.key }}:</span> <span class="v">{{ p.value }}</span></li></ul><span v-else>—</span></dd>
@@ -2399,7 +2401,7 @@
       var form = {
         name: "", category: "marketing", fallback: m.fallback_locale || m.content_locales[0],
         title: title, body: body, linkType: "", screen: m.screens[0], url: "", data: [],
-        giveaway: false, image: false
+        giveaway: false, image: false, button: ""
       };
       var web = replyPushPolicy(basePath, boot.push_policy);
       if (this.initial) {
@@ -2415,10 +2417,11 @@
           form.linkType = "url";
           form.url = link;
         }
+        form.button = c.data?.button || "";
         form.image = !!(c.data && c.data.marketing_image);
         form.giveaway = !!a.giveaway || form.image || web.giveaway(link) || web.mentions(form.name, title, body);
         Object.entries(c.data || {}).forEach(function ([key, value]) {
-          if (key !== "marketing_image") form.data.push({ id: ++dataRowSeq, key: key, value: value });
+          if (key !== "marketing_image" && key !== "button") form.data.push({ id: ++dataRowSeq, key: key, value: value });
         });
         audience = Object.assign(blankAudience(), JSON.parse(JSON.stringify(a)));
         audience.people = (a.user_ids || []).concat(a.emails || []).join("\n");
@@ -2440,7 +2443,7 @@
       limits: function () { return this.m.limits; },
       locales: function () { return this.m.content_locales; },
       requiresGiveaway: function () {
-        return this.web.giveaway(this.link) || this.web.mentions(this.form.name, this.form.title, this.form.body);
+        return this.form.button === "rules" || this.web.giveaway(this.link) || this.web.mentions(this.form.name, this.form.title, this.form.body);
       },
       giveaway: function () { return this.requiresGiveaway || this.form.giveaway; },
       supportsBanner: function () {
@@ -2490,14 +2493,14 @@
         return {
           name: this.form.name.trim(), category: this.form.category, fallback_locale: this.form.fallback,
           title: this.texts.title, body: this.texts.body, link: this.link, data: this.dataObject,
-          audience: this.audienceJSON, image: this.supportsBanner && this.form.image
+          audience: this.audienceJSON, image: this.supportsBanner && this.form.image, button: this.form.button
         };
       },
       content: function () {
         var p = this.payload;
         return {
           title: p.title, body: p.body, fallback_locale: p.fallback_locale, category: p.category,
-          link: p.link, data: p.data, image: p.image
+          link: p.link, data: p.data, image: p.image, button: p.button
         };
       },
       fingerprint: function () { return JSON.stringify(this.payload); },
@@ -2518,6 +2521,22 @@
     mounted: function () { this.runPreview(); },
     methods: Object.assign({}, helpers, {
       planName: planName,
+      chooseButton: function (code) {
+        if (!this.web.canChoose(code, this.checkedLink)) return;
+        this.form.button = code;
+        var target = this.web.buttonTarget(code, this.link);
+        if (code === "pro" || code === "subscribe") {
+          this.form.linkType = "screen";
+          this.form.screen = target.slice("aireply://".length);
+        } else if (code === "rules") {
+          this.form.linkType = "url";
+          this.form.url = target;
+          this.form.giveaway = true;
+        }
+      },
+      syncButton: function () {
+        if (!this.web.buttonAllowed(this.form.button, this.checkedLink)) this.form.button = "";
+      },
       errorFor: function (field) {
         var e = this.fieldError;
         if (!e) return "";
@@ -2562,13 +2581,14 @@
         if (!p.title[p.fallback_locale] || !p.body[p.fallback_locale]) {
           return { field: "title." + p.fallback_locale, reason: "admin.error.reason.fallback_required" };
         }
+        if (!this.web.buttonAllowed(p.button, this.checkedLink)) return { field: "button", reason: "admin.push.button.invalid" };
         if (this.form.linkType && !this.checkedLink) {
           return { field: "link", reason: this.form.linkType === "url" ? "admin.push.link.invalid" : "admin.error.reason.link_screen" };
         }
         this.form.data.forEach(function (row) {
           var key = row.key.trim();
           if (problem || (!key && !row.value.trim())) return;
-          if (!DATA_KEY_PATTERN.test(key) || key === "marketing_image" || key === "conversation_id") problem = { field: "data." + key, reason: "admin.error.reason.data_key" };
+          if (!DATA_KEY_PATTERN.test(key) || key === "marketing_image" || key === "conversation_id" || key === "button") problem = { field: "data." + key, reason: "admin.error.reason.data_key" };
           else if (seen[key]) problem = { field: "data." + key, reason: "admin.error.reason.duplicate_key" };
           seen[key] = true;
         });
@@ -2711,17 +2731,17 @@
 
               <div class="form-grid">
                 <label class="field"><span>{{ t('admin.push.form.link') }}</span>
-                  <select v-model="form.linkType">
+                  <select v-model="form.linkType" @change="syncButton">
                     <option value="">{{ t('admin.push.link.none') }}</option>
                     <option value="screen">{{ t('admin.push.link.screen') }}</option>
                     <option value="url" :disabled="!web.enabled">{{ t('admin.push.link.url') }}</option>
                   </select></label>
                 <label class="field" v-if="form.linkType === 'screen'"><span>{{ t('admin.push.link.screen') }}</span>
-                  <select v-model="form.screen">
+                  <select v-model="form.screen" @change="syncButton">
                     <option v-for="s in m.screens" :key="s" :value="s">{{ t('admin.push.screen.' + s) }} · aireply://{{ s }}</option>
                   </select></label>
                 <label class="field" v-if="form.linkType === 'url'"><span>{{ t('admin.push.link.url') }}</span>
-                  <input type="url" v-model.trim="form.url" list="push-pages" autocomplete="off" spellcheck="false"
+                  <input type="url" v-model.trim="form.url" @change="syncButton" list="push-pages" autocomplete="off" spellcheck="false"
                     :placeholder="web.pages[0]" :aria-invalid="!!errorFor('link') || (!!form.url && !checkedLink)">
                   <datalist id="push-pages"><option v-for="url in web.pages" :key="url" :value="url"></option></datalist>
                   <small class="hint">{{ web.prefix }} · /{{ web.paths.join(', /') }}</small>
@@ -2733,6 +2753,14 @@
                 <span class="mono">{{ checkedLink }}</span>
                 <a class="link" :href="checkedLink" target="_blank" rel="noopener noreferrer">{{ t('admin.push.link.check') }} ↗</a>
               </div>
+              <label class="field"><span>{{ t('admin.push.button.label') }}</span>
+                <select :value="form.button" @change="chooseButton($event.target.value)" :aria-invalid="!!errorFor('button')">
+                  <option value="">{{ t('admin.push.button.none') }}</option>
+                  <option v-for="code in web.buttons" :key="code" :value="code" :disabled="!web.canChoose(code, checkedLink)">{{ buttonName(code) }}</option>
+                </select>
+                <small class="hint">{{ t('admin.push.button.hint') }}</small>
+                <small v-if="errorFor('button')" class="field-error" role="alert">{{ errorFor('button') }}</small>
+              </label>
               <div class="chips">
                 <label class="chip" :class="{'is-on': giveaway}">
                   <input type="checkbox" :checked="giveaway" :disabled="requiresGiveaway" @change="form.giveaway=$event.target.checked; form.image=false">
@@ -2747,9 +2775,11 @@
                 <span v-if="empty(tab) && sourceFor(tab) && sourceFor(tab) !== tab" class="badge badge-warn">{{ tf('admin.push.lang.uses', { lang: langName(sourceFor(tab)) }) }}</span>
               </h3>
               <push-preview :base="base" :language="empty(tab) ? sourceFor(tab) : tab" :image="payload.image"
+                :button="web.buttonAllowed(form.button,checkedLink) ? form.button : ''"
                 :title="(empty(tab) ? shown(tab).title : texts.title[tab]) || t('admin.push.form.title')"
                 :body="(empty(tab) ? shown(tab).body : texts.body[tab]) || t('admin.push.form.body')"
                 :now="t('admin.push.form.now')" :missing-image="t('admin.push.form.no_image')"/>
+              <small v-if="form.button" class="hint">{{ t('admin.push.button.platforms') }}</small>
               <button class="btn push-test" type="button" :disabled="!!busy || !ready || !email" @click="openConfirm(true)">{{ t('admin.push.form.test') }}</button>
 
               <fieldset class="field">
@@ -2892,6 +2922,7 @@
       safeDraft: function () {
         var c = this.data;
         if (!c || c.category !== "marketing" || (c.data && c.data.conversation_id)) return false;
+        if (!this.web.buttonAllowed(c.data?.button, c.link)) return false;
         if (c.link && !this.web.web(c.link) && !this.m.screens.some(function (screen) {
           return c.link === "aireply://" + screen;
         })) return false;
@@ -2916,7 +2947,7 @@
         var d = this.data;
         return {
           title: d.title || {}, body: d.body || {}, fallback_locale: d.fallback_locale, category: d.category,
-          link: d.link, data: d.data, image: !!(d.data && d.data.marketing_image)
+          link: d.link, data: d.data, image: !!(d.data && d.data.marketing_image), button: d.data?.button
         };
       },
       segments: function () {
@@ -3037,6 +3068,7 @@
                     <dt>{{ t('admin.push.form.category') }}</dt><dd>{{ t('admin.push.category.' + data.category) }}</dd>
                     <dt>{{ t('admin.push.form.link') }}</dt><dd class="mono"><a v-if="web.web(data.link)" class="link" :href="data.link" target="_blank" rel="noopener noreferrer">{{ data.link }}</a>
                       <span v-else>{{ data.link || t('admin.push.link.none') }}</span></dd>
+                    <template v-if="content.button"><dt>{{ t('admin.push.button.label') }}</dt><dd>{{ buttonName(content.button) }}</dd></template>
                     <dt>{{ t('admin.push.form.data') }}</dt>
                     <dd><ul class="meta-list" v-if="pairs(data.data).length"><li v-for="p in pairs(data.data)" :key="p.key">
                       <span class="k">{{ p.key }}:</span> <span class="v">{{ p.value }}</span></li></ul><span v-else>—</span></dd>

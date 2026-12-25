@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"maps"
 	"time"
 
 	"github.com/aireply/ai-reply-back-end/internal/domain"
@@ -68,12 +69,16 @@ func (s *Store) PreparePush(ctx context.Context, d ClaimedDelivery, n domain.Not
 		if d.CampaignID != "" {
 			id = traits.NewID()
 		}
+		button := n.Data["button"]
+		if n.Link == "" || !domain.ValidNotificationButton(button, n.Link) {
+			button = ""
+		}
 		res, err := tx.ExecContext(ctx, `
             INSERT INTO notification_inbox
-                (id,user_id,source_id,campaign_id,title,body,category,type,link,giveaway,created_at)
-            VALUES(?,?,?,?,?,?,?,?,?,?,?)
+                (id,user_id,source_id,campaign_id,title,body,category,type,link,button,giveaway,created_at)
+            VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
             ON CONFLICT DO NOTHING`,
-			id, d.UserID, n.ID, nullText(d.CampaignID), n.Title, n.Body, n.Category, n.Type, n.Link, giveaway, ms(now))
+			id, d.UserID, n.ID, nullText(d.CampaignID), n.Title, n.Body, n.Category, n.Type, n.Link, button, giveaway, ms(now))
 		if err != nil {
 			return err
 		}
@@ -81,16 +86,31 @@ func (s *Store) PreparePush(ctx context.Context, d ClaimedDelivery, n domain.Not
 			return err
 		} else if count == 1 {
 			n.ID = id
-			return nil
+		} else {
+			// Retries and other devices must reuse the first public ID,
+			// localized content and selected action.
+			condition, key := "source_id=?", n.ID
+			if d.CampaignID != "" {
+				condition, key = "campaign_id=?", d.CampaignID
+			}
+			if err := tx.QueryRowContext(ctx, `SELECT id,title,body,link,button FROM notification_inbox
+				WHERE user_id=? AND `+condition, d.UserID, key).Scan(&n.ID, &n.Title, &n.Body, &n.Link, &button); err != nil {
+				return err
+			}
 		}
-		// Retries, a restarted worker or another device must reuse the
-		// original public ID and its frozen copy, even for old multilingual queues.
-		condition, key := "source_id=?", n.ID
-		if d.CampaignID != "" {
-			condition, key = "campaign_id=?", d.CampaignID
+		// The batch cache shares the original Data map between workers.
+		if button != n.Data["button"] {
+			n.Data = maps.Clone(n.Data)
+			if button == "" {
+				delete(n.Data, "button")
+			} else {
+				if n.Data == nil {
+					n.Data = make(map[string]string)
+				}
+				n.Data["button"] = button
+			}
 		}
-		return tx.QueryRowContext(ctx, `SELECT id,title,body,link FROM notification_inbox
-            WHERE user_id=? AND `+condition, d.UserID, key).Scan(&n.ID, &n.Title, &n.Body, &n.Link)
+		return nil
 	})
 	return n, skip, err
 }
@@ -102,7 +122,7 @@ const inboxVisible = `b.user_id=? AND (b.category<>'marketing' OR EXISTS (
     WHERE u.id=b.user_id AND p.category='marketing' AND p.enabled=1
     AND (b.giveaway=0 OR (` + giveawayPushAllowed + `))))`
 
-const inboxSelect = `SELECT b.id,b.title,b.body,b.category,b.type,b.link,b.created_at,b.read_at
+const inboxSelect = `SELECT b.id,b.title,b.body,b.category,b.type,b.link,b.button,b.created_at,b.read_at
     FROM notification_inbox b WHERE ` + inboxVisible
 
 func scanInbox(row interface{ Scan(...any) error }) (domain.InboxItem, error) {
@@ -110,7 +130,7 @@ func scanInbox(row interface{ Scan(...any) error }) (domain.InboxItem, error) {
 	var link string
 	var created int64
 	var read sql.NullInt64
-	err := row.Scan(&item.ID, &item.Title, &item.Body, &item.Category, &item.Type, &link, &created, &read)
+	err := row.Scan(&item.ID, &item.Title, &item.Body, &item.Category, &item.Type, &link, &item.Button, &created, &read)
 	if errors.Is(err, sql.ErrNoRows) {
 		return item, domain.ErrNotFound
 	}

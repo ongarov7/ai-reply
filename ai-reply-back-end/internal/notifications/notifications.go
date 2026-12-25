@@ -521,6 +521,7 @@ type CampaignInput struct {
 	Title          map[string]string
 	Body           map[string]string
 	Link           string
+	Button         string
 	Data           map[string]string
 	Audience       domain.AudienceFilter
 	// NotificationType — "" for an ordinary campaign; a reminder type for an admin reminder.

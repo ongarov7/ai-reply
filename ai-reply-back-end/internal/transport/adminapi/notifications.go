@@ -109,6 +109,7 @@ type campaignRequest struct {
 	Title          map[string]string     `json:"title"`
 	Body           map[string]string     `json:"body"`
 	Link           string                `json:"link"`
+	Button         string                `json:"button"`
 	Data           map[string]string     `json:"data"`
 	Audience       domain.AudienceFilter `json:"audience"`
 	Send           bool                  `json:"send"`
@@ -170,7 +171,7 @@ func (s *Server) handleCampaignCreate(w http.ResponseWriter, r *http.Request) {
 	}
 	result, err := s.notify.CreateCampaign(r.Context(), adminUser.ID, notifications.CampaignInput{
 		Name: body.Name, Category: body.Category, FallbackLocale: body.FallbackLocale,
-		Title: body.Title, Body: body.Body, Link: body.Link, Data: body.Data, Audience: body.Audience,
+		Title: body.Title, Body: body.Body, Link: body.Link, Button: body.Button, Data: body.Data, Audience: body.Audience,
 	}, key, body.Send)
 	// The audit follows what actually happened: a retried create is not a new
 	// campaign, and a retry that queues a saved draft is a send.

@@ -59,7 +59,7 @@ func (s *Service) validateLink(raw string) (string, error) {
 
 // Labels are advisory. In addition to structured signals, guard common
 // giveaway terms in every translation, including copies stripped of artwork.
-var giveawayWords = regexp.MustCompile(`розыгр|разыгр|победител|денежн.{0,8}приз|giveaway|sweepstake|raffle|prizedraw|ұтыс|ұтысойын|жеңімпаз|жүлде|yutuq|sovrin|golib`)
+var giveawayWords = regexp.MustCompile(`розыгр|разыгр|победител|денежн.{0,8}приз|денежн.{0,8}подар|дарим(1000000|миллион)|cashgift|ақшалайсыйлық|пулсовға|pullisovga|giveaway|sweepstake|raffle|prizedraw|ұтыс|ұтысойын|жеңімпаз|жүлде|yutuq|sovrin|golib`)
 
 func giveawayContent(c domain.Campaign) bool {
 	if strings.Contains(c.Link, "/giveaway") || c.Data["marketing_image"] != "" {
@@ -90,6 +90,9 @@ func giveawayContent(c domain.Campaign) bool {
 func (s *Service) checkStoredCampaign(c domain.Campaign) error {
 	if _, err := s.validateLink(c.Link); err != nil {
 		return err
+	}
+	if !domain.ValidNotificationButton(c.Data["button"], c.Link) {
+		return domain.InvalidField("button", "incompatible with destination")
 	}
 	if _, ok := c.Data["conversation_id"]; ok {
 		return domain.InvalidField("data.conversation_id", "reserved for support replies")

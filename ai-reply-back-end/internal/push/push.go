@@ -121,14 +121,18 @@ func PayloadSizes(msg Message) (fcm, apns int) {
 	request := buildFCMMessage(strings.Repeat("x", 256), msg, time.Now())
 	f, _ := json.Marshal(request)
 	device := map[string]any{}
-	for k, v := range msg.Data {
+	for k, v := range request.Message.Data {
 		device[k] = v
 	}
 	aps := request.Message.APNs.Payload.APS
-	device["aps"] = map[string]any{
+	payload := map[string]any{
 		"alert": map[string]string{"title": msg.Title, "body": msg.Body},
 		"sound": aps.Sound, "thread-id": aps.ThreadID,
 	}
+	if aps.Category != "" {
+		payload["category"] = aps.Category
+	}
+	device["aps"] = payload
 	a, _ := json.Marshal(device)
 	return len(f), len(a)
 }

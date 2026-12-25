@@ -86,7 +86,7 @@ test('marketing: test uses only the self-test endpoint and incomplete translatio
 test('marketing: an allowed URL survives self-test, copy and Almaty schedule with the same giveaway audience', async () => {
   const { ui, requests } = editor();
   const link = 'https://ai-reply.kz/sandbox/giveaway?lang=kk';
-  ui.compose('', { id: 'old', name: 'Зима', link, text: { kk: { title: 'Жаңалық', body: 'Мәтін' } },
+  ui.compose('', { id: 'old', name: 'Зима', link, button: 'rules', text: { kk: { title: 'Жаңалық', body: 'Мәтін' } },
     audience: { pro: 'with', platforms: ['android'], languages: ['kk'], giveaway: true }, fallback: 'kk', image: true });
   assert.equal(ui.linkType, 'url');
   assert.equal(ui.previewLocale, 'kk');
@@ -102,6 +102,7 @@ test('marketing: an allowed URL survives self-test, copy and Almaty schedule wit
   assert.equal(requests.length, 1);
   assert.match(requests[0].url, /marketing\/test$/);
   assert.equal(requests[0].body.link, link);
+  assert.equal(requests[0].body.button, 'rules');
   assert.equal(requests[0].body.image, true);
   ui.timing = 'later';
   ui.start = '2099-11-21T10:35';
@@ -112,6 +113,7 @@ test('marketing: an allowed URL survives self-test, copy and Almaty schedule wit
   ui.confirmAction();
   await new Promise(setImmediate);
   assert.equal(requests[2].body.link, link);
+  assert.equal(requests[2].body.button, 'rules');
   assert.equal(requests[2].body.audience.giveaway, true);
   assert.notEqual(requests[0].headers['Idempotency-Key'], requests[2].headers['Idempotency-Key']);
   assert.deepEqual(requests[3].body, { confirm: true, at: '2099-11-21T10:35:00+05:00', daily_until: '' });
@@ -184,4 +186,36 @@ test('marketing: cancelled schedules require confirmation, reports separate queu
   assert.equal(requests.length, 1);
   assert.match(requests[0].url, /winter\/cancel$/);
   assert.deepEqual(requests[0].body, { confirm: true });
+});
+
+test('marketing: optional actions follow the URL and mismatched Pro links never enter the queue', async () => {
+  const { ui, requests } = editor();
+  ui.chooseButton('open');
+  assert.equal(ui.form.button, '');
+  ui.changeLink('screen');
+  ui.form.link = 'aireply://inbox';
+  for (const code of ['open', 'details']) {
+    ui.chooseButton(code);
+    assert.equal(ui.payload.button, code);
+    assert.equal(ui.payload.link, 'aireply://inbox');
+  }
+  ui.chooseButton('rules');
+  assert.equal(ui.payload.link, 'https://ai-reply.kz/sandbox/giveaway');
+  assert.equal(ui.payload.audience.giveaway, true);
+  ui.form.link += '?lang=kk';
+  ui.chooseButton('rules');
+  assert.equal(ui.payload.link, 'https://ai-reply.kz/sandbox/giveaway?lang=kk');
+  for (const code of ['pro', 'subscribe']) {
+    ui.chooseButton(code);
+    assert.equal(ui.payload.button, code);
+    assert.equal(ui.payload.link, 'aireply://purchase');
+    ui.form.link = 'aireply://subscription';
+    ui.review();
+    await new Promise(setImmediate);
+    assert.match(ui.error, /кнопки/);
+    assert.equal(requests.length, 0);
+  }
+  ui.changeLink('');
+  assert.equal(ui.payload.button, '');
+  assert.equal(ui.payload.link, '');
 });

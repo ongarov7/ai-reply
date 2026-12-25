@@ -12,14 +12,19 @@ import (
 // leaves a readable message without an action.
 func (s *Service) filterInboxLink(item *domain.InboxItem) {
 	if item.Link == nil {
+		item.Button = ""
 		return
 	}
 	link, err := s.validateLink(*item.Link)
 	if err != nil || link == "" {
 		item.Link = nil
+		item.Button = ""
 		return
 	}
 	item.Link = &link
+	if !domain.ValidNotificationButton(item.Button, link) {
+		item.Button = ""
+	}
 }
 
 func (s *Service) Inbox(ctx context.Context, userID, cursor string, limit int) (domain.InboxPage, error) {

@@ -77,11 +77,11 @@
             </div>
             <p class="sub">Если перевода нет, пользователь увидит сообщение на языке по умолчанию.</p>
             <label v-if="linkType==='screen'">Экран приложения
-              <select v-model="form.link"><option v-for="(label,key) in links" :value="key">[[label]]</option></select>
+              <select v-model="form.link" @change="syncButton"><option v-for="(label,key) in links" :value="key">[[label]]</option></select>
             </label>
             <template v-if="linkType==='url'">
               <label>Веб-ссылка
-                <input type="url" inputmode="url" list="web-pages" v-model.trim="form.link" :placeholder="web.pages[0]"
+                <input type="url" inputmode="url" list="web-pages" v-model.trim="form.link" @change="syncButton" :placeholder="web.pages[0]"
                   autocomplete="off" spellcheck="false" :aria-invalid="!!form.link && linkInvalid" aria-describedby="web-hint">
               </label>
               <datalist id="web-pages"><option v-for="url in web.pages" :value="url"></option></datalist>
@@ -92,6 +92,13 @@
               <span>[[form.link]]</span>
               <a :href="form.link" rel="noopener noreferrer" target="_blank">Открыть для проверки <ico name="external"></ico></a>
             </div>
+            <label>Кнопка в уведомлении
+              <select :value="form.button" @change="chooseButton($event.target.value)">
+                <option value="">Без кнопки</option>
+                <option v-for="code in web.buttons" :value="code" :disabled="!web.canChoose(code, checkedLink)">[[buttonName(code)]]</option>
+              </select>
+            </label>
+            <p class="sub">«Открыть» и «Подробнее» используют выбранную ссылку. Кнопки Pro и «Условия акции» подставляют нужный адрес.</p>
             <label>Тема рассылки<select v-model="giveaway" :disabled="requiresGiveaway" @change="form.image=false"><option :value="false">Пакеты ответов</option><option :value="true">Розыгрыш Reply AI Pro</option></select></label>
             <p v-if="requiresGiveaway" class="sub">В рассылке есть упоминание акции. Нужны согласие на уведомления о розыгрыше и опубликованная страница.</p>
             <label class="check" v-if="giveaway && platform!=='ios'"><input type="checkbox" v-model="form.image">Добавить баннер розыгрыша для Android</label>
@@ -122,10 +129,12 @@
           <section>
             <div class="line"><h2>Предпросмотр</h2><span class="badge">[[previewLocale.toUpperCase()]]</span></div>
             <push-preview :base="me.base" :language="previewLocale" :image="payload.image"
+              :button="web.buttonAllowed(form.button,checkedLink) ? form.button : ''"
               :title="form.title[previewLocale]?.trim() || 'Заголовок уведомления'"
               :body="form.body[previewLocale]?.trim() || 'Здесь появится текст сообщения'"
               now="сейчас" missing-image="Баннер не загрузился. Останется текст сообщения."></push-preview>
             <p class="sub">При нажатии · [[linkInvalid?'Проверьте ссылку':destination(form.link)]]</p>
+            <p v-if="form.button" class="sub">На iPhone кнопка видна при раскрытии уведомления. На Android показ зависит от версии приложения.</p>
             <button class="full" @click="review(true)" :disabled="busy || !ready"><ico name="phone"></ico>Отправить себе</button>
           </section>
           <section class="reach">
@@ -244,6 +253,7 @@
       <div v-for="(message,l) in chosen.text" class="sample"><small>[[l.toUpperCase()]]</small><b>[[message.title]]</b><p>[[message.body]]</p></div>
       <p>[[audienceName(chosen.audience)]]</p>
       <p>При нажатии · [[destination(chosen.link)]]</p>
+      <p v-if="chosen.button">Кнопка · [[buttonName(chosen.button)]]</p>
       <p v-if="chosen.image">С баннером для Android</p>
       <a v-if="web.web(chosen.link)" :href="chosen.link" rel="noopener noreferrer" target="_blank">Открыть для проверки</a>
       <p v-if="chosen.schedule?.daily_until">Ежедневно до [[shortDate(chosen.schedule.daily_until)]] включительно · Отправок в очереди и истории — [[chosen.schedule.queued_count]]</p>
@@ -266,6 +276,7 @@
       <template v-if="['test','send','schedule'].includes(modal)">
         <div class="sample" v-for="l in langs.filter(code=>form.title[code]?.trim())"><small>[[l.toUpperCase()]]</small><b>[[form.title[l] ]]</b><p>[[form.body[l] ]]</p></div>
         <p>При нажатии · [[destination(form.link)]]</p>
+        <p v-if="form.button">Кнопка · [[buttonName(form.button)]]</p>
         <p v-if="audience.giveaway">Розыгрыш требует публикации страницы, согласия на предложения и отдельной подписки на сайте.</p>
         <p v-if="payload.image">Будет добавлен баннер розыгрыша для Android.</p>
         <p v-if="modal==='test'">Только на устройства аккаунта [[me.email]]. В приложении должны быть разрешены предложения.</p>

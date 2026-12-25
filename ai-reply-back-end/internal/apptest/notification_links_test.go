@@ -29,7 +29,7 @@ func TestEditorInformationLinksAndLegacyDispatch(t *testing.T) {
 			h.mustRegister(installation(installID(7942), "android", fcmToken(7942)), user.access)
 			msg := marketingMessage(nil)
 			link := base + "/app?lang=uz"
-			msg["link"] = link
+			msg["link"], msg["button"] = link, "details"
 			draft := h.do(http.MethodPost, marketingCampaigns, msg, withKey(operator, "link-draft"))
 			mustStatus(t, draft, 200, "")
 			path := marketingCampaigns + "/" + draft.str("id")
@@ -37,7 +37,7 @@ func TestEditorInformationLinksAndLegacyDispatch(t *testing.T) {
 			mustStatus(t, h.do(http.MethodPost, path+"/schedule", map[string]any{"at": at, "confirm": true, "daily_until": at.Add(24 * time.Hour).Format(time.DateOnly)}, operator), 200, "")
 			h.pushClock.Advance(time.Minute)
 			h.tick()
-			if got := h.push.messages(); len(got) != 1 || got[0].msg.Data["link"] != link {
+			if got := h.push.messages(); len(got) != 1 || got[0].msg.Data["link"] != link || got[0].msg.Data["button"] != "details" {
 				t.Fatal("daily campaign changed link")
 			}
 			h.exec("UPDATE notification_campaigns SET link=? WHERE id=?", base+"/giveaway", draft.str("id"))
@@ -61,12 +61,12 @@ func TestAdminTestOnlyTargetsSelfAndCannotDowngradeGiveaway(t *testing.T) {
 		h.mustRegister(installation(installID(7740+i), "ios", fcmToken(7740+i)), user.access)
 	}
 	const path = "/api/v1/admin/notifications/"
-	body := campaignBody(map[string]any{"link": "aireply://inbox", "audience": map[string]any{"emails": []string{"other@example.com"}}})
+	body := campaignBody(map[string]any{"link": "aireply://inbox", "button": "open", "audience": map[string]any{"emails": []string{"other@example.com"}}})
 	mustStatus(t, h.do(http.MethodPost, path+"test", body, withKey(marketer, "not-allowed")), 403, "FORBIDDEN")
 	for i, code := range []int{201, 200} {
 		got := h.do(http.MethodPost, path+"test", body, withKey(admin, "own-test-retry"))
 		mustStatus(t, got, code, "")
-		if got.num("device_count") != 1 || got.str("link") != "aireply://inbox" {
+		if got.num("device_count") != 1 || got.str("link") != "aireply://inbox" || got.str("data", "button") != "open" {
 			t.Fatalf("test %d: bad preview", i)
 		}
 		h.tick()
@@ -100,5 +100,45 @@ func TestAdminTestOnlyTargetsSelfAndCannotDowngradeGiveaway(t *testing.T) {
 	}
 	if got := sentTokens(h.push); len(got) != 1 || got[fcmToken(7740)] != 5 {
 		t.Fatal("incorrect promotion receipts")
+	}
+}
+
+func TestCampaignButtonsRequireMatchingLinksAndPreserveOptIn(t *testing.T) {
+	h := newHarness(t, withEnv("PUBLIC_BASE_URL", "https://ai-reply.kz"))
+	admin := h.signInAdmin().headers(h.cfg.Admin.CookieName)
+	h.createMarketer(admin)
+	operator := h.signInMarketer(marketerPassword)
+	const path = "/api/v1/admin/notifications/campaigns"
+	for _, tc := range []struct{ button, link string }{
+		{"details", ""}, {"open", ""}, {"pro", "aireply://subscription"},
+		{"subscribe", "https://ai-reply.kz/app"}, {"rules", "https://ai-reply.kz/offer"},
+		{"rules", "https://ai-reply.kz/sandbox/giveaway"}, {"transfer", "aireply://purchase"},
+	} {
+		msg := marketingMessage(nil)
+		msg["button"], msg["link"] = tc.button, tc.link
+		mustStatus(t, h.do(http.MethodPost, marketingCampaigns, msg, withKey(operator, "invalid-action")), 400, "INVALID_REQUEST")
+		body := campaignBody(map[string]any{"link": tc.link, "button": tc.button})
+		mustStatus(t, h.do(http.MethodPost, path, body, withKey(admin, "invalid-admin-action")), 400, "INVALID_REQUEST")
+	}
+	custom := campaignBody(map[string]any{"link": "aireply://purchase", "data": map[string]string{"button": "subscribe"}})
+	mustStatus(t, h.do(http.MethodPost, path, custom, withKey(admin, "reserved-button")), 400, "INVALID_REQUEST")
+	for i, tc := range []struct{ button, link, label string }{
+		{"rules", "https://ai-reply.kz/giveaway?lang=ru", "Наши условия"},
+		{"subscribe", "aireply://purchase", "Дарим 1 000 000 ₸ пользователям Reply AI Pro"},
+		{"pro", "aireply://purchase", "Каждую неделю определяем обладателя денежного подарка"},
+	} {
+		key := withKey(admin, "draft-action-"+string(rune('a'+i)))
+		body := campaignBody(map[string]any{"link": tc.link, "button": tc.button, "title": map[string]string{"ru": tc.label, "kk": "Жаңалық", "en": "News"}})
+		res := h.do(http.MethodPost, path, body, key)
+		mustStatus(t, res, 201, "")
+		if res.str("data", "button") != tc.button || res.body["audience"].(map[string]any)["giveaway"] != true {
+			t.Fatal("button or mandatory giveaway audience lost")
+		}
+		body["button"] = "open"
+		mustStatus(t, h.do(http.MethodPost, path, body, key), 409, "CONFLICT")
+	}
+	h.tick()
+	if len(h.push.messages()) != 0 {
+		t.Fatal("draft sent to provider")
 	}
 }

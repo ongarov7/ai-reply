@@ -54,6 +54,24 @@
 .Android .sample-app { color: #246472; }
 .Android strong { grid-column: 1 / -1; margin-top: 5px; font-weight: 550; }
 .Android .sample-copy, .sample-image, .sample-fallback { grid-column: 1 / -1; }
+.sample-action {
+  grid-column: 1 / -1;
+  margin-top: 9px;
+  padding: 10px 4px 1px;
+  border-top: 1px solid #25135220;
+  font-size: 14px;
+  color: #2954c8;
+  text-align: center;
+}
+.Android .sample-action {
+  justify-self: start;
+  background: #d9eef2;
+  color: #16545f;
+  border-radius: 20px;
+  border: 0;
+  padding: 7px 14px;
+  font-weight: 600;
+}
 .sample-image { margin-top: 8px; width: 100%; border-radius: 12px; }
 .sample-fallback { margin-top: 8px; font-size: 12px; }
 .push-link-check {

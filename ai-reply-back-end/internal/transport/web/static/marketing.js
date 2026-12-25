@@ -61,7 +61,7 @@
     'aireply://support': 'Чат поддержки',
   };
   const modes = { now: 'Сейчас', later: 'По времени', daily: 'Ежедневно' };
-  const empty = () => ({ name: '', title: {}, body: {}, link: '', fallback: 'ru', image: false });
+  const empty = () => ({ name: '', title: {}, body: {}, link: '', button: '', fallback: 'ru', image: false });
   const dateKZ = (date) => new Date(+new Date(date) + 18000000).toISOString();
   const dayOf = (date) => dateKZ(date).slice(0, 10);
   const local = (date, options) => new Date(date).toLocaleString('ru-RU', { ...options, timeZone: 'Asia/Almaty' });
@@ -107,6 +107,7 @@
           503: 'Сервис пока недоступен. Проверьте настройки отправки.',
         }[res.status] ||
         {
+          button: 'Проверьте соответствие кнопки и ссылки.',
           link: 'Проверьте адрес назначения и окружение сайта.',
           giveaway: 'Проверьте тему, публикацию акции и подписку на уведомления о розыгрыше.',
           media: 'Проверьте формат и размер файла.',
@@ -200,8 +201,11 @@
         if (this.linkType === 'screen') return !Object.hasOwn(links, this.form.link);
         return !!this.form.link;
       },
+      checkedLink() {
+        return this.linkInvalid ? '' : this.form.link;
+      },
       requiresGiveaway() {
-        return web.giveaway(this.form.link) || web.mentions(this.form.name, this.form.title, this.form.body);
+        return this.form.button === 'rules' || web.giveaway(this.form.link) || web.mentions(this.form.name, this.form.title, this.form.body);
       },
       audience() {
         return {
@@ -310,6 +314,21 @@
       changeLink(type) {
         this.linkType = type;
         this.form.link = type === 'screen' ? 'aireply://home' : '';
+        this.syncButton();
+      },
+      buttonName: replyPushButtonName,
+      chooseButton(code) {
+        if (!web.canChoose(code, this.checkedLink)) return;
+        this.form.button = code;
+        this.form.link = web.buttonTarget(code, this.form.link);
+        if (code === 'pro' || code === 'subscribe') this.linkType = 'screen';
+        if (code === 'rules') {
+          this.linkType = 'url';
+          this.giveaway = true;
+        }
+      },
+      syncButton() {
+        if (!web.buttonAllowed(this.form.button, this.checkedLink)) this.form.button = '';
       },
       destination(link) {
         if (!link) return 'Без ссылки';
@@ -465,6 +484,7 @@
           const f = this.form;
           f.name = c.name;
           f.link = c.link || '';
+          f.button = c.button || '';
           this.linkType = !f.link ? '' : Object.hasOwn(links, f.link) ? 'screen' : 'url';
           f.fallback = c.fallback;
           this.lang = c.fallback;
@@ -489,6 +509,7 @@
         this.go('new');
       },
       validate() {
+        if (!web.buttonAllowed(this.form.button, this.checkedLink)) throw new Error('Проверьте соответствие кнопки и ссылки.');
         if (this.linkInvalid) throw new Error('Укажите разрешённый адрес или выберите «Без ссылки».');
         for (const l of this.langs) {
           const title = this.form.title[l]?.trim(),
