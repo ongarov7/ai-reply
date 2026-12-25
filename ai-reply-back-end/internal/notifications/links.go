@@ -59,7 +59,12 @@ func (s *Service) validateLink(raw string) (string, error) {
 
 // Labels are advisory. In addition to structured signals, guard common
 // giveaway terms in every translation, including copies stripped of artwork.
-var giveawayWords = regexp.MustCompile(`розыгр|разыгр|победител|денежн.{0,8}приз|денежн.{0,8}подар|дарим(1000000|миллион)|cashgift|ақшалайсыйлық|пулсовға|pullisovga|giveaway|sweepstake|raffle|prizedraw|ұтыс|ұтысойын|жеңімпаз|жүлде|yutuq|sovrin|golib`)
+var giveawayWords = regexp.MustCompile(
+	`розыгр|разыгр|победител|денежн.{0,8}приз|денежн.{0,8}подар|дарим(1000000|миллион)|` +
+		// Normalization removes the currency sign, spacing and emoji. Match
+		// the monetary promise, not a standalone Pro subscription or gift.
+		`шансвыиграть[0-9]{4,}|100000(тенге)?(каждуюнеделю|могутстать(твоими|вашими))|` +
+		`cashgift|ақшалайсыйлық|пулсовға|pullisovga|giveaway|sweepstake|raffle|prizedraw|ұтыс|ұтысойын|жеңімпаз|жүлде|yutuq|sovrin|golib`)
 
 func giveawayContent(c domain.Campaign) bool {
 	if strings.Contains(c.Link, "/giveaway") || c.Data["marketing_image"] != "" {

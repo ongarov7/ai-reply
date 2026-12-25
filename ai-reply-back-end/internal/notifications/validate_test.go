@@ -233,3 +233,46 @@ func TestPreferredLanguageNormalisation(t *testing.T) {
 		t.Fatal("resolution order: preferred, device, account, en")
 	}
 }
+
+func TestGiveawayContentRecognizesPrizeCopyWithoutCampaignMetadata(t *testing.T) {
+	s := testService()
+	for _, tc := range []struct{ name, title, body string }{
+		{"million", "Дарим 1 000 000 ₸ 🎁", "Оформи подписку Pro и получи шанс выиграть 100 000 ₸. Первые итоги 3 января."},
+		{"weekly", "100 000 ₸ каждую неделю 💙", "Подключи Reply AI Pro и получи шанс стать обладателем денежного подарка."},
+		{"new-year", "Начни 2027 год с подарка 🎄", "100 000 ₸ могут стать твоими! Оформи подписку Pro и участвуй."},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := domain.Campaign{Category: domain.CategoryMarketing, NotificationType: domain.TypeCampaign,
+				Title: tc.title, Body: tc.body}
+			if !giveawayContent(c) {
+				t.Fatal("unmarked campaign escaped giveaway consent")
+			}
+			if field := fieldOf(t, s.checkStoredCampaign(c)); field != "audience.giveaway" {
+				t.Fatalf("wrong field %q", field)
+			}
+			// A copy may replace the title and keep the original promotion
+			// only in a non-fallback translation.
+			c.Content = map[string]domain.LocalizedText{"ru": {Title: "Reply AI Pro", Body: tc.body}}
+			c.Title, c.Body = "Reply AI", "News"
+			if !giveawayContent(c) {
+				t.Fatal("copied promotion escaped giveaway consent")
+			}
+			c.Audience.Giveaway = true
+			if err := s.checkStoredCampaign(c); err != nil {
+				t.Fatalf("marked campaign: %v", err)
+			}
+		})
+	}
+}
+
+func TestOrdinaryProAnnouncementDoesNotRequireGiveawayConsent(t *testing.T) {
+	c := domain.Campaign{Category: domain.CategoryMarketing, NotificationType: domain.TypeCampaign,
+		Title: "Reply AI Pro", Body: "Оформи подписку Pro и получи доступ к новым функциям.",
+		Link: "aireply://purchase", Data: map[string]string{"button": "subscribe"}}
+	if giveawayContent(c) {
+		t.Fatal("ordinary Pro copy classified as a giveaway")
+	}
+	if err := testService().checkStoredCampaign(c); err != nil {
+		t.Fatal(err)
+	}
+}
