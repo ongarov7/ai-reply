@@ -131,7 +131,8 @@ private struct InboxCard: View {
     }
 
     private var action: LocalizedStringKey {
-        switch item.destination {
+        if let button = item.actionButton { return LocalizedStringKey(button.titleKey) }
+        return switch item.destination {
         case .web: "inbox.website"
         case .screen: "inbox.open"
         default: "inbox.read"

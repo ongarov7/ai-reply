@@ -94,9 +94,10 @@ struct InboxItem: Codable, Hashable, Identifiable, Sendable {
     let link: String?
     let createdAt: String
     var readAt: String?
+    var button: String? = nil
 
     enum CodingKeys: String, CodingKey {
-        case id, title, body, category, type, link
+        case id, title, body, category, type, link, button
         case createdAt = "created_at", readAt = "read_at"
     }
 
@@ -107,6 +108,12 @@ struct InboxItem: Codable, Hashable, Identifiable, Sendable {
 
     var destination: DeepLinkDestination {
         NotificationPayload(type: type, category: category, link: link).destination
+    }
+
+    var actionButton: NotificationButton? {
+        guard let button, let choice = NotificationButton(rawValue: button),
+              choice.accepts(destination) else { return nil }
+        return choice
     }
 
     var isGiveaway: Bool {

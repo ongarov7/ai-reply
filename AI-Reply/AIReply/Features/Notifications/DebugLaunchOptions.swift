@@ -52,8 +52,11 @@ enum DebugLaunchOptions {
 /// -AIReplyOpenLink inbox. No account, remote delivery or read receipts.
 actor SampleInboxTransport: InboxTransport {
     private var items = [
-        InboxItem(id: "demo-guide", title: "Как настроить клавиатуру", body: "Добавьте Reply AI в настройках iPhone, чтобы отвечать прямо в чате.", category: "marketing", type: "campaign", link: "https://ai-reply.kz/app?lang=ru", createdAt: Date().addingTimeInterval(-600).ISO8601Format()),
-        InboxItem(id: "demo-balance", title: "Подписка активна", body: "Теперь вам доступны все возможности Reply AI Pro.", category: "subscription", type: "subscription_activated", link: "aireply://subscription", createdAt: Date().addingTimeInterval(-4200).ISO8601Format()),
+        InboxItem(id: "demo-pro", title: "Reply AI Pro", body: "Посмотрите, что входит в подписку, и выберите удобный период.", category: "marketing", type: "campaign", link: "aireply://purchase", createdAt: Date().addingTimeInterval(-300).ISO8601Format(), button: "pro"),
+        InboxItem(id: "demo-guide", title: "Как настроить клавиатуру", body: "Добавьте Reply AI в настройках iPhone, чтобы отвечать прямо в чате.", category: "marketing", type: "campaign", link: "https://ai-reply.kz/app?lang=ru", createdAt: Date().addingTimeInterval(-600).ISO8601Format(), button: "details"),
+        InboxItem(id: "demo-balance", title: "Подписка активна", body: "Теперь вам доступны все возможности Reply AI Pro.", category: "subscription", type: "subscription_activated", link: "aireply://subscription", createdAt: Date().addingTimeInterval(-4200).ISO8601Format(), readAt: Date().ISO8601Format(), button: "open"),
+        InboxItem(id: "demo-rules", title: "Розыгрыш Reply AI Pro", body: "Прочитайте правила участия и посмотрите даты проведения.", category: "marketing", type: "campaign", link: "https://ai-reply.kz/giveaway", createdAt: Date().addingTimeInterval(-10000).ISO8601Format(), readAt: Date().ISO8601Format(), button: "rules"),
+        InboxItem(id: "demo-subscribe", title: "Подписка на Reply AI Pro", body: "Выберите план в приложении. Покупка требует подтверждения в App Store.", category: "marketing", type: "campaign", link: "aireply://purchase", createdAt: Date().addingTimeInterval(-28000).ISO8601Format(), readAt: Date().ISO8601Format(), button: "subscribe"),
         InboxItem(id: "demo-note", title: "Что нового в Reply AI", body: "Теперь все уведомления собраны в одном месте. Вернуться к ним можно в любое время.", category: "system", type: "campaign", link: nil, createdAt: Date().addingTimeInterval(-92000).ISO8601Format(), readAt: Date().ISO8601Format())
     ]
 
@@ -62,7 +65,8 @@ actor SampleInboxTransport: InboxTransport {
     }
 
     func item(id: String) async throws -> InboxItem {
-        guard let item = items.first(where: { $0.id == id }) else { throw APIError.notFound }
+        // The preview never grants access to an unpublished promotion.
+        guard let item = items.first(where: { $0.id == id }), !item.isGiveaway else { throw APIError.notFound }
         return item
     }
 

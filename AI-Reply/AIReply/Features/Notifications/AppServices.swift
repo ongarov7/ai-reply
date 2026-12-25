@@ -132,6 +132,7 @@ final class AppServices {
         // Set here, not later: a tap that launched the app is delivered as
         // soon as launching finishes.
         UNUserNotificationCenter.current().delegate = notificationDelegate
+        registerNotificationActions()
 
         let supportsPush = PushBuildConfiguration.isEnabledInThisBuild && FirebasePush.configureIfPossible()
         notifications.setBuildSupportsPush(supportsPush)
@@ -149,6 +150,15 @@ final class AppServices {
         // At launch, background launches included: WatchConnectivity wakes
         // the app for a message from the watch and delivers it right here.
         WatchCompanion.shared.start()
+    }
+
+    /// iOS displays these labels using the app language selected at the
+    /// time of registration, including when the app is no longer running.
+    func registerNotificationActions() {
+        guard isStarted else { return }
+        let language = AppLanguage(rawValue: appLanguage()) ?? .systemDefault
+        let categories = NotificationButton.allCases.map { $0.category(language: language) }
+        UNUserNotificationCenter.current().setNotificationCategories(Set(categories))
     }
 
     // MARK: Inputs from the app
@@ -509,11 +519,12 @@ final class NotificationCenterDelegate: NSObject, UNUserNotificationCenterDelega
     func userNotificationCenter(_ center: UNUserNotificationCenter,
                                 didReceive response: UNNotificationResponse,
                                 withCompletionHandler completionHandler: @escaping () -> Void) {
-        guard response.actionIdentifier == UNNotificationDefaultActionIdentifier else {
+        let content = response.notification.request.content
+        let payload = NotificationPayload(userInfo: content.userInfo)
+        guard payload.accepts(action: response.actionIdentifier, categoryID: content.categoryIdentifier) else {
             completionHandler()
             return
         }
-        let payload = NotificationPayload(userInfo: response.notification.request.content.userInfo)
         Task { @MainActor in
             AppServices.shared.notificationOpened(payload)
             completionHandler()

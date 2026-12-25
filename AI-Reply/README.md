@@ -698,6 +698,16 @@ Behaviour:
   unknown notification or any offer, an authenticated single-item GET checks
   ownership and current eligibility before opening. The absence of a link
   opens the message itself. An unavailable page offers a return to the list.
+* **Actions.** A message can select a localized foreground action using its
+  `button` field. The supported values are `open`, `pro`, `details`, `rules`
+  and `subscribe`. APNs uses the matching upper-case category prefixed with
+  `REPLY_AI_`. Expand a system notification to see its button. Tapping the
+  action or the notification uses the same delivery ID and the same checked
+  destination. Dismissals are ignored. Unknown or missing button labels leave
+  the regular inbox action intact. Both Pro actions open the native StoreKit
+  catalogue at `aireply://purchase` without initiating a purchase. If purchases
+  are unavailable, the current plan and availability message remain accessible.
+  The rules action requires a valid giveaway URL and a fresh account check.
 * **Destinations.** `aireply://notifications` opens settings and
   `aireply://inbox` opens history. Existing screens include `home`,
   `subscription`, `settings`, `templates`, `profile`, `compose`, `keyboard`,
@@ -716,8 +726,9 @@ For a local inbox preview, launch a Debug build with
 `-AIReplyDebugScreen home -AIReplyDebugInbox YES -AIReplyDebugLanguage ru`.
 Add `-AIReplyOpenLink inbox` to see the sample list directly. The preview
 transport only mutates in-memory examples. Simulator notifications with
-`nid` values `demo-note`, `demo-balance` or `demo-guide` exercise the same
-routing logic. They cannot demonstrate FCM or APNs delivery.
+`nid` values `demo-note`, `demo-balance`, `demo-guide`, `demo-pro` or
+`demo-subscribe` exercise the same routing logic. The `demo-rules` example
+illustrates the inaccessible-page fallback without opening a promotion. They cannot demonstrate FCM or APNs delivery.
 
 DEBUG only: `-AIReplyForcePushCard YES` shows the card and the Settings
 section whatever the state; `-AIReplyOpenLink subscription` (or a full link, or

@@ -1,4 +1,5 @@
 import Foundation
+import UserNotifications
 
 /// A screen a notification can open.
 ///
@@ -114,6 +115,37 @@ enum DeepLink {
     }
 }
 
+/// The action is a localized label for the same validated destination as
+/// the notification itself. It must never supply an independent URL.
+enum NotificationButton: String, CaseIterable, Sendable {
+    case open, pro, details, rules, subscribe
+
+    var titleKey: String { "inbox.button." + rawValue }
+    var categoryID: String { "REPLY_AI_" + rawValue.uppercased() }
+    var actionID: String { categoryID + "_TAP" }
+
+    func category(language: AppLanguage) -> UNNotificationCategory {
+        let action = UNNotificationAction(identifier: actionID,
+            title: AppSettings.localized(titleKey, language: language), options: [.foreground])
+        return UNNotificationCategory(identifier: categoryID, actions: [action],
+                                      intentIdentifiers: [], options: [])
+    }
+
+    func accepts(_ destination: DeepLinkDestination) -> Bool {
+        switch self {
+        case .pro, .subscribe: return destination == .screen(.purchase)
+        case .rules:
+            guard case .web(let url) = destination else { return false }
+            return DeepLink.isAllowed(destination) && url.lastPathComponent == "giveaway"
+        case .open, .details:
+            switch destination {
+            case .web, .screen: return DeepLink.isAllowed(destination)
+            default: return false
+            }
+        }
+    }
+}
+
 /// The part of a push the app reads when it is tapped.
 ///
 /// FCM delivers the message's data as flat keys next to `aps`: `nid`
@@ -126,6 +158,7 @@ struct NotificationPayload: Equatable, Sendable {
     let type: String?
     let category: String?
     let link: String?
+    let button: NotificationButton?
     /// The support conversation an operator answered in.
     let conversationID: String?
 
@@ -133,12 +166,13 @@ struct NotificationPayload: Equatable, Sendable {
     static let webTopupOfferType = "web_topup_offer"
 
     init(notificationID: String? = nil, deliveryID: String? = nil, type: String? = nil,
-         category: String? = nil, link: String? = nil, conversationID: String? = nil) {
+         category: String? = nil, link: String? = nil, conversationID: String? = nil, button: String? = nil) {
         self.notificationID = notificationID
         self.deliveryID = deliveryID
         self.type = type
         self.category = category
         self.link = link
+        self.button = button.flatMap(NotificationButton.init(rawValue:))
         self.conversationID = conversationID
     }
 
@@ -155,7 +189,14 @@ struct NotificationPayload: Equatable, Sendable {
             }
         }
         self.init(notificationID: text("nid"), deliveryID: text("did"), type: text("type"),
-                  category: text("category"), link: text("link"), conversationID: text("conversation_id"))
+                  category: text("category"), link: text("link"), conversationID: text("conversation_id"),
+                  button: text("button"))
+    }
+
+    func accepts(action: String, categoryID: String) -> Bool {
+        if action == UNNotificationDefaultActionIdentifier { return true }
+        guard let button, button.categoryID == categoryID, button.actionID == action else { return false }
+        return button.accepts(destination)
     }
 
     /// An operator answered: the chat, whatever the link says.

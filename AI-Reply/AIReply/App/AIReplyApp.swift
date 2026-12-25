@@ -151,6 +151,7 @@ struct AIReplyApp: App {
             }
             // The installation carries the app's language.
             .onChange(of: settings.effectiveLanguage) {
+                services.registerNotificationActions()
                 services.requestInstallationSync()
             }
             .onChange(of: scenePhase, initial: true) { _, phase in

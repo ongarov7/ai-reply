@@ -1,4 +1,5 @@
 import XCTest
+import UserNotifications
 @testable import AIReply
 
 private actor InboxStub: InboxTransport {
@@ -267,5 +268,83 @@ final class NotificationInboxTests: XCTestCase {
                 XCTAssertNotEqual(AppSettings.localized(key, language: language), key, language.rawValue)
             }
         }
+    }
+
+    func testPushButtonsUseExactCategoriesAndLocalizedForegroundActions() throws {
+        let choices: [(NotificationButton, String, String, String)] = [
+            (.open, "REPLY_AI_OPEN", "Открыть", "aireply://profile"),
+            (.pro, "REPLY_AI_PRO", "Посмотреть Pro", "aireply://purchase"),
+            (.details, "REPLY_AI_DETAILS", "Подробнее", "https://ai-reply.kz/app?lang=ru"),
+            (.rules, "REPLY_AI_RULES", "Условия акции", "https://ai-reply.kz/giveaway"),
+            (.subscribe, "REPLY_AI_SUBSCRIBE", "Оформить Pro", "aireply://purchase")
+        ]
+        XCTAssertEqual(NotificationButton.allCases.count, choices.count)
+        for (button, categoryID, russian, link) in choices {
+            for language in AppLanguage.allCases {
+                let category = button.category(language: language)
+                XCTAssertEqual(category.identifier, categoryID)
+                XCTAssertEqual(category.actions.count, 1)
+                let action = try XCTUnwrap(category.actions.first)
+                XCTAssertEqual(action.options, [.foreground])
+                XCTAssertEqual(action.identifier, button.actionID)
+                XCTAssertNotEqual(action.title, button.titleKey)
+                if language == .russian { XCTAssertEqual(action.title, russian) }
+                let payload = NotificationPayload(userInfo: ["nid": "m1", "did": "d1", "link": link,
+                    "button": button.rawValue, "aps": ["category": categoryID]])
+                XCTAssertTrue(payload.accepts(action: UNNotificationDefaultActionIdentifier, categoryID: categoryID))
+                XCTAssertTrue(payload.accepts(action: action.identifier, categoryID: categoryID))
+                XCTAssertFalse(payload.accepts(action: action.identifier, categoryID: "different"))
+                XCTAssertFalse(payload.accepts(action: UNNotificationDismissActionIdentifier, categoryID: categoryID))
+                XCTAssertFalse(payload.accepts(action: "unknown", categoryID: categoryID))
+                var row = item("m1", link: link)
+                row.button = button.rawValue
+                XCTAssertEqual(row.actionButton, button)
+                XCTAssertEqual(row.destination, payload.destination)
+            }
+        }
+    }
+
+    func testButtonsCannotOverrideTheLinkOrTriggerAnExternalPurchase() throws {
+        for button in [NotificationButton.pro, .subscribe, .rules] {
+            for link in ["aireply://settings", "https://ai-reply.kz/app", "https://ai-reply.kz/payment", ""] {
+                var row = item("a", link: link)
+                row.button = button.rawValue
+                XCTAssertNil(row.actionButton)
+                let payload = NotificationPayload(link: link, button: button.rawValue)
+                XCTAssertFalse(payload.accepts(action: button.actionID, categoryID: button.categoryID))
+            }
+        }
+        XCTAssertFalse(NotificationButton.rules.accepts(.screen(.purchase)))
+        XCTAssertTrue(NotificationButton.rules.accepts(.web(sandbox.appendingPathComponent("giveaway"))))
+        for button in [NotificationButton.pro, .subscribe] {
+            XCTAssertFalse(button.accepts(.web(site.appendingPathComponent("giveaway"))))
+            XCTAssertTrue(button.accepts(.screen(.purchase)))
+        }
+        let data = Data("""
+        {"id":"n1","title":"Title","body":"Body","category":"marketing","type":"campaign",
+        "link":"aireply://purchase","button":"subscribe","created_at":"2026-12-26T09:00:00Z","read_at":null}
+        """.utf8)
+        var row = try JSONDecoder().decode(InboxItem.self, from: data)
+        XCTAssertEqual(row.actionButton, .subscribe)
+        row.button = "unexpected"
+        XCTAssertNil(row.actionButton)
+        XCTAssertEqual(row.destination, .screen(.purchase))
+        XCTAssertEqual(AppRouter.path(for: .purchase, availability: .init(purchases: false)), [.subscription])
+        XCTAssertEqual(AppRouter.path(for: .purchase, availability: .init(purchases: true)), [.purchase])
+    }
+
+    func testActionAndDefaultTapReportOneDeliveryOnly() async {
+        let payload = NotificationPayload(notificationID: "offer", deliveryID: "delivery", type: "campaign",
+                                          category: "marketing", link: "aireply://purchase", button: "subscribe")
+        var row = item("offer", link: "aireply://purchase", category: "marketing")
+        row.button = "subscribe"
+        let inbox = connected(InboxStub([row]))
+        var destinations: [DeepLinkDestination] = []
+        inbox.navigate = { destinations.append($0) }
+        for identifier in [NotificationButton.subscribe.actionID, UNNotificationDefaultActionIdentifier] {
+            XCTAssertTrue(payload.accepts(action: identifier, categoryID: "REPLY_AI_SUBSCRIBE"))
+            XCTAssertEqual(inbox.tapped(payload), identifier == NotificationButton.subscribe.actionID)
+        }
+        await eventually { destinations == [.screen(.purchase)] }
     }
 }
