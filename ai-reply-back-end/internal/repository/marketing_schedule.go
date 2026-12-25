@@ -126,19 +126,30 @@ func (s *Store) AdvanceCampaign(ctx context.Context, c domain.Campaign, step Sch
 	return queuedID, nil
 }
 
-// MarketingDispatchAllowed reads the persisted campaign filter, publisher
-// access and current recipient permissions in one snapshot on every attempt.
-func (s *Store) MarketingDispatchAllowed(ctx context.Context, id, userID string) (publisher, recipient bool, err error) {
-	err = s.db.Reader().QueryRowContext(ctx, `SELECT
-		c.status = 'processing' AND c.category = 'marketing' AND
-		((schedule_first_at IS NULL AND schedule_parent_id IS NULL) OR `+scheduleAuthorized+`),
-		EXISTS (SELECT 1 FROM users u JOIN notification_preferences np ON np.user_id=u.id
-			WHERE u.id=? AND u.status='active' AND u.kind='account' AND u.deleted_at IS NULL
-			AND np.category='marketing' AND np.enabled=1
-			AND CASE COALESCE(json_type(c.audience_filter, '$.giveaway'), 'false')
-				WHEN 'false' THEN 1
-				WHEN 'true' THEN `+giveawayPushAllowed+`
-				ELSE 0 END)
-		FROM notification_campaigns c WHERE c.id=?`, userID, id).Scan(&publisher, &recipient)
-	return publisher, recipient, err
+// Validate publisher, schedule, campaign metadata and optional giveaway
+// consent inside the transaction which publishes the recipient's message.
+func campaignDispatchAccess(ctx context.Context, tx *sql.Tx, d ClaimedDelivery, n domain.Notification) (bool, string, error) {
+	var publisher, giveaway, allowed bool
+	err := tx.QueryRowContext(ctx, `SELECT
+		c.status='processing' AND c.category=? AND c.link=? AND c.data=?
+		AND c.created_by IN `+activePublishers+`
+		AND ((c.schedule_first_at IS NULL AND c.schedule_parent_id IS NULL)
+		    OR c.schedule_set_by IN `+activePublishers+`),
+		COALESCE(json_type(c.audience_filter,'$.giveaway'),'false')='true',
+		CASE COALESCE(json_type(c.audience_filter,'$.giveaway'),'false')
+			WHEN 'false' THEN 1
+			WHEN 'true' THEN c.category='marketing' AND `+giveawayPushAllowed+`
+			ELSE 0 END
+		FROM notification_campaigns c JOIN users u ON u.id=? WHERE c.id=?`,
+		n.Category, n.Link, encodeData(n.Data), d.UserID, d.CampaignID).Scan(&publisher, &giveaway, &allowed)
+	if err != nil {
+		return false, "", err
+	}
+	if !publisher {
+		return false, "publisher_disabled", nil
+	}
+	if !allowed {
+		return false, "disabled_by_user", nil
+	}
+	return giveaway, "", nil
 }

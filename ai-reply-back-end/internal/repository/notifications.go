@@ -479,26 +479,26 @@ func snapshotCampaign(ctx context.Context, tx *sql.Tx, c domain.Campaign, q Audi
 			text.Title, text.Body, c.Link, encodeData(c.Data), params, now); err != nil {
 			return 0, 0, err
 		}
-		var notificationID string
-		if err := tx.QueryRowContext(ctx, `SELECT id FROM notifications WHERE dedupe_key = ?`, dedupe).
-			Scan(&notificationID); err != nil {
-			return 0, 0, err
-		}
-		q.Language = lang
-		where, args := eligible(q)
-		res, err := tx.ExecContext(ctx, deliveryInsert+where,
-			append([]any{notificationID, c.ID, now, now, now}, args...)...)
-		if err != nil {
-			return 0, 0, err
-		}
-		if n, _ := res.RowsAffected(); n == 0 {
-			// Nobody reads this language: no empty notification is kept.
-			if _, err := tx.ExecContext(ctx, `DELETE FROM notifications WHERE id = ?
-			AND NOT EXISTS (SELECT 1 FROM notification_deliveries d WHERE d.notification_id = notifications.id)`,
-				notificationID); err != nil {
-				return 0, 0, err
-			}
-		}
+	}
+	where, args := eligible(q)
+	// Each phone keeps its own delivery, but every device of a recipient
+	// points to the same localized text and ultimately receives the same nid.
+	if _, err := tx.ExecContext(ctx, `
+		INSERT OR IGNORE INTO notification_deliveries
+			(id,notification_id,campaign_id,channel,installation_id,user_id,platform,provider,status,
+			 attempt_count,next_attempt_at,created_at,updated_at)
+		SELECT lower(hex(randomblob(16))),n.id,n.campaign_id,'push',a.id,a.user_id,a.platform,
+		       a.push_provider,'queued',0,?,?,?
+		FROM (SELECT i.id,i.user_id,i.platform,i.push_provider,`+campaignLanguage+` AS language`+
+		audienceFrom+where+`) a
+        JOIN notifications n ON n.campaign_id=? AND n.locale=a.language`,
+		append(append([]any{now, now, now}, args...), c.ID)...); err != nil {
+		return 0, 0, err
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM notifications WHERE campaign_id = ?
+		AND NOT EXISTS (SELECT 1 FROM notification_deliveries d WHERE d.notification_id = notifications.id)`,
+		c.ID); err != nil {
+		return 0, 0, err
 	}
 	if err := tx.QueryRowContext(ctx, `
 		SELECT COUNT(*), COUNT(DISTINCT user_id) FROM notification_deliveries WHERE campaign_id = ?`, c.ID).
@@ -532,6 +532,10 @@ func campaignType(c domain.Campaign) string {
 // CampaignStats — науқан жеткізулерінің күйі (live, жолдардан есептеледі), тіл бойынша да.
 func (s *Store) CampaignStats(ctx context.Context, campaignID string) (domain.DeliveryStats, error) {
 	var stats domain.DeliveryStats
+	if err := s.db.Reader().QueryRowContext(ctx,
+		`SELECT inbox_reads FROM notification_campaigns WHERE id=?`, campaignID).Scan(&stats.Read); err != nil {
+		return stats, err
+	}
 	locales := map[string]string{}
 	rows, err := s.db.Reader().QueryContext(ctx,
 		`SELECT id, locale FROM notifications WHERE campaign_id = ?`, campaignID)

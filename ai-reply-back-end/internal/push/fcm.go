@@ -201,11 +201,21 @@ func collapseID(id string) string {
 
 // Send — бір құрылғыға бір хабарлама.
 func (f *FCM) Send(ctx context.Context, target Target, msg Message) Result {
+	started := f.now()
 	access, err := f.tokens.Token(ctx)
 	if err != nil {
 		return Result{Outcome: Retry, Code: "OAUTH_TOKEN_UNAVAILABLE", Detail: safeDetail(err.Error())}
 	}
-	body, err := json.Marshal(buildFCMMessage(target.Token, msg, f.now()))
+	// A token refresh can take the remaining lifetime of a scheduled push.
+	// Do not restart its delivery window when the OAuth request finishes.
+	now := f.now()
+	if msg.TTL > 0 {
+		msg.TTL -= max(0, now.Sub(started))
+		if msg.TTL < time.Second {
+			return Result{Outcome: Expired, Code: "expired"}
+		}
+	}
+	body, err := json.Marshal(buildFCMMessage(target.Token, msg, now))
 	if err != nil {
 		return Result{Outcome: Rejected, Code: "PAYLOAD_ENCODING", Detail: "payload could not be encoded"}
 	}

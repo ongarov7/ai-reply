@@ -515,6 +515,7 @@ type DeliveryStats struct {
 	Skipped      int                      `json:"skipped"`
 	Cancelled    int                      `json:"cancelled"`
 	Opened       int                      `json:"opened"`
+	Read         int                      `json:"read"`
 	Android      int                      `json:"android"`
 	IOS          int                      `json:"ios"`
 	ByLanguage   map[string]LanguageStats `json:"by_language"`
@@ -634,6 +635,6 @@ func VersionNumber(v string) int64 {
 
 // LinkScreens — deep link экрандары: қосымша оларды өз навигациясына аударады.
 var LinkScreens = []string{
-	"home", "subscription", "settings", "notifications", "templates", "profile", "keyboard", "compose",
+	"home", "subscription", "settings", "notifications", "inbox", "templates", "profile", "keyboard", "compose",
 	"onboarding", "permissions", "paste_help", "support", "purchase",
 }

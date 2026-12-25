@@ -1,0 +1,57 @@
+// Shared by the marketing workspace and the administrator's Vue application.
+// Match the raw route, before URL parsers can normalise backslashes, dot
+// segments, encoded host names, default ports or empty fragments.
+function replyPushPolicy(base, policy) {
+  const enabled = !!policy?.web;
+  const giveawayWords = new RegExp(policy.giveaway, 'u');
+  function mentions(name, titles, bodies) {
+    // See notifications.giveawayContent. A missing translation uses the
+    // campaign fallback. Never let a secondary translation bypass consent.
+    const text = [name, ...Object.keys(titles).map(key => (titles[key] || '') + (bodies[key] || ''))];
+    return text.some(value => giveawayWords.test((value || '').replace(/[^\p{L}\p{Nd}]/gu, '').toLowerCase()));
+  }
+  const prefix = 'https://ai-reply.kz' + (base === '/sandbox' ? '/sandbox' : '');
+  const paths = ['app', 'offer', 'terms', 'privacy', 'support', 'account/delete', 'giveaway'];
+  const pages = paths.map(path => prefix + '/' + path);
+  function web(link) {
+    if (!enabled || typeof link !== 'string' || !link.startsWith(prefix + '/')) return false;
+    const [address, ...query] = link.split('?');
+    return pages.includes(address) && (!query.length ||
+      (query.length === 1 && ['lang=ru', 'lang=kk', 'lang=en', 'lang=uz'].includes(query[0])));
+  }
+  return {
+    enabled, prefix, paths, pages, mentions,
+    web,
+    giveaway: link => web(link) && link.split('?')[0] === prefix + '/giveaway',
+  };
+}
+
+// Both Vue apps use the same preview, with different interpolation delimiters.
+// No campaign-supplied image URL is ever fetched. A failed banner leaves text.
+var ReplyPushPreview = {
+  props: {
+    title: String, body: String, base: String, image: Boolean,
+    now: String, missingImage: String, language: String,
+  },
+  data: () => ({ broken: false }),
+  watch: {
+    image() { this.broken = false; },
+  },
+  template: `
+    <div class="push-samples">
+      <div v-for="platform in ['iPhone', 'Android']" :key="platform" :class="['push-sample', platform]">
+        <span class="sample-platform" v-text="platform"></span>
+        <div class="sample-card">
+          <img class="sample-icon" :src="base + '/static/reply-ai-icon.png'" width="36" height="36" alt="">
+          <span class="sample-app">Reply AI</span>
+          <span class="sample-age" v-text="now"></span>
+          <strong :lang="language" v-text="title"></strong>
+          <span :lang="language" class="sample-copy" v-text="body"></span>
+          <template v-if="image && platform === 'Android'">
+            <img v-if="!broken" class="sample-image" :src="base + '/static/giveaway.jpg'" alt="" @error="broken=true">
+            <small v-else class="sample-fallback" role="status" v-text="missingImage"></small>
+          </template>
+        </div>
+      </div>
+    </div>`,
+};

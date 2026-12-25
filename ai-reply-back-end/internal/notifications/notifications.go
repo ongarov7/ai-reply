@@ -68,6 +68,7 @@ type Translator func(locale, key string) string
 
 // Deps — тәуелділіктер.
 type Deps struct {
+	PublicBaseURL string
 	Repo          *repository.Store
 	Installations *installations.Service
 	// Provider — FCM: Android and iOS both. Nil when Firebase is not configured.
@@ -83,6 +84,7 @@ type Deps struct {
 
 // Service — хабарламалар.
 type Service struct {
+	sandbox   bool
 	repo      *repository.Store
 	sealer    *installations.Sealer
 	provider  push.Provider
@@ -134,7 +136,8 @@ func New(d Deps) *Service {
 		sealer = d.Installations.Sealer()
 	}
 	return &Service{
-		repo: d.Repo, sealer: sealer, provider: d.Provider, plans: d.Plans, cfg: cfg, loc: loc,
+		sandbox: strings.HasSuffix(strings.TrimRight(d.PublicBaseURL, "/"), "/sandbox"),
+		repo:    d.Repo, sealer: sealer, provider: d.Provider, plans: d.Plans, cfg: cfg, loc: loc,
 		translate: d.Translate, log: d.Log, clock: clock, wakeCh: make(chan struct{}, 1), jitter: randomJitter,
 		owner:     fmt.Sprintf("%s:%d:%s", traits.Clamp(host, 32), os.Getpid(), traits.RandomToken(3)),
 		reminders: &reminderSettings{store: d.Repo, ttl: 5 * time.Second},
@@ -343,7 +346,7 @@ func (s *Service) NotifyUser(ctx context.Context, n UserNotification) (NotifyRes
 	if err != nil {
 		return NotifyResult{}, err
 	}
-	content, err := s.validateContent(Content{Title: title, Body: body, Category: n.Category, Link: n.Link, Data: n.Data})
+	content, err := s.validateContent(Content{Title: title, Body: body, Category: n.Category, Link: n.Link, Data: n.Data, eventType: n.Type})
 	if err != nil {
 		return NotifyResult{}, err
 	}
@@ -569,6 +572,13 @@ func (s *Service) CreateCampaign(ctx context.Context, adminID string, in Campaig
 	if in.NotificationType != "" {
 		requested.NotificationType = in.NotificationType
 	}
+	// A link, artwork or giveaway copy cannot be downgraded by clearing a checkbox.
+	if giveawayContent(requested) {
+		requested.Audience.Giveaway = true
+	}
+	if err := s.checkStoredCampaign(requested); err != nil {
+		return CampaignResult{}, err
+	}
 	campaign, created, err := s.repo.CreateCampaign(ctx, requested)
 	if err != nil {
 		return CampaignResult{}, err
@@ -631,6 +641,9 @@ func (s *Service) SendCampaign(ctx context.Context, id string) (CampaignResult, 
 	}
 	switch campaign.Status {
 	case domain.CampaignDraft:
+		if err := s.checkStoredCampaign(campaign); err != nil {
+			return CampaignResult{}, err
+		}
 		if !s.Ready() {
 			return CampaignResult{}, domain.ErrPushDisabled
 		}
@@ -732,7 +745,7 @@ func (s *Service) view(ctx context.Context, c domain.Campaign) (CampaignView, er
 	// Delivery rows can leave before the campaign does: notification retention,
 	// an account deletion (ON DELETE CASCADE) or the anonymous-installation
 	// sweep. The counters saved when the campaign finished therefore stay the
-	// report; only opens that arrive later are taken from the live rows, and
+	// report; only opens and reads arriving later are taken from live rows, and
 	// they never drop below the snapshot either. Running campaigns have no
 	// snapshot and stay fully live.
 	if c.FinalStats != nil {
@@ -740,6 +753,7 @@ func (s *Service) view(ctx context.Context, c domain.Campaign) (CampaignView, er
 		stats = *c.FinalStats
 		stats.ByLanguage = maps.Clone(c.FinalStats.ByLanguage)
 		stats.Opened = max(stats.Opened, live.Opened)
+		stats.Read = max(stats.Read, live.Read)
 		for lang, ls := range stats.ByLanguage {
 			ls.Opened = max(ls.Opened, live.ByLanguage[lang].Opened)
 			stats.ByLanguage[lang] = ls

@@ -43,6 +43,7 @@
     cancelled: 'Отменена',
   };
   const languages = { ru: 'Русский', kk: 'Қазақша', en: 'English', uz: 'O‘zbekcha' };
+  const web = replyPushPolicy(me.base, me.push_policy);
   const links = {
     'aireply://home': 'Главный экран',
     'aireply://subscription': 'Подписка',
@@ -50,11 +51,17 @@
     'aireply://keyboard': 'Настройка клавиатуры',
     'aireply://compose': 'Создать ответ',
     'aireply://templates': 'Шаблоны',
+    'aireply://settings': 'Настройки',
+    'aireply://profile': 'Профиль',
+    'aireply://onboarding': 'Знакомство с приложением',
+    'aireply://permissions': 'Разрешения',
+    'aireply://paste_help': 'Помощь со вставкой',
+    'aireply://inbox': 'История уведомлений',
     'aireply://notifications': 'Настройки уведомлений',
     'aireply://support': 'Чат поддержки',
   };
   const modes = { now: 'Сейчас', later: 'По времени', daily: 'Ежедневно' };
-  const empty = () => ({ name: '', title: {}, body: {}, link: 'aireply://home', fallback: 'ru', image: false });
+  const empty = () => ({ name: '', title: {}, body: {}, link: '', fallback: 'ru', image: false });
   const dateKZ = (date) => new Date(+new Date(date) + 18000000).toISOString();
   const dayOf = (date) => dateKZ(date).slice(0, 10);
   const local = (date, options) => new Date(date).toLocaleString('ru-RU', { ...options, timeZone: 'Asia/Almaty' });
@@ -100,6 +107,8 @@
           503: 'Сервис пока недоступен. Проверьте настройки отправки.',
         }[res.status] ||
         {
+          link: 'Проверьте адрес назначения и окружение сайта.',
+          giveaway: 'Проверьте тему, публикацию акции и подписку на уведомления о розыгрыше.',
           media: 'Проверьте формат и размер файла.',
           scheduled_at: 'Выберите время в будущем.',
           daily_until: 'Проверьте дату последнего повтора.',
@@ -133,6 +142,8 @@
       languages,
       langs: Object.keys(languages),
       links,
+      web,
+      linkType: '',
       modes,
       view: current(),
       drawer: false,
@@ -181,9 +192,20 @@
       heading() {
         return menu.find((m) => m.id === this.view).label;
       },
+      previewLocale() {
+        return (this.form.title[this.lang]?.trim() || this.form.body[this.lang]?.trim()) ? this.lang : this.form.fallback;
+      },
+      linkInvalid() {
+        if (this.linkType === 'url') return !web.web(this.form.link);
+        if (this.linkType === 'screen') return !Object.hasOwn(links, this.form.link);
+        return !!this.form.link;
+      },
+      requiresGiveaway() {
+        return web.giveaway(this.form.link) || web.mentions(this.form.name, this.form.title, this.form.body);
+      },
       audience() {
         return {
-          giveaway: this.giveaway || this.form.image,
+          giveaway: this.giveaway || this.form.image || this.requiresGiveaway,
           pro: this.pro,
           platforms: this.platform ? [this.platform] : [],
           languages: this.language ? [this.language] : [],
@@ -194,12 +216,6 @@
       },
       fingerprint() {
         return JSON.stringify(this.payload);
-      },
-      clockTime() {
-        return dateKZ(this.clock).slice(11, 16);
-      },
-      clockDate() {
-        return local(this.clock, { weekday: 'long', day: 'numeric', month: 'long' });
       },
       today() {
         return dayOf(this.clock);
@@ -245,8 +261,10 @@
         return {
           Получатели: c.recipients,
           Устройства: s.total,
-          Принято: s.provider_accepted,
-          Открыто: s.opened,
+          'В очереди': (s.queued || 0) + (s.sending || 0) + (s.retrying || 0),
+          'Принято FCM': s.provider_accepted,
+          'Нажатия на push': s.opened,
+          'Прочитано в приложении': s.read,
           Ошибки: s.provider_failed + s.invalid_token,
           Пропущено: s.skipped + s.cancelled,
         };
@@ -270,6 +288,9 @@
         this.requestKey = token();
         this.testKey = token();
       },
+      requiresGiveaway(required) {
+        if (required) this.giveaway = true;
+      },
       audience() {
         this.reach = null;
         reachSeq++;
@@ -286,6 +307,14 @@
     },
     methods: {
       len,
+      changeLink(type) {
+        this.linkType = type;
+        this.form.link = type === 'screen' ? 'aireply://home' : '';
+      },
+      destination(link) {
+        if (!link) return 'Без ссылки';
+        return Object.hasOwn(links, link) ? links[link] + ' · ' + link : link;
+      },
       count(n) {
         return n == null ? '—' : n.toLocaleString('ru-RU');
       },
@@ -422,6 +451,7 @@
       compose(date, c, edit = false) {
         this.close();
         this.form = empty();
+        this.linkType = '';
         this.draft = null;
         this.lang = 'ru';
         this.giveaway = false;
@@ -434,7 +464,8 @@
         if (c) {
           const f = this.form;
           f.name = c.name;
-          f.link = c.link;
+          f.link = c.link || '';
+          this.linkType = !f.link ? '' : Object.hasOwn(links, f.link) ? 'screen' : 'url';
           f.fallback = c.fallback;
           this.lang = c.fallback;
           f.image = c.image;
@@ -444,19 +475,29 @@
           }
           this.platform = c.audience.platforms?.[0] || '';
           this.language = c.audience.languages?.[0] || '';
-          this.giveaway = !!c.audience.giveaway;
+          this.giveaway = !!(c.audience.giveaway || c.image || this.requiresGiveaway);
           this.pro = c.audience.pro || '';
-          if (edit) this.draft = { id: c.id, text: this.fingerprint };
+          // Recreate legacy drafts under the stricter filter. Sending an old
+          // id would otherwise use its original (wider) audience snapshot.
+          if (edit) this.draft = {
+            id: c.id,
+            text: this.audience.giveaway === !!c.audience.giveaway ? this.fingerprint : '',
+          };
         }
         this.requestKey = token();
         this.testKey = token();
         this.go('new');
       },
       validate() {
+        if (this.linkInvalid) throw new Error('Укажите разрешённый адрес или выберите «Без ссылки».');
         for (const l of this.langs) {
           const title = this.form.title[l]?.trim(),
             body = this.form.body[l]?.trim();
           if (!title && !body && this.form.fallback !== l) continue;
+          if (len(title) > 80 || len(body) > 400) {
+            this.lang = l;
+            throw new Error('Сократите заголовок до 80 символов, а текст до 400.');
+          }
           if (!title || !body) {
             this.lang = l;
             throw new Error('Заполните заголовок и текст на языке ' + languages[l] + '.');
@@ -474,7 +515,9 @@
             throw new Error('Укажите время отправки в будущем по Алматы.');
           if (this.timing === 'daily' && (!this.until || this.until < this.start.slice(0, 10)))
             throw new Error('Укажите дату последнего повтора.');
-          if (!(await this.preview())) throw new Error('Не удалось проверить аудиторию. Попробуйте ещё раз.');
+          const original = this.fingerprint;
+          if (!(await this.preview()) || this.view !== 'new' || original !== this.fingerprint)
+            throw new Error('Не удалось подтвердить охват. Проверьте сообщение и аудиторию ещё раз.');
           if (this.timing === 'now' && !this.reach.devices)
             throw new Error(
               this.audience.giveaway
@@ -517,6 +560,7 @@
           );
           this.requestKey = token();
           this.form = empty();
+          this.linkType = '';
           this.draft = null;
           this.giveaway = false;
           this.pro = this.platform = this.language = this.until = this.start = '';
@@ -547,7 +591,7 @@
             this.toast('Рассылка отменена');
             await this.load();
           });
-        this.create(this.modal);
+        if (['send', 'test', 'schedule'].includes(this.modal)) this.create(this.modal);
       },
       upload(event, field) {
         const file = event.target.files[0];
@@ -645,6 +689,7 @@
     },
   });
   app.config.compilerOptions.delimiters = ['[[', ']]'];
+  app.component('push-preview', ReplyPushPreview);
   app.component('ico', {
     props: ['name'],
     render() {

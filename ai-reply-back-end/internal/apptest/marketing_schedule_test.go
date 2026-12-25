@@ -41,7 +41,9 @@ func TestMarketingScheduleOnlyMarketingDraftsAndFutureTimes(t *testing.T) {
 	h := newHarness(t)
 	ctx := context.Background()
 	draft := h.scheduleDraft("mkt:existing-draft", domain.CategoryMarketing)
-	system := h.scheduleDraft("mkt:not-marketing", domain.CategorySystem)
+	system := h.scheduleDraft("mkt:not-marketing", domain.CategoryMarketing)
+	// Simulate a legacy draft, no longer writable through the campaign endpoint.
+	h.exec("UPDATE notification_campaigns SET category='system' WHERE id=?", system.ID)
 	h.scheduleDraft("test:personal-copy", domain.CategoryMarketing)
 	h.scheduleDraft("unrelated-campaign", domain.CategoryMarketing)
 

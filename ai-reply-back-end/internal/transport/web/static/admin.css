@@ -652,3 +652,9 @@ a.link:hover { text-decoration: underline; }
   .support-thread, .support-row { padding: 12px 14px; }
   .support-bubble { max-width: 92%; }
 }
+.push-form .push-link-check { margin-bottom: 15px; }
+.push-form .push-test { margin: 0 0 20px; }
+.push-form .field-error[role=alert] { margin-bottom: 12px; }
+.push-confirm { display: flex; flex-direction: column; }
+.push-confirm .modal-body { overflow-y: auto; }
+.push-confirm .modal-head, .push-confirm .modal-foot { flex-shrink: 0; }

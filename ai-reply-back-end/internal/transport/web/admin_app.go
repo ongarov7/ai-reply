@@ -10,6 +10,7 @@ import (
 
 	"github.com/aireply/ai-reply-back-end/internal/domain"
 	"github.com/aireply/ai-reply-back-end/internal/localization"
+	"github.com/aireply/ai-reply-back-end/internal/notifications"
 )
 
 // appView — Vue қосымшасының қабығы.
@@ -32,8 +33,9 @@ func (s *Server) handleAdminApp(w http.ResponseWriter, r *http.Request) {
 	}
 
 	boot := map[string]any{
-		"csrf":      sessionFrom(r.Context()).CSRFToken,
-		"base_path": s.basePath(),
+		"csrf":        sessionFrom(r.Context()).CSRFToken,
+		"base_path":   s.basePath(),
+		"push_policy": s.pushPolicy(),
 		"admin": map[string]any{
 			"id": adminUser.ID, "email": adminUser.Email, "name": adminUser.Name, "role": adminUser.Role,
 		},
@@ -86,4 +88,17 @@ func (s *Server) adminMessages() map[string]map[string]string {
 		out[locale] = bucket
 	}
 	return out
+}
+
+// The editor exposes only the canonical information host, and only if the
+// deployment allows it. A custom host never becomes a clickable preview.
+func (s *Server) pushPolicy() map[string]any {
+	enabled := false
+	for _, host := range s.cfg.Push.LinkHosts {
+		if strings.EqualFold(strings.TrimSpace(host), "ai-reply.kz") {
+			enabled = true
+			break
+		}
+	}
+	return map[string]any{"web": enabled, "giveaway": notifications.GiveawayPattern()}
 }

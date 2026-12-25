@@ -10,7 +10,7 @@ function editor(admin = false) {
   const requests = [], location = { hash: '#team' };
   const context = vm.createContext({
     location, crypto: webcrypto, AbortController, File: class {}, setTimeout() {}, clearTimeout() {},
-    document: { getElementById() { return { textContent: JSON.stringify({ admin, base: '/sandbox', csrf: 'nonce' }) }; } },
+    document: { getElementById() { return { textContent: JSON.stringify({ admin, base: '/sandbox', csrf: 'nonce', push_policy: { web: true, giveaway: 'розыгр|giveaway|жеңімпаз|sovrin' } }) }; } },
     Vue: { createApp(app) { root = app; return { config: { compilerOptions: {} }, component() {}, mount() {} }; } },
     async fetch(url, options) {
       requests.push({ url, body: JSON.parse(options.body), headers: options.headers });
@@ -18,6 +18,7 @@ function editor(admin = false) {
       return { ok: true, status: 200, json: async () => result };
     }
   });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, 'static/push-editor.js'), 'utf8'), context);
   vm.runInContext(fs.readFileSync(path.join(__dirname, 'static/marketing.js'), 'utf8'), context);
   const ui = Object.assign(root.data(), root.methods, { $refs: {}, $nextTick() {} });
   for (const [key, get] of Object.entries(root.computed)) Object.defineProperty(ui, key, { get });
@@ -80,4 +81,107 @@ test('marketing: test uses only the self-test endpoint and incomplete translatio
   await new Promise(setImmediate);
   assert.equal(requests.length, 1);
   assert.equal(requests[0].url, '/sandbox/api/v1/admin/marketing/test');
+});
+
+test('marketing: an allowed URL survives self-test, copy and Almaty schedule with the same giveaway audience', async () => {
+  const { ui, requests } = editor();
+  const link = 'https://ai-reply.kz/sandbox/giveaway?lang=kk';
+  ui.compose('', { id: 'old', name: 'Зима', link, text: { kk: { title: 'Жаңалық', body: 'Мәтін' } },
+    audience: { pro: 'with', platforms: ['android'], languages: ['kk'], giveaway: true }, fallback: 'kk', image: true });
+  assert.equal(ui.linkType, 'url');
+  assert.equal(ui.previewLocale, 'kk');
+  ui.lang = 'en';
+  assert.equal(ui.previewLocale, 'kk');
+  assert.equal(ui.destination(link), link);
+  assert.equal(ui.linkInvalid, false);
+  ui.review(true);
+  await new Promise(setImmediate);
+  ui.confirmAction();
+  ui.confirmAction();
+  await new Promise(setImmediate);
+  assert.equal(requests.length, 1);
+  assert.match(requests[0].url, /marketing\/test$/);
+  assert.equal(requests[0].body.link, link);
+  assert.equal(requests[0].body.image, true);
+  ui.timing = 'later';
+  ui.start = '2099-11-21T10:35';
+  ui.review();
+  await new Promise(setImmediate);
+  assert.equal(requests[1].body.giveaway, true);
+  assert.equal(ui.modal, 'schedule');
+  ui.confirmAction();
+  await new Promise(setImmediate);
+  assert.equal(requests[2].body.link, link);
+  assert.equal(requests[2].body.audience.giveaway, true);
+  assert.notEqual(requests[0].headers['Idempotency-Key'], requests[2].headers['Idempotency-Key']);
+  assert.deepEqual(requests[3].body, { confirm: true, at: '2099-11-21T10:35:00+05:00', daily_until: '' });
+  assert.equal(ui.linkType, '');
+  assert.equal(ui.payload.link, '');
+});
+
+test('marketing: a legacy draft cannot send a giveaway to its original, wider audience', async () => {
+  for (const sample of [
+    { link: 'https://ai-reply.kz/sandbox/giveaway' },
+    { image: true },
+    { name: 'РозЫГРыш' },
+    { text: { en: { title: 'GIVE', body: 'A-W-A-Y!' } } },
+    { text: { kk: { title: 'ЖЕҢІМПАЗ', body: '№ 1' } } },
+    { text: { uz: { title: 'Sovrin', body: '№ 2' } } },
+  ]) {
+    const { ui, requests } = editor();
+    const text = { ru: { title: 'Новости', body: 'Подробнее' }, ...(sample.text || {}) };
+    ui.compose('', { name: '', link: '', image: false, ...sample, text, id: 'old', fallback: 'ru',
+      audience: { giveaway: false } }, true);
+    assert.equal(ui.payload.audience.giveaway, true);
+    assert.notEqual(ui.fingerprint, ui.draft.text);
+    ui.review();
+    await new Promise(setImmediate);
+    assert.equal(requests[0].body.giveaway, true);
+    ui.confirmAction();
+    await new Promise(setImmediate);
+    assert.equal(requests[1].body.audience.giveaway, true);
+    assert.match(requests[2].url, /campaigns\/draft-id\/send$/);
+  }
+});
+
+test('marketing: bad URL blocks review, draft and test. Clearing the destination removes the stale URL', async () => {
+  const { ui, requests } = editor();
+  ui.changeLink('url');
+  ui.form.link = 'https://ai-reply.kz/app?lang=kk';
+  assert.equal(ui.linkInvalid, true);
+  ui.review();
+  await new Promise(setImmediate);
+  ui.create('draft');
+  await new Promise(setImmediate);
+  ui.review(true);
+  await new Promise(setImmediate);
+  assert.equal(requests.length, 0);
+  assert.ok(ui.error);
+  assert.equal(ui.modal, '');
+  ui.changeLink('screen');
+  ui.form.link = 'aireply://inbox';
+  assert.match(ui.destination(ui.form.link), /История/);
+  assert.equal(ui.linkInvalid, false);
+  ui.changeLink('');
+  assert.equal(ui.payload.link, '');
+  assert.equal(ui.linkInvalid, false);
+});
+
+test('marketing: cancelled schedules require confirmation, reports separate queue, provider, tap and read', async () => {
+  const { ui, requests } = editor();
+  ui.details({ id: 'winter', status: 'scheduled', recipients: 3, stats: { total: 4, queued: 1, retrying: 1,
+    provider_accepted: 2, opened: 1, read: 2, provider_failed: 0, invalid_token: 0, cancelled: 0, skipped: 0 } });
+  assert.equal(ui.stats['В очереди'], 2);
+  assert.equal(ui.stats['Принято FCM'], 2);
+  assert.equal(ui.stats['Нажатия на push'], 1);
+  assert.equal(ui.stats['Прочитано в приложении'], 2);
+  ui.show('cancel');
+  assert.equal(requests.length, 0);
+  ui.load = async () => {};
+  ui.confirmAction();
+  ui.confirmAction();
+  await new Promise(setImmediate);
+  assert.equal(requests.length, 1);
+  assert.match(requests[0].url, /winter\/cancel$/);
+  assert.deepEqual(requests[0].body, { confirm: true });
 });

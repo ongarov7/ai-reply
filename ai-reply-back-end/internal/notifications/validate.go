@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"net/mail"
-	"net/url"
 	"regexp"
 	"sort"
 	"strings"
@@ -39,12 +38,13 @@ var (
 
 // Content — хабарламаның мазмұны (бизнес-оқиға не науқанның бір тілі).
 type Content struct {
-	Title    string
-	Body     string
-	Category string
-	Link     string
-	Data     map[string]string
-	Campaign bool
+	Title     string
+	Body      string
+	Category  string
+	Link      string
+	Data      map[string]string
+	Campaign  bool
+	eventType string
 }
 
 // reservedDataKeys — payload-тағы біздің кілттер және провайдерлердің тыйым салынған атаулары.
@@ -105,7 +105,12 @@ func (s *Service) validateEnvelope(c Content) (Content, error) {
 	if !domain.IsNotificationCategory(c.Category) {
 		return c, domain.InvalidField("category", "unknown")
 	}
-	link, err := ValidateLink(c.Link, s.cfg.LinkHosts)
+	link, err := s.validateLink(c.Link)
+	// Existing opt-in, version-gated legacy event only. This URL is owned by
+	// the server, never supplied by a campaign or exposed in the inbox.
+	if !c.Campaign && c.eventType == domain.TypeWebTopupOffer && s.webTopup != nil && c.Link == s.webTopup.paymentURL {
+		link, err = c.Link, nil
+	}
 	if err != nil {
 		return c, err
 	}
@@ -222,52 +227,6 @@ func validateParams(in map[string]string) (map[string]string, error) {
 		out[k] = v
 	}
 	return out, nil
-}
-
-// ValidateLink — deep link: "aireply://<screen>" не рұқсат етілген хосттағы https мекенжайы.
-//
-// The apps open nothing else: a link naming an unknown screen or a foreign
-// host is refused here, and the apps check again before navigating.
-func ValidateLink(raw string, hosts []string) (string, error) {
-	raw = strings.TrimSpace(raw)
-	if raw == "" {
-		return "", nil
-	}
-	if len(raw) > MaxLinkLength || hasControl(raw) {
-		return "", domain.InvalidField("link", "too long")
-	}
-	u, err := url.Parse(raw)
-	if err != nil {
-		return "", domain.InvalidField("link", "not a URL")
-	}
-	switch strings.ToLower(u.Scheme) {
-	case "aireply":
-		screen := strings.ToLower(u.Host)
-		if u.User != nil || u.Port() != "" || (u.Path != "" && u.Path != "/") || u.RawQuery != "" || u.Fragment != "" ||
-			!oneOf(screen, domain.LinkScreens) {
-			return "", domain.InvalidField("link", "unknown screen")
-		}
-		return "aireply://" + screen, nil
-	case "https":
-		host := strings.ToLower(u.Hostname())
-		if u.User != nil || u.Port() != "" || host == "" || !hostAllowed(host, hosts) {
-			return "", domain.InvalidField("link", "host is not allowed")
-		}
-		u.Scheme, u.Host = "https", host
-		return u.String(), nil
-	default:
-		return "", domain.InvalidField("link", "only aireply:// screens and https links")
-	}
-}
-
-func hostAllowed(host string, allowed []string) bool {
-	for _, a := range allowed {
-		a = strings.ToLower(strings.TrimSpace(a))
-		if a != "" && (host == a || strings.HasSuffix(host, "."+a)) {
-			return true
-		}
-	}
-	return false
 }
 
 // ValidateAudience — сүзгіні тексеріп, қалыпқа келтіреді. Белгісіз мән қабылданбайды.

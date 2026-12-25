@@ -326,7 +326,8 @@ func buildApplication(ctx context.Context, cfg config.Config, log *slog.Logger, 
 		return nil, err
 	}
 	notifySvc := notifications.New(notifications.Deps{
-		Repo: store, Installations: installSvc, Provider: pushProvider, Plans: planSvc,
+		PublicBaseURL: cfg.App.PublicBaseURL,
+		Repo:          store, Installations: installSvc, Provider: pushProvider, Plans: planSvc,
 		Config: cfg.Push, Location: cfg.App.Location(), Translate: bundle.T, Log: log,
 	})
 	notifySvc.WithProDeviceNotificationDelivery(cfg.ProDevices.NotificationsEnabled)

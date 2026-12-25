@@ -41,8 +41,6 @@ type AudienceQuery struct {
 	// InstallationIDs is a server-only target restriction. Nil means all;
 	// an empty non-nil slice means no recipients, never an account broadcast.
 	InstallationIDs []string
-	// Language — only installations whose notification language is this one (campaign fan-out).
-	Language string
 }
 
 // supportedLanguages — SQL тізімі: 'kk','ru','en','uz' (domain.Locales тұрақты мәндерінен).
@@ -61,6 +59,12 @@ var resolvedLanguage = `(CASE
 	WHEN i.locale IN (` + supportedLanguages + `) THEN i.locale
 	WHEN u.locale IN (` + supportedLanguages + `) THEN u.locale
 	ELSE 'en' END)`
+
+// Filter each device before choosing one account language for a campaign.
+// Without an explicit preference the latest eligible device wins. Both
+// preview and fan-out must use the same choice, even for bilingual accounts.
+var campaignLanguage = `FIRST_VALUE(` + resolvedLanguage + `) OVER (
+    PARTITION BY i.user_id ORDER BY i.last_seen_at DESC, i.id)`
 
 // usableSubscription — жазылым қазір жарамды (subscriptions s, бір аргумент: now).
 const usableSubscription = `s.status IN ('active','trial') AND (s.expires_at IS NULL OR s.expires_at > ?)`
@@ -186,10 +190,6 @@ func matchClause(q AudienceQuery) (string, []any) {
 		for _, l := range f.Languages {
 			args = append(args, l)
 		}
-	}
-	if q.Language != "" {
-		where = append(where, resolvedLanguage+" = ?")
-		args = append(args, q.Language)
 	}
 	if f.Quota != "" {
 		clause, quotaArgs := quotaClause(q)
@@ -393,8 +393,9 @@ func (s *Store) PreviewAudience(ctx context.Context, q AudienceQuery) (AudienceP
 		return out, err
 	}
 	android.Devices, ios.Devices = out.Android, out.IOS
-	rows, err := tx.QueryContext(ctx, `SELECT `+resolvedLanguage+` AS language, COUNT(*), COUNT(DISTINCT i.user_id)`+
-		audienceFrom+where+` GROUP BY language`, args...)
+	rows, err := tx.QueryContext(ctx, `SELECT language, COUNT(*), COUNT(DISTINCT user_id)
+        FROM (SELECT i.user_id, `+campaignLanguage+` AS language`+
+		audienceFrom+where+`) GROUP BY language`, args...)
 	if err != nil {
 		return out, err
 	}
@@ -453,7 +454,7 @@ func (s *Store) PreviewAudience(ctx context.Context, q AudienceQuery) (AudienceP
 		return out, err
 	}
 	rows, err = tx.QueryContext(ctx, `SELECT u.id, COALESCE(NULLIF(u.email, ''), u.phone, ''), i.id,
-  i.platform, `+resolvedLanguage+`, i.push_provider, COALESCE(i.push_token_hash, '')`+
+  i.platform, `+campaignLanguage+`, i.push_provider, COALESCE(i.push_token_hash, '')`+
 		audienceFrom+where+` ORDER BY i.last_seen_at DESC, i.id LIMIT 20`, args...)
 	if err != nil {
 		return out, err

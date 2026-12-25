@@ -225,6 +225,10 @@ func TestMarketingRejectsPrivilegedInputsAndGeneralCampaigns(t *testing.T) {
 	mustStatus(t, h.do(http.MethodPost, general, banner, withKey(full, "reserved-banner")), http.StatusBadRequest, "INVALID_REQUEST")
 	for _, category := range []string{"system", "marketing"} {
 		old := h.do(http.MethodPost, general, campaignBody(map[string]any{"category": category}), withKey(full, "general-"+category))
+		if category == "system" {
+			mustStatus(t, old, http.StatusBadRequest, "INVALID_REQUEST")
+			continue
+		}
 		mustStatus(t, old, http.StatusCreated, "")
 		for _, action := range []string{"send", "cancel", "schedule"} {
 			res := h.do(http.MethodPost, marketingCampaigns+"/"+old.str("id")+"/"+action, map[string]bool{"confirm": true}, operator)
@@ -233,7 +237,7 @@ func TestMarketingRejectsPrivilegedInputsAndGeneralCampaigns(t *testing.T) {
 	}
 	list := h.do(http.MethodGet, marketingCampaigns, nil, operator)
 	mustStatus(t, list, http.StatusOK, "")
-	if list.num("total") != 0 || h.scalar(`SELECT COUNT(*) FROM notification_campaigns WHERE status='draft'`) != 2 {
+	if list.num("total") != 0 || h.scalar(`SELECT COUNT(*) FROM notification_campaigns WHERE status='draft'`) != 1 {
 		t.Fatalf("general admin campaigns leaked or were modified: %s", list.raw)
 	}
 }
@@ -262,6 +266,13 @@ func TestMarketingTestMessageOnlyReachesOwnOptedInAccount(t *testing.T) {
 		t.Fatal("test sent without a matching opted-in app account")
 	}
 	h.optInMarketing(self.access)
+	test("missing-giveaway-consent")
+	h.setGiveawayPushConsent(self.userID, true)
+	test("missing-publication")
+	if len(h.push.messages()) != 0 {
+		t.Fatal("test bypassed giveaway permission or publication")
+	}
+	h.setGiveawayPublication(operator, true)
 	sent := test("self-test")
 	test("self-test")
 	if sent.num("devices") != 1 || len(h.push.messages()) != 1 || sentTokens(h.push)[fcmToken(605)] != 1 {

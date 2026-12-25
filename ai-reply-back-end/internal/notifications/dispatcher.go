@@ -3,7 +3,7 @@ package notifications
 import (
 	"context"
 	"errors"
-	"github.com/aireply/ai-reply-back-end/internal/logging"
+	"maps"
 	"math/rand/v2"
 	"strconv"
 	"strings"
@@ -12,6 +12,7 @@ import (
 
 	"github.com/aireply/ai-reply-back-end/internal/domain"
 	"github.com/aireply/ai-reply-back-end/internal/email"
+	"github.com/aireply/ai-reply-back-end/internal/logging"
 	"github.com/aireply/ai-reply-back-end/internal/push"
 	"github.com/aireply/ai-reply-back-end/internal/repository"
 )
@@ -135,6 +136,12 @@ func (s *Service) fanOutCampaigns(ctx context.Context) {
 			s.log.Error("campaign lookup failed", "campaign_id", id, "error", err.Error())
 			continue
 		}
+		if err := s.checkStoredCampaign(campaign); err != nil {
+			if _, cancelErr := s.repo.CancelCampaign(ctx, campaign.ID, s.clock.Now()); cancelErr != nil {
+				s.log.Error("invalid campaign cancellation failed", "campaign_id", campaign.ID, "error", cancelErr.Error())
+			}
+			continue
+		}
 		q, _, err := s.audienceQuery(ctx, campaign.Audience, campaign.Category)
 		if err != nil {
 			s.log.Error("campaign audience failed", "campaign_id", id, "error", err.Error())
@@ -204,6 +211,8 @@ func (s *Service) keepCancelledStats(ctx context.Context) {
 	}
 }
 
+var errUnsafeCampaign = errors.New("campaign no longer allowed")
+
 // ProcessBatch — бір топ жеткізуді алып, параллель жібереді. Нешеуін алғанын қайтарады.
 //
 // When ctx is cancelled (the server is stopping) no new send starts: the
@@ -236,6 +245,20 @@ func (s *Service) ProcessBatch(ctx context.Context) (int, error) {
 			return n, nil
 		}
 		n, err := s.repo.NotificationByID(work, id)
+		// Revalidate pre-upgrade queues too, including in-flight retries which
+		// have already passed fan-out. This lookup is shared per localized text.
+		if err == nil && n.CampaignID != "" {
+			campaign, lookupErr := s.repo.Campaign(work, n.CampaignID)
+			if lookupErr != nil {
+				return n, lookupErr
+			}
+			text, _ := campaign.TextFor(n.Locale)
+			if n.Link != campaign.Link || n.Category != campaign.Category || n.Type != campaign.NotificationType ||
+				!maps.Equal(n.Data, campaign.Data) || n.Title != text.Title || n.Body != text.Body ||
+				s.checkStoredCampaign(campaign) != nil {
+				return n, errUnsafeCampaign
+			}
+		}
 		if err == nil {
 			cache[id] = n
 		}
@@ -293,11 +316,15 @@ func (s *Service) deliver(ctx context.Context, d repository.ClaimedDelivery, not
 		switch {
 		case errors.Is(err, domain.ErrNotFound):
 			o = outcome{status: domain.DeliverySkipped, code: "notification_missing"}
+		case errors.Is(err, errUnsafeCampaign):
+			o = outcome{status: domain.DeliverySkipped, code: "campaign_invalid"}
 		case err != nil:
 			// A failed read (a busy or broken connection) is tried again later.
 			s.log.Warn("notification lookup failed", "delivery_id", d.ID, "error", err.Error())
 			o.status, o.next = s.retry(d, 0)
 			o.code = "notification_lookup_failed"
+		case n.CampaignID != d.CampaignID || (n.UserID != "" && n.UserID != d.UserID):
+			o = outcome{status: domain.DeliverySkipped, code: "recipient_changed"}
 		case d.Channel == domain.ChannelEmail:
 			o = s.sendEmail(ctx, d, n, started)
 		case s.pushTTL(n, started) == 0:
@@ -374,29 +401,6 @@ func (s *Service) sendPush(ctx context.Context, d repository.ClaimedDelivery, n 
 	case !s.Ready() || s.sealer == nil:
 		return skip("provider_unavailable")
 	}
-	if n.Category == domain.CategoryMarketing && d.CampaignID != "" {
-		publisher, recipient, err := s.repo.MarketingDispatchAllowed(ctx, d.CampaignID, d.UserID)
-		if err != nil {
-			status, next := s.retry(d, 0)
-			return outcome{status: status, next: next, code: "marketing_access_lookup_failed", fingerprint: fingerprint}
-		}
-		if !publisher {
-			return skip("publisher_disabled")
-		}
-		if !recipient {
-			return skip(SkipDisabledByUser)
-		}
-	} else if domain.CategoryOptional(n.Category) {
-		// A stable recipient snapshot must still honor a category switched off before dispatch.
-		prefs, err := s.repo.NotificationPreferences(ctx, d.UserID)
-		if err != nil {
-			status, next := s.retry(d, 0)
-			return outcome{status: status, next: next, code: "preferences_lookup_failed", fingerprint: fingerprint}
-		}
-		if !domain.CategoryEnabled(n.Category, prefs) {
-			return skip(SkipDisabledByUser)
-		}
-	}
 	if n.Type == TypeProDeviceLimit {
 		ids, err := s.repo.ProDevicePushTargets(ctx, d.UserID, n.Params["blocked_device_id"])
 		if err != nil {
@@ -438,6 +442,17 @@ func (s *Service) sendPush(ctx context.Context, d repository.ClaimedDelivery, n 
 		return outcome{status: domain.DeliveryInvalidToken, code: "token_unreadable", fingerprint: fingerprint}
 	}
 
+	// Publication and final consent checks commit before provider I/O. The
+	// returned ID belongs to this account, unlike the shared campaign text.
+	n, reason, err := s.repo.PreparePush(ctx, d, n, s.owner, target.TokenHash, s.clock, s.pushDeadline(n))
+	if err != nil {
+		s.log.Warn("notification inbox commit failed", "delivery_id", d.ID, "error", err.Error())
+		status, next := s.retry(d, 0)
+		return outcome{status: status, next: next, code: "inbox_write_failed", fingerprint: fingerprint}
+	}
+	if reason != "" {
+		return skip(reason)
+	}
 	ttl := s.pushTTL(n, s.clock.Now())
 	if ttl == 0 {
 		return skip(SkipExpired)
@@ -467,6 +482,8 @@ func (s *Service) sendPush(ctx context.Context, d repository.ClaimedDelivery, n 
 				"platform", target.Platform, "error_code", res.Code, "push", fingerprint)
 		}
 		o.status = domain.DeliveryInvalidToken
+	case push.Expired:
+		o.status, o.code = domain.DeliverySkipped, SkipExpired
 	case push.Retry:
 		o.status, o.next = s.retry(d, res.RetryAfter)
 		if o.status == domain.DeliveryFailed {
@@ -617,6 +634,9 @@ func (s *Service) Retain(ctx context.Context) (deliveries, notifications int64) 
 	notificationCutoff := cutoff
 	if guard := s.clock.Now().Add(-dedupeHorizon); guard.Before(notificationCutoff) {
 		notificationCutoff = guard
+	}
+	if _, err := s.repo.DeleteOldInbox(ctx, notificationCutoff, retentionBatch); err != nil {
+		s.log.Error("notification retention failed", "table", "notification_inbox", "error", err.Error())
 	}
 	notifications, err = s.repo.DeleteOrphanNotifications(ctx, notificationCutoff, retentionBatch)
 	if err != nil {

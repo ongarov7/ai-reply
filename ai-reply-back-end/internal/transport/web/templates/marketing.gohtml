@@ -5,10 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title>Маркетинг · Reply AI</title>
+<link rel="stylesheet" href="{{.BasePath}}/static/push-editor.css?v={{.Version}}">
 <link rel="icon" href="{{.BasePath}}/static/reply-ai-icon.png">
 <link rel="stylesheet" href="{{.BasePath}}/static/marketing.css?v={{.Version}}">
 <script id="marketing-data" type="application/json">{{.Boot}}</script>
 <script src="{{.BasePath}}/static/vendor/vue.global.prod.js" defer></script>
+<script src="{{.BasePath}}/static/push-editor.js?v={{.Version}}" defer></script>
 <script src="{{.BasePath}}/static/marketing.js?v={{.Version}}" defer></script>
 </head>
 <body>
@@ -60,17 +62,38 @@
              <input v-model="form.name" placeholder="Например, новости недели" maxlength="120">
             </label>
             <label>Заголовок <small>[[len(form.title[lang])]] / 80</small>
-              <input v-model="form.title[lang]" placeholder="Заголовок уведомления" maxlength="80">
+              <input v-model="form.title[lang]" placeholder="Заголовок уведомления" :lang="lang" :aria-invalid="len(form.title[lang])>80">
             </label>
             <label>Текст <small>[[len(form.body[lang])]] / 400</small>
-              <textarea rows="4" v-model="form.body[lang]" maxlength="400" placeholder="Напишите текст для пользователей"></textarea>
+              <textarea rows="4" v-model="form.body[lang]" :lang="lang" :aria-invalid="len(form.body[lang])>400" placeholder="Напишите текст для пользователей"></textarea>
             </label>
             <div class="pair">
-              <label>При нажатии<select v-model="form.link"><option v-for="(label,key) in links" :value="key">[[label]]</option></select></label>
+              <label>При нажатии
+                <select :value="linkType" @change="changeLink($event.target.value)">
+                  <option value="">Без ссылки</option><option value="screen">Экран приложения</option><option value="url" :disabled="!web.enabled">Веб-ссылка</option>
+                </select>
+              </label>
               <label>Язык по умолчанию<select v-model="form.fallback"><option v-for="l in langs" :value="l">[[languages[l] ]]</option></select></label>
             </div>
             <p class="sub">Если перевода нет, пользователь увидит сообщение на языке по умолчанию.</p>
-            <label>Тема рассылки<select v-model="giveaway" @change="form.image=false"><option :value="false">Пакеты ответов</option><option :value="true">Розыгрыш Reply AI Pro</option></select></label>
+            <label v-if="linkType==='screen'">Экран приложения
+              <select v-model="form.link"><option v-for="(label,key) in links" :value="key">[[label]]</option></select>
+            </label>
+            <template v-if="linkType==='url'">
+              <label>Веб-ссылка
+                <input type="url" inputmode="url" list="web-pages" v-model.trim="form.link" :placeholder="web.pages[0]"
+                  autocomplete="off" spellcheck="false" :aria-invalid="!!form.link && linkInvalid" aria-describedby="web-hint">
+              </label>
+              <datalist id="web-pages"><option v-for="url in web.pages" :value="url"></option></datalist>
+              <p id="web-hint" class="sub">Страницы на [[web.prefix]] · /[[web.paths.join(', /')]]. Можно добавить ?lang=ru, kk, en или uz.</p>
+              <p class="link-error" role="alert" v-if="form.link && linkInvalid">Проверьте домен, путь и язык. Другие параметры и перенаправления запрещены.</p>
+            </template>
+            <div v-if="form.link && !linkInvalid" class="push-link-check">
+              <span>[[form.link]]</span>
+              <a :href="form.link" rel="noopener noreferrer" target="_blank">Открыть для проверки <ico name="external"></ico></a>
+            </div>
+            <label>Тема рассылки<select v-model="giveaway" :disabled="requiresGiveaway" @change="form.image=false"><option :value="false">Пакеты ответов</option><option :value="true">Розыгрыш Reply AI Pro</option></select></label>
+            <p v-if="requiresGiveaway" class="sub">В рассылке есть упоминание акции. Нужны согласие на уведомления о розыгрыше и опубликованная страница.</p>
             <label class="check" v-if="giveaway && platform!=='ios'"><input type="checkbox" v-model="form.image">Добавить баннер розыгрыша для Android</label>
             <p v-if="form.image && platform!=='ios'" class="sub">Картинка может появиться в развёрнутом уведомлении, когда приложение в фоне. Проверьте согласие на такую рекламу перед отправкой.</p>
           </section>
@@ -97,16 +120,12 @@
         </div>
         <div class="stack preview">
           <section>
-            <div class="line"><h2>Предпросмотр</h2><span class="badge">[[(form.title[lang] || form.body[lang] ? lang : form.fallback).toUpperCase()]]</span></div>
-            <div class="device">
-              <div class="device-date">[[clockDate]]</div><div class="time">[[clockTime]]</div>
-              <div class="push">
-                <div class="push-top"><img src="{{.BasePath}}/static/reply-ai-icon.png" alt="">Reply AI <span>сейчас</span></div>
-                <strong>[[form.title[lang] || form.title[form.fallback] || 'Заголовок уведомления']]</strong>
-                <div>[[form.body[lang] || form.body[form.fallback] || 'Здесь появится текст сообщения']]</div>
-                <img class="cover" v-if="form.image && platform!=='ios'" src="{{.BasePath}}/static/giveaway.jpg" alt="Баннер розыгрыша">
-              </div>
-            </div>
+            <div class="line"><h2>Предпросмотр</h2><span class="badge">[[previewLocale.toUpperCase()]]</span></div>
+            <push-preview :base="me.base" :language="previewLocale" :image="payload.image"
+              :title="form.title[previewLocale]?.trim() || 'Заголовок уведомления'"
+              :body="form.body[previewLocale]?.trim() || 'Здесь появится текст сообщения'"
+              now="сейчас" missing-image="Баннер не загрузился. Останется текст сообщения."></push-preview>
+            <p class="sub">При нажатии · [[linkInvalid?'Проверьте ссылку':destination(form.link)]]</p>
             <button class="full" @click="review(true)" :disabled="busy || !ready"><ico name="phone"></ico>Отправить себе</button>
           </section>
           <section class="reach">
@@ -173,7 +192,7 @@
             <button v-if="page.published" class="full" @click="copyURL">Скопировать ссылку</button>
             <a v-if="page.published" class="btn full" href="{{.BasePath}}/giveaway" target="_blank" rel="noopener">Публичная страница <ico name="external"></ico></a>
           </section>
-          <p class="sub">Ссылку на страницу можно разместить в соцсетях. Текущие версии приложения не открывают её напрямую из push.</p>
+          <p class="sub">После публикации адрес страницы можно добавить в push с темой «Розыгрыш Reply AI Pro». Проверьте открытие ссылки в новой версии приложения.</p>
         </div>
       </div>
       <section v-else-if="view==='participants'">
@@ -223,10 +242,13 @@
       <h2>[[chosen.name]]</h2>
       <p><span :class="['badge',chosen.status]">[[statuses[chosen.status] ]]</span> · [[format(chosen.schedule?.next_at||chosen.queued||chosen.created)]]</p>
       <div v-for="(message,l) in chosen.text" class="sample"><small>[[l.toUpperCase()]]</small><b>[[message.title]]</b><p>[[message.body]]</p></div>
-      <p>[[audienceName(chosen.audience)]] · [[links[chosen.link] ]]</p>
+      <p>[[audienceName(chosen.audience)]]</p>
+      <p>При нажатии · [[destination(chosen.link)]]</p>
+      <p v-if="chosen.image">С баннером для Android</p>
+      <a v-if="web.web(chosen.link)" :href="chosen.link" rel="noopener noreferrer" target="_blank">Открыть для проверки</a>
       <p v-if="chosen.schedule?.daily_until">Ежедневно до [[shortDate(chosen.schedule.daily_until)]] включительно · Отправок в очереди и истории — [[chosen.schedule.queued_count]]</p>
       <div v-if="chosen.queued" class="stats"><div v-for="(value,k) in stats"><strong>[[count(value)]]</strong><small>[[k]]</small></div></div>
-      <p class="sub" v-if="chosen.queued">Принято сервисом push-уведомлений. Это не гарантирует показ на устройстве.</p>
+      <p class="sub" v-if="chosen.queued">Приём сервисом FCM не гарантирует показ. Нажатия считаются по устройствам, чтение в приложении по аккаунтам.</p>
       <div class="actions lower">
         <button @click="compose('',chosen)">Создать копию</button>
         <button v-if="['draft','scheduled','queued','processing'].includes(chosen.status)" @click="show('cancel')">Отменить</button>
@@ -243,10 +265,12 @@
       <p v-if="modal==='pause'">Пока страница скрыта, пуши с темой «Розыгрыш» не отправляются. Запланированные повторы отменяются отдельно.</p>
       <template v-if="['test','send','schedule'].includes(modal)">
         <div class="sample" v-for="l in langs.filter(code=>form.title[code]?.trim())"><small>[[l.toUpperCase()]]</small><b>[[form.title[l] ]]</b><p>[[form.body[l] ]]</p></div>
+        <p>При нажатии · [[destination(form.link)]]</p>
+        <p v-if="audience.giveaway">Розыгрыш требует публикации страницы, согласия на предложения и отдельной подписки на сайте.</p>
         <p v-if="payload.image">Будет добавлен баннер розыгрыша для Android.</p>
         <p v-if="modal==='test'">Только на устройства аккаунта [[me.email]]. В приложении должны быть разрешены предложения.</p>
         <template v-else>
-          <p>[[audienceName(audience)]] · [[links[form.link] ]]</p>
+          <p>[[audienceName(audience)]]</p>
           <p>Оценка охвата · пользователи — [[count(reach?.users)]], устройства — [[count(reach?.devices)]].</p>
           <p v-if="modal==='schedule'">[[format(scheduledAt)]] UTC+5 [[timing==='daily'?' · Ежедневно до '+shortDate(until):'']]</p>
           <p class="sub">Проверьте, что тема соответствует согласию получателей. Отправку нельзя отозвать после доставки.</p>

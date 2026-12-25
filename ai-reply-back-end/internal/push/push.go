@@ -64,6 +64,8 @@ const (
 	// Rejected — this message can never be sent as is (payload, project,
 	// credentials): do not retry, do not blame the token.
 	Rejected
+	// Expired — the dispatch deadline elapsed while acquiring credentials.
+	Expired
 )
 
 // String — журнал үшін.
@@ -77,6 +79,8 @@ func (o Outcome) String() string {
 		return "invalid_token"
 	case Rejected:
 		return "rejected"
+	case Expired:
+		return "expired"
 	default:
 		return "unknown"
 	}

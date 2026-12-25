@@ -536,7 +536,8 @@ func newHarnessWithPhoneSender(t *testing.T, sender auth.Sender, opts ...harness
 		t.Fatalf("localization: %v", err)
 	}
 	notifySvc := notifications.New(notifications.Deps{
-		Repo: store, Installations: installSvc, Provider: fcm, Plans: planSvc, Config: cfg.Push,
+		PublicBaseURL: cfg.App.PublicBaseURL,
+		Repo:          store, Installations: installSvc, Provider: fcm, Plans: planSvc, Config: cfg.Push,
 		Location: cfg.App.Location(), Translate: bundle.T, Log: log, Clock: pushClock,
 	}).WithEmail(mail, fakeEmailRenderer{})
 	notifySvc.WithProDeviceNotificationDelivery(cfg.ProDevices.NotificationsEnabled)

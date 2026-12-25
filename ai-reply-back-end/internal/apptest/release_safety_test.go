@@ -252,7 +252,7 @@ func TestCampaignsCannotUseSecurityOrAccountCategories(t *testing.T) {
 		t.Fatalf("campaigns = %d", n)
 	}
 	if res := h.do(http.MethodPost, "/api/v1/admin/notifications/campaigns", campaignBody(map[string]any{"category": "system"}),
-		withKey(headers, "campaign-category-system-1")); res.status != http.StatusCreated {
+		withKey(headers, "campaign-category-system-1")); res.status != http.StatusBadRequest {
 		t.Fatalf("system campaign: %d %s", res.status, res.raw)
 	}
 }

@@ -19,6 +19,9 @@ func (s *Service) ScheduleCampaign(ctx context.Context, id string, at time.Time,
 	if c.Category != domain.CategoryMarketing || c.NotificationType != domain.TypeCampaign {
 		return domain.CampaignSchedule{}, false, domain.InvalidField("category", "only marketing campaigns can be scheduled")
 	}
+	if err := s.checkStoredCampaign(c); err != nil {
+		return domain.CampaignSchedule{}, false, err
+	}
 	at = at.In(domain.MarketingLocation).Truncate(time.Millisecond)
 	if c.Status != domain.CampaignDraft {
 		return existingSchedule(c, at, dailyUntil)
@@ -106,6 +109,10 @@ func (s *Service) dispatchSchedules(ctx context.Context) {
 			continue
 		}
 		step := dueScheduleStep(*c.Schedule, q.Now)
+		if s.checkStoredCampaign(c) != nil {
+			// An old unsafe schedule must stop, including its future repeats.
+			step = repository.ScheduleStep{}
+		}
 		id, err := s.repo.AdvanceCampaign(ctx, c, step, q, campaignTexts(c))
 		if err != nil {
 			s.log.Error("scheduled campaign dispatch failed", "campaign_id", c.ID, "error", err.Error())

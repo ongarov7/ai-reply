@@ -235,6 +235,13 @@ func (s *Server) Register(mux *http.ServeMux) {
 	// Пернетақта мен рұқсаттар диагностикасы (тек enum мен уақыт).
 	mux.Handle("PUT /api/v1/installations/{installation_id}/diagnostics",
 		s.installationLimit(s.optionalUser(http.HandlerFunc(s.handleInstallationDiagnostics))))
+	if s.notifications != nil {
+		inboxLimit := middleware.RateLimit(s.limiter, "notification_inbox", limits.GenericPerMinute, time.Minute, perUser)
+		mux.Handle("GET /api/v1/me/notifications", s.requireUser(inboxLimit(http.HandlerFunc(s.handleInbox))))
+		mux.Handle("GET /api/v1/me/notifications/{id}", s.requireUser(inboxLimit(http.HandlerFunc(s.handleInboxItem))))
+		mux.Handle("POST /api/v1/me/notifications/{id}/read", s.requireUser(inboxLimit(http.HandlerFunc(s.handleInboxRead))))
+		mux.Handle("POST /api/v1/me/notifications/read-all", s.requireUser(inboxLimit(http.HandlerFunc(s.handleInboxRead))))
+	}
 	mux.Handle("GET /api/v1/me/notification-preferences", s.requireUser(http.HandlerFunc(s.handleNotificationPreferences)))
 	mux.Handle("PUT /api/v1/me/notification-preferences", s.requireUser(http.HandlerFunc(s.handleUpdateNotificationPreferences)))
 	mux.Handle("POST /api/v1/notifications/opened",

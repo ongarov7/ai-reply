@@ -372,3 +372,39 @@ func TestTokenHashIsStableHex(t *testing.T) {
 		t.Fatal("sha256 mismatch")
 	}
 }
+
+func TestFCMRefreshDoesNotExtendDeadline(t *testing.T) {
+	key, pemKey := rsaPEM(t)
+	for _, tc := range []struct {
+		delay time.Duration
+		want  Outcome
+	}{
+		{3 * time.Second, Accepted}, {5 * time.Second, Expired},
+	} {
+		g := newFakeGoogle(t, &key.PublicKey)
+		start := time.Date(2026, 12, 26, 12, 0, 0, 0, time.UTC)
+		provider := newTestFCM(t, g, pemKey, func() time.Time {
+			if g.tokenCalls.Load() > 0 {
+				return start.Add(tc.delay)
+			}
+			return start
+		})
+		msg := testMessage()
+		msg.TTL = 5 * time.Second
+		res := provider.Send(context.Background(), Target{Token: "t"}, msg)
+		if res.Outcome != tc.want {
+			t.Fatalf("after %v: %+v", tc.delay, res)
+		}
+		if tc.want == Expired {
+			if g.sendCalls.Load() != 0 {
+				t.Fatal("expired notification reached FCM")
+			}
+			continue
+		}
+		message := g.message(t)
+		headers := message["apns"].(map[string]any)["headers"].(map[string]any)
+		if headers["apns-expiration"] != strconv.FormatInt(start.Add(msg.TTL).Unix(), 10) || message["android"].(map[string]any)["ttl"] != "2s" {
+			t.Fatalf("deadline drifted: %v", message)
+		}
+	}
+}

@@ -92,7 +92,8 @@ func New(d Deps) (*Server, error) {
 		}
 		s.templates[name] = tpl
 	}
-	version, err := assetVersion("static/admin-app.js", "static/admin.css", "static/marketing.js", "static/marketing.css")
+	version, err := assetVersion("static/admin-app.js", "static/admin.css", "static/marketing.js", "static/marketing.css",
+		"static/push-editor.js", "static/push-editor.css")
 	if err != nil {
 		return nil, err
 	}

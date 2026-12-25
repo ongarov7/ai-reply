@@ -8,6 +8,7 @@ import (
 
 	"github.com/aireply/ai-reply-back-end/internal/admin"
 	"github.com/aireply/ai-reply-back-end/internal/domain"
+	"github.com/aireply/ai-reply-back-end/internal/marketing"
 	"github.com/aireply/ai-reply-back-end/internal/notifications"
 	"github.com/aireply/ai-reply-back-end/internal/repository"
 	"github.com/aireply/ai-reply-back-end/internal/traits"
@@ -26,6 +27,7 @@ func (s *Server) registerNotifications(mux *http.ServeMux) {
 	mux.Handle("GET /api/v1/admin/notifications", s.guard(s.handleNotifications))
 	mux.Handle("POST /api/v1/admin/notifications/audience/preview", s.guard(s.handleAudiencePreview))
 	mux.Handle("GET /api/v1/admin/notifications/campaigns", s.guard(s.handleCampaigns))
+	mux.Handle("POST /api/v1/admin/notifications/test", s.guard(s.handleCampaignCreate))
 	mux.Handle("POST /api/v1/admin/notifications/campaigns", s.guard(s.handleCampaignCreate))
 	mux.Handle("GET /api/v1/admin/notifications/campaigns/{id}", s.guard(s.handleCampaign))
 	mux.Handle("POST /api/v1/admin/notifications/campaigns/{id}/send", s.guard(s.handleCampaignSend))
@@ -100,6 +102,7 @@ func (s *Server) handleCampaigns(w http.ResponseWriter, r *http.Request) {
 }
 
 type campaignRequest struct {
+	Image          bool                  `json:"image"`
 	Name           string                `json:"name"`
 	Category       string                `json:"category"`
 	FallbackLocale string                `json:"fallback_locale"`
@@ -133,7 +136,31 @@ func (s *Server) handleCampaignCreate(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, domain.InvalidField("data.marketing_image", "use the giveaway campaign editor"))
 		return
 	}
-	if body.Send {
+	if body.Image {
+		if body.Data == nil {
+			body.Data = map[string]string{}
+		}
+		body.Data["marketing_image"] = strings.TrimRight(s.cfg.App.PublicBaseURL, "/") + marketing.DefaultImage
+		body.Audience.Giveaway = true
+	}
+	if strings.HasSuffix(r.URL.Path, "/test") {
+		if !marketingKey.MatchString(key) {
+			httpx.Fail(w, domain.InvalidField("idempotency_key", "invalid"))
+			return
+		}
+		email := strings.TrimSpace(adminUser.Email)
+		if email == "" {
+			httpx.Fail(w, domain.ErrUnauthorized)
+			return
+		}
+		body.Audience = domain.AudienceFilter{Emails: []string{email}, Giveaway: body.Audience.Giveaway}
+		body.Send = true
+		body.Name = "Тест · " + body.Name
+		key = "test:admin:" + adminUser.ID + ":" + key
+		if !s.allow(w, "marketing_test:"+adminUser.ID, 12, time.Hour, "Too many tests.") {
+			return
+		}
+	} else if body.Send {
 		// A retry of a create that already queued its campaign queues nothing:
 		// it does not use the send budget and gets the first answer back.
 		existing, err := s.notify.CampaignByIdempotencyKey(r.Context(), key)
@@ -305,7 +332,7 @@ func (s *Server) campaignDTO(v notifications.CampaignView) map[string]any {
 	stats.ByLanguage = byLanguage
 	return map[string]any{
 		"id": c.ID, "name": c.Name, "title": titles, "body": bodies, "fallback_locale": c.FallbackLocale,
-		"category": c.Category, "link": c.Link, "data": data, "audience": c.Audience, "status": c.Status,
+		"category": c.Category, "link": c.Link, "image": data["marketing_image"] != "", "data": data, "audience": c.Audience, "status": c.Status,
 		"schedule": v.Schedule, "created_by": c.CreatedBy, "created_by_email": c.CreatedByEmail,
 		"recipient_count": c.RecipientCount, "device_count": c.DeviceCount,
 		"created_at":            c.CreatedAt.In(loc).Format("2006-01-02 15:04"),

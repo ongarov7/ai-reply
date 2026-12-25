@@ -31,7 +31,11 @@ func (h *harness) createMarketer(headers map[string]string) string {
 func (h *harness) signInMarketer(password string) map[string]string {
 	h.t.Helper()
 	res := h.adminLogin("admin", marketerEmail, password)
-	if res.status != http.StatusSeeOther || res.location != "/admin/marketing" || res.session == nil {
+	want := "/admin/marketing"
+	if strings.HasSuffix(strings.TrimRight(h.cfg.App.PublicBaseURL, "/"), "/sandbox") {
+		want = "/sandbox" + want
+	}
+	if res.status != http.StatusSeeOther || res.location != want || res.session == nil {
 		h.t.Fatalf("unexpected marketer login: %d %q", res.status, res.location)
 	}
 	headers := map[string]string{"Cookie": res.session.String()}

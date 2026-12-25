@@ -31,11 +31,12 @@ func fieldOf(t *testing.T, err error) string {
 func TestValidateLinkAllowsOnlyKnownScreensAndHosts(t *testing.T) {
 	hosts := []string{"ai-reply.kz"}
 	for raw, want := range map[string]string{
-		"":                                 "",
-		"aireply://subscription":           "aireply://subscription",
-		"AIREPLY://Settings/":              "aireply://settings",
-		"https://ai-reply.kz/pricing":      "https://ai-reply.kz/pricing",
-		"https://help.ai-reply.kz/a?b=1#c": "https://help.ai-reply.kz/a?b=1#c",
+		"":                                     "",
+		"aireply://subscription":               "aireply://subscription",
+		"AIREPLY://Settings/":                  "aireply://settings",
+		"https://ai-reply.kz/app?lang=kk":      "https://ai-reply.kz/app?lang=kk",
+		"https://ai-reply.kz/sandbox/giveaway": "https://ai-reply.kz/sandbox/giveaway",
+		"aireply://inbox":                      "aireply://inbox",
 	} {
 		got, err := ValidateLink(raw, hosts)
 		if err != nil || got != want {
@@ -43,7 +44,12 @@ func TestValidateLinkAllowsOnlyKnownScreensAndHosts(t *testing.T) {
 		}
 	}
 	for _, raw := range []string{
-		"aireply://wallet", "aireply://home/extra", "aireply://home?x=1", "aireply://user@home",
+		"https://ai-reply.kz/pricing", "https://help.ai-reply.kz/app", "https://ai-reply.kz/payment",
+		"https://ai-reply.kz/app?lang=ru&lang=en", "https://ai-reply.kz/app?next=/payment",
+		"https://ai-reply.kz/app?lang=%72u", "https://ai-reply.kz/%61pp", "https://ai-reply.kz/app#",
+		"https://ai-reply.kz/app?", "https://ai-reply.kz:/app", "https://ai-reply.kz:443/app",
+		"https://ai-reply.kz@other.com/app", "https://ai-reply.kz./app", "https://ai-reply.kz/app/../payment",
+		"aireply://home?", "aireply://home#", "aireply://wallet", "aireply://home/extra", "aireply://home?x=1", "aireply://user@home",
 		"http://ai-reply.kz", "https://evil.kz", "https://ai-reply.kz.evil.kz", "https://user@ai-reply.kz",
 		"https://ai-reply.kz:8443/", "javascript:alert(1)", "intent://x", "https://ai-reply.kz/a\nb",
 		"https://ai-reply.kz/" + strings.Repeat("a", 600),

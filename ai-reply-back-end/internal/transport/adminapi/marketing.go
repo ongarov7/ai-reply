@@ -110,10 +110,6 @@ func (s *Server) marketingCreate(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, domain.InvalidField("idempotency_key", "invalid"))
 		return
 	}
-	if body.Link != "" && !traits.OneOf(body.Link, "aireply://home", "aireply://subscription", "aireply://purchase", "aireply://keyboard", "aireply://compose", "aireply://templates", "aireply://notifications", "aireply://support") {
-		httpx.Fail(w, domain.InvalidField("link", "unsupported"))
-		return
-	}
 	in := notifications.CampaignInput{Name: body.Name, Category: domain.CategoryMarketing, FallbackLocale: body.Fallback, Title: body.Title, Body: body.Body, Link: body.Link, Audience: body.Audience.filter()}
 	if body.Image {
 		in.Audience.Giveaway = true
@@ -129,7 +125,7 @@ func (s *Server) marketingCreate(w http.ResponseWriter, r *http.Request) {
 			httpx.Fail(w, domain.ErrUnauthorized)
 			return
 		}
-		in.Audience = domain.AudienceFilter{Emails: []string{a.Email}}
+		in.Audience = domain.AudienceFilter{Emails: []string{a.Email}, Giveaway: in.Audience.Giveaway}
 		in.Name = "Тест · " + in.Name
 		prefix = "test:"
 		if !s.allow(w, "marketing_test:"+a.ID, 12, time.Hour, "Too many tests.") {

@@ -44,8 +44,9 @@ func TestIOSPushAudienceExplainsThreeAndroidAndRecoversAfterPermissionChange(t *
 		after.num("preview", "exclusions", "permission_denied", "devices") != 0 {
 		t.Fatalf("authorized iOS must become reachable using its existing token: %s", after.raw)
 	}
+	h.optInMarketing(s.access)
 	campaign := h.do(http.MethodPost, "/api/v1/admin/notifications/campaigns",
-		campaignBody(map[string]any{"send": true, "category": "system"}), withKey(headers, "ios-platform-recovery-0001"))
+		campaignBody(map[string]any{"send": true, "category": "marketing"}), withKey(headers, "ios-platform-recovery-0001"))
 	if campaign.status != http.StatusCreated || campaign.num("device_count") != 4 || campaign.num("recipient_count") != 1 {
 		t.Fatalf("campaign snapshot must agree with preview: %d %s", campaign.status, campaign.raw)
 	}

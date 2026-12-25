@@ -1971,7 +1971,7 @@
   var DEFAULT_PUSH_META = {
     status: { enabled: false, worker: false, fcm: false, email: false, link_hosts: [] },
     categories: ["subscription", "system", "marketing"],
-    screens: ["home", "subscription", "settings", "notifications", "templates", "profile", "keyboard", "compose",
+    screens: ["home", "subscription", "settings", "notifications", "inbox", "templates", "profile", "keyboard", "compose",
       "onboarding", "permissions", "paste_help", "support", "purchase"],
     content_locales: ["kk", "ru", "en", "uz"], required_locales: ["kk", "ru", "en"], fallback_locale: "ru",
     languages: ["kk", "ru", "en", "uz"], segments: ["all", "free", "paid", "demo"],
@@ -2078,6 +2078,7 @@
   function audienceSummary(a, plans) {
     a = a || {};
     var out = [];
+    if (a.giveaway) out.push(t("admin.push.form.giveaway"), t("admin.push.form.giveaway_hint"));
     if (a.segment && a.segment !== "all") out.push(t("admin.push.audience.segment") + ": " + t("admin.push.segment." + a.segment));
     if (a.plan_ids && a.plan_ids.length) {
       out.push(t("admin.push.audience.plans") + ": " + a.plan_ids.map(function (id) { return planLabel(id, plans); }).join(", "));
@@ -2217,7 +2218,7 @@
         <div v-if="records.length" class="table-wrap">
           <h3 class="subhead">{{ t('admin.push.preview.sample') }}</h3>
           <table class="mini-table"><thead><tr><th>{{ t('admin.push.preview.users') }}</th><th>{{ t('admin.push.preview.devices') }}</th><th>Push</th></tr></thead>
-            <tbody><tr v-for="r in records" :key="r.device_id"><td><a :href="'/admin/users/' + r.user_id" @click.prevent="go('/admin/users/' + r.user_id)">{{ r.user || r.user_id }}</a></td>
+            <tbody><tr v-for="r in records" :key="r.device_id"><td><a :href="userLink(r.user_id)" @click.prevent="go(userLink(r.user_id))">{{ r.user || r.user_id }}</a></td>
               <td>{{ r.platform }} · {{ langName(r.locale) }}</td><td class="mono">{{ r.push }}</td></tr></tbody>
           </table>
         </div>
@@ -2252,6 +2253,7 @@
     props: {
       content: { type: Object, required: true }, audience: { type: Object, default: function () { return {}; } },
       plans: { type: Array, default: function () { return []; } }, meta: { type: Object, default: null },
+      testEmail: { type: String, default: "" },
       busy: { type: Boolean, default: false }, blocked: { type: Boolean, default: false }
     },
     emits: ["confirm", "close"],
@@ -2284,13 +2286,14 @@
     }),
     template: `
       <div class="modal-backdrop" @click.self="close" @keydown.esc="close">
-        <div class="modal modal-wide" ref="dialog" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="send-confirm-title">
+        <div class="modal modal-wide push-confirm" ref="dialog" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="send-confirm-title">
           <div class="modal-head">
-            <h2 id="send-confirm-title">{{ t('admin.push.confirm.title') }}</h2>
+            <h2 id="send-confirm-title">{{ testEmail ? tf('admin.push.form.test_confirm', {email: testEmail}) : t('admin.push.confirm.title') }}</h2>
             <button type="button" class="btn btn-sm" :aria-label="t('common.cancel')" :disabled="busy" @click="close">✕</button>
           </div>
           <div class="modal-body">
             <div v-if="blocked" class="notice notice-danger">{{ t('admin.push.confirm.blocked') }}</div>
+            <p v-if="content.image" class="hint">{{ t('admin.push.form.banner') }}</p>
             <ul class="lang-list" :aria-label="t('admin.push.form.content')">
               <li v-for="l in m.content_locales" :key="l">
                 <span class="lang-code">{{ langName(l) }}</span>
@@ -2385,7 +2388,7 @@
 
   var CampaignForm = {
     components: { SendConfirm: SendConfirm, RecipientsPreview: RecipientsPreview },
-    props: { meta: { type: Object, default: null }, plans: { type: Array, default: function () { return []; } } },
+    props: { initial: { type: Object, default: null }, meta: { type: Object, default: null }, plans: { type: Array, default: function () { return []; } } },
     data: function () {
       var m = pushMeta(this.meta), title = {}, body = {};
       m.content_locales.forEach(function (l) { title[l] = ""; body[l] = ""; });
@@ -2393,12 +2396,37 @@
       // "Send push" on a user's page opens the form with that person already chosen.
       audience.people = fromQuery({ user_ids: "" }).user_ids.split(",")
         .map(function (s) { return s.trim(); }).filter(Boolean).join("\n");
+      var form = {
+        name: "", category: "marketing", fallback: m.fallback_locale || m.content_locales[0],
+        title: title, body: body, linkType: "", screen: m.screens[0], url: "", data: [],
+        giveaway: false, image: false
+      };
+      var web = replyPushPolicy(basePath, boot.push_policy);
+      if (this.initial) {
+        var c = this.initial, link = c.link || "", a = c.audience || {};
+        form.name = c.name;
+        form.fallback = c.fallback_locale;
+        Object.assign(title, c.title);
+        Object.assign(body, c.body);
+        if (link.startsWith("aireply://")) {
+          form.linkType = "screen";
+          form.screen = link.slice("aireply://".length);
+        } else if (link) {
+          form.linkType = "url";
+          form.url = link;
+        }
+        form.image = !!(c.data && c.data.marketing_image);
+        form.giveaway = !!a.giveaway || form.image || web.giveaway(link) || web.mentions(form.name, title, body);
+        Object.entries(c.data || {}).forEach(function ([key, value]) {
+          if (key !== "marketing_image") form.data.push({ id: ++dataRowSeq, key: key, value: value });
+        });
+        audience = Object.assign(blankAudience(), JSON.parse(JSON.stringify(a)));
+        audience.people = (a.user_ids || []).concat(a.emails || []).join("\n");
+      }
       return {
-        form: {
-          name: "", category: "marketing", fallback: m.fallback_locale || m.content_locales[0],
-          title: title, body: body, linkType: "", screen: m.screens[0], url: "", data: []
-        },
-        tab: m.content_locales[0],
+        form: form, web: web, base: basePath, email: (state.admin.email || "").trim(),
+        testing: false, testKey: uuid(),
+        tab: form.fallback,
         audience: audience,
         // One key per content: a double click, a retry after a timeout or a lost
         // response repeat the same command and the server returns the first campaign.
@@ -2411,7 +2439,17 @@
       m: function () { return pushMeta(this.meta); },
       limits: function () { return this.m.limits; },
       locales: function () { return this.m.content_locales; },
-      linkHosts: function () { return ((this.m.status && this.m.status.link_hosts) || []).join(", ") || "—"; },
+      requiresGiveaway: function () {
+        return this.web.giveaway(this.link) || this.web.mentions(this.form.name, this.form.title, this.form.body);
+      },
+      giveaway: function () { return this.requiresGiveaway || this.form.giveaway; },
+      supportsBanner: function () {
+        return this.giveaway && (!this.audience.platforms.length || this.audience.platforms.includes("android"));
+      },
+      checkedLink: function () {
+        if (this.form.linkType === "screen" && this.m.screens.includes(this.form.screen)) return this.link;
+        return this.web.web(this.link) ? this.link : "";
+      },
       // Unknown status (not loaded) is not "blocked": the server decides and answers PUSH_DISABLED if so.
       ready: function () {
         var s = this.meta && this.meta.status;
@@ -2438,19 +2476,28 @@
         this.locales.forEach(function (l) { title[l] = form.title[l].trim(); body[l] = form.body[l].trim(); });
         return { title: title, body: body };
       },
-      audienceJSON: function () { return buildAudience(this.audience); },
+      audienceJSON: function () {
+        var audience = buildAudience(this.audience);
+        if (this.giveaway) audience.giveaway = true;
+        return audience;
+      },
+      confirmedAudience: function () {
+        if (!this.testing) return this.audienceJSON;
+        // Preview the same restricted test audience as the dedicated endpoint.
+        return { emails: [this.email], giveaway: this.giveaway };
+      },
       payload: function () {
         return {
           name: this.form.name.trim(), category: this.form.category, fallback_locale: this.form.fallback,
           title: this.texts.title, body: this.texts.body, link: this.link, data: this.dataObject,
-          audience: this.audienceJSON
+          audience: this.audienceJSON, image: this.supportsBanner && this.form.image
         };
       },
       content: function () {
         var p = this.payload;
         return {
           title: p.title, body: p.body, fallback_locale: p.fallback_locale, category: p.category,
-          link: p.link, data: p.data
+          link: p.link, data: p.data, image: p.image
         };
       },
       fingerprint: function () { return JSON.stringify(this.payload); },
@@ -2459,8 +2506,11 @@
     },
     watch: {
       // Changed content or audience is a different command: it gets a new key.
+      requiresGiveaway: function (required) { if (required) this.form.giveaway = true; },
       fingerprint: function () {
         this.idemKey = uuid();
+        this.testKey = uuid();
+        this.confirming = false;
         this.fieldError = null;
         this.submitError = "";
       }
@@ -2512,13 +2562,13 @@
         if (!p.title[p.fallback_locale] || !p.body[p.fallback_locale]) {
           return { field: "title." + p.fallback_locale, reason: "admin.error.reason.fallback_required" };
         }
-        if (this.form.linkType === "url" && !/^https:\/\/[^\s]+$/i.test(p.link)) {
-          return { field: "link", reason: "admin.error.reason.link_scheme" };
+        if (this.form.linkType && !this.checkedLink) {
+          return { field: "link", reason: this.form.linkType === "url" ? "admin.push.link.invalid" : "admin.error.reason.link_screen" };
         }
         this.form.data.forEach(function (row) {
           var key = row.key.trim();
           if (problem || (!key && !row.value.trim())) return;
-          if (!DATA_KEY_PATTERN.test(key)) problem = { field: "data." + key, reason: "admin.error.reason.data_key" };
+          if (!DATA_KEY_PATTERN.test(key) || key === "marketing_image" || key === "conversation_id") problem = { field: "data." + key, reason: "admin.error.reason.data_key" };
           else if (seen[key]) problem = { field: "data." + key, reason: "admin.error.reason.duplicate_key" };
           seen[key] = true;
         });
@@ -2562,16 +2612,27 @@
         }
         this.previewing = false;
       },
-      openConfirm: function () {
-        if (this.busy || !this.validate()) return;
+      openConfirm: function (test) {
+        if (this.busy || !this.ready || !this.validate() || (test && !this.email)) return;
+        this.testing = test;
         this.confirming = true;
       },
       async submit(send) {
-        if (this.busy) return;
+        if (this.busy || (send && (!this.confirming || !this.ready))) return;
         if (!this.validate()) { this.confirming = false; return; }
         this.busy = send ? "send" : "draft";
         this.submitError = "";
         try {
+          if (send && this.testing) {
+            var test = await api("/notifications/test", {
+              method: "POST", headers: { "Idempotency-Key": this.testKey },
+              body: Object.assign({}, this.payload, { audience: this.confirmedAudience })
+            });
+            this.testKey = uuid();
+            this.confirming = false;
+            toast(test.device_count ? "ok" : "danger", test.device_count ? t("admin.push.toast_queued") : t("admin.push.confirm.no_devices"));
+            return;
+          }
           var res = await api("/notifications/campaigns", {
             method: "POST", headers: { "Idempotency-Key": this.idemKey },
             body: Object.assign({}, this.payload, { send: send })
@@ -2592,16 +2653,16 @@
       <div class="detail-grid push-form">
         <div>
           <div class="card">
-            <div class="card-head"><h2>{{ t('admin.push.form.content') }}</h2></div>
+            <div class="card-head"><h2>{{ t('admin.push.form.content') }}</h2>
+              <a class="link small right" :href="appPath('/admin/marketing#new')" target="_blank" rel="noopener">{{ t('admin.push.form.schedule') }} ↗</a>
+            </div>
             <div class="card-body">
               <label class="field"><span>{{ t('admin.push.form.name') }}</span>
                 <input type="text" v-model="form.name" maxlength="120" :placeholder="t('admin.push.form.name_hint')"></label>
 
               <div class="form-grid">
                 <label class="field"><span>{{ t('admin.push.form.category') }}</span>
-                  <select v-model="form.category" :aria-invalid="!!errorFor('category')">
-                    <option v-for="c in m.categories" :key="c" :value="c">{{ t('admin.push.category.' + c) }}</option>
-                  </select>
+                  <select disabled><option>{{ t('admin.push.category.marketing') }}</option></select>
                   <small class="hint">{{ t('admin.push.form.category_hint') }}</small>
                   <small v-if="errorFor('category')" class="field-error" role="alert">{{ errorFor('category') }}</small></label>
                 <label class="field"><span>{{ t('admin.push.form.fallback') }}</span>
@@ -2646,12 +2707,6 @@
                     {{ tf('admin.push.form.copy_from', { lang: langName(form.fallback) }) }}</button>
                 </div>
 
-                <div class="push-preview push-phone" :aria-label="t('admin.push.form.phone_preview')">
-                  <div class="push-phone-head"><span class="push-app">Reply AI</span>
-                    <span v-if="sourceFor(tab) && sourceFor(tab) !== tab" class="badge badge-warn">{{ tf('admin.push.lang.uses', { lang: langName(sourceFor(tab)) }) }}</span></div>
-                  <template v-if="sourceFor(tab)"><b>{{ shown(tab).title }}</b><p>{{ shown(tab).body }}</p></template>
-                  <p v-else class="muted">{{ t('admin.push.form.preview_empty') }}</p>
-                </div>
               </div>
 
               <div class="form-grid">
@@ -2659,17 +2714,43 @@
                   <select v-model="form.linkType">
                     <option value="">{{ t('admin.push.link.none') }}</option>
                     <option value="screen">{{ t('admin.push.link.screen') }}</option>
-                    <option value="url">{{ t('admin.push.link.url') }}</option>
+                    <option value="url" :disabled="!web.enabled">{{ t('admin.push.link.url') }}</option>
                   </select></label>
                 <label class="field" v-if="form.linkType === 'screen'"><span>{{ t('admin.push.link.screen') }}</span>
                   <select v-model="form.screen">
                     <option v-for="s in m.screens" :key="s" :value="s">{{ t('admin.push.screen.' + s) }} · aireply://{{ s }}</option>
                   </select></label>
                 <label class="field" v-if="form.linkType === 'url'"><span>{{ t('admin.push.link.url') }}</span>
-                  <input type="url" v-model="form.url" placeholder="https://" :aria-invalid="!!errorFor('link')">
-                  <small class="hint">{{ tf('admin.push.link.hosts', { hosts: linkHosts }) }}</small></label>
+                  <input type="url" v-model.trim="form.url" list="push-pages" autocomplete="off" spellcheck="false"
+                    :placeholder="web.pages[0]" :aria-invalid="!!errorFor('link') || (!!form.url && !checkedLink)">
+                  <datalist id="push-pages"><option v-for="url in web.pages" :key="url" :value="url"></option></datalist>
+                  <small class="hint">{{ web.prefix }} · /{{ web.paths.join(', /') }}</small>
+                  <small v-if="!errorFor('link')" :class="form.url && !checkedLink ? 'field-error' : 'hint'">{{ t('admin.push.link.invalid') }}</small>
+                </label>
               </div>
-              <small v-if="errorFor('link')" class="field-error" role="alert" style="margin:-8px 0 14px">{{ errorFor('link') }}</small>
+              <small v-if="errorFor('link')" class="field-error" role="alert">{{ errorFor('link') }}</small>
+              <div class="push-link-check" v-if="checkedLink">
+                <span class="mono">{{ checkedLink }}</span>
+                <a class="link" :href="checkedLink" target="_blank" rel="noopener noreferrer">{{ t('admin.push.link.check') }} ↗</a>
+              </div>
+              <div class="chips">
+                <label class="chip" :class="{'is-on': giveaway}">
+                  <input type="checkbox" :checked="giveaway" :disabled="requiresGiveaway" @change="form.giveaway=$event.target.checked; form.image=false">
+                  {{ t('admin.push.form.giveaway') }}
+                </label>
+                <label v-if="supportsBanner" class="chip" :class="{'is-on': form.image}">
+                  <input type="checkbox" v-model="form.image">{{ t('admin.push.form.banner') }}
+                </label>
+              </div>
+              <p class="hint" v-if="giveaway">{{ t('admin.push.form.giveaway_hint') }}</p>
+              <h3 class="subhead">{{ t('admin.push.form.phone_preview') }}
+                <span v-if="empty(tab) && sourceFor(tab) && sourceFor(tab) !== tab" class="badge badge-warn">{{ tf('admin.push.lang.uses', { lang: langName(sourceFor(tab)) }) }}</span>
+              </h3>
+              <push-preview :base="base" :language="empty(tab) ? sourceFor(tab) : tab" :image="payload.image"
+                :title="(empty(tab) ? shown(tab).title : texts.title[tab]) || t('admin.push.form.title')"
+                :body="(empty(tab) ? shown(tab).body : texts.body[tab]) || t('admin.push.form.body')"
+                :now="t('admin.push.form.now')" :missing-image="t('admin.push.form.no_image')"/>
+              <button class="btn push-test" type="button" :disabled="!!busy || !ready || !email" @click="openConfirm(true)">{{ t('admin.push.form.test') }}</button>
 
               <fieldset class="field">
                 <legend>{{ t('admin.push.form.data') }} <small class="muted">({{ form.data.length }} / {{ limits.data_keys }})</small></legend>
@@ -2785,30 +2866,46 @@
               <div v-if="submitError" class="notice notice-danger" role="alert" style="width:100%; margin:0">{{ submitError }}</div>
               <button type="button" class="btn" :disabled="!!busy" @click="submit(false)">
                 {{ busy === 'draft' ? t('admin.push.saving') : t('admin.push.save_draft') }}</button>
-              <button type="button" class="btn btn-primary" :disabled="!!busy" @click="openConfirm">{{ t('admin.push.send') }}…</button>
+              <button type="button" class="btn btn-primary" :disabled="!!busy || !ready" @click="openConfirm(false)">{{ t('admin.push.send') }}…</button>
             </div>
           </div>
         </div>
 
-        <send-confirm v-if="confirming" :content="content" :audience="audienceJSON" :plans="plans" :meta="meta"
+        <send-confirm v-if="confirming" :content="content" :test-email="testing ? email : ''" :audience="confirmedAudience" :plans="plans" :meta="meta"
                       :busy="busy === 'send'" :blocked="!ready" @close="confirming = false" @confirm="submit(true)"/>
       </div>`
   };
 
   var CampaignDetail = {
-    components: { SendConfirm: SendConfirm, Pager: Pager },
+    components: { SendConfirm: SendConfirm, Pager: Pager, CampaignForm: CampaignForm },
     props: {
       id: String, meta: { type: Object, default: null }, plans: { type: Array, default: function () { return []; } }
     },
     data: function () {
       return {
         data: null, loading: true, missing: false, error: "", deliveries: [], dTotal: 0, dPage: 1,
-        dLimit: 20, confirming: false, busy: "", timer: null, updatedAt: "", tab: ""
+        dLimit: 20, confirming: false, copying: false, web: replyPushPolicy(basePath, boot.push_policy), busy: "", timer: null, updatedAt: "", tab: ""
       };
     },
     computed: {
       m: function () { return pushMeta(this.meta); },
-      live: function () { return !!this.data && (this.data.status === "queued" || this.data.status === "processing"); },
+      safeDraft: function () {
+        var c = this.data;
+        if (!c || c.category !== "marketing" || (c.data && c.data.conversation_id)) return false;
+        if (c.link && !this.web.web(c.link) && !this.m.screens.some(function (screen) {
+          return c.link === "aireply://" + screen;
+        })) return false;
+        return !!(c.audience && c.audience.giveaway) || !(this.web.giveaway(c.link) ||
+          (c.data && c.data.marketing_image) || this.web.mentions(c.name, c.title, c.body));
+      },
+      canCopy: function () {
+        // Never omit a recipient constraint the form cannot represent.
+        var c = this.data;
+        if (!c || c.category !== "marketing" || !c.audience) return false;
+        var supported = ["segment", "subscription", "platforms", "languages", "quota", "plan_ids", "user_ids", "emails", "giveaway"];
+        return Object.keys(c.audience).every(function (field) { return supported.includes(field); });
+      },
+      live: function () { return !this.copying && !!this.data && (this.data.status === "queued" || this.data.status === "processing"); },
       stats: function () { return (this.data && this.data.stats) || {}; },
       ready: function () {
         var s = this.meta && this.meta.status;
@@ -2819,7 +2916,7 @@
         var d = this.data;
         return {
           title: d.title || {}, body: d.body || {}, fallback_locale: d.fallback_locale, category: d.category,
-          link: d.link, data: d.data
+          link: d.link, data: d.data, image: !!(d.data && d.data.marketing_image)
         };
       },
       segments: function () {
@@ -2880,9 +2977,9 @@
       language: function (l) {
         return (this.stats.by_language || {})[l] || { total: 0, pending: 0, provider_accepted: 0, failed: 0, skipped: 0, opened: 0 };
       },
-      askSend: function () { if (!this.busy) this.confirming = true; },
+      askSend: function () { if (!this.busy && this.safeDraft && this.ready) this.confirming = true; },
       async send() {
-        if (this.busy) return;
+        if (this.busy || !this.confirming || !this.safeDraft || !this.ready) return;
         this.busy = "send";
         try {
           await api("/notifications/campaigns/" + encodeURIComponent(this.id) + "/send", { method: "POST", body: {} });
@@ -2907,9 +3004,11 @@
       <div>
         <div class="toolbar">
           <a class="btn btn-sm" :href="appPath('/admin/notifications')" @click.prevent="go('/admin/notifications')">← {{ t('common.back') }}</a>
+          <button v-if="canCopy && !copying" class="btn btn-sm" type="button" @click="copying=true">{{ t('admin.push.form.copy') }}</button>
           <span v-if="live" class="badge badge-brand" role="status"><span class="pulse"></span>{{ t('admin.push.auto_refresh') }}</span>
         </div>
-        <div v-if="missing" class="card"><div class="empty">{{ t('admin.error.not_found') }}</div></div>
+        <campaign-form v-if="copying" :initial="data" :meta="meta" :plans="plans"/>
+        <div v-else-if="missing" class="card"><div class="empty">{{ t('admin.error.not_found') }}</div></div>
         <div v-else-if="error && !data" class="notice notice-danger" role="alert">{{ error }}
           <button type="button" class="btn btn-sm" @click="load()">{{ t('common.refresh') }}</button></div>
         <div v-else-if="loading && !data" class="card"><div class="card-body"><div class="skeleton-row"></div></div></div>
@@ -2936,7 +3035,8 @@
                   <dl class="kv">
                     <dt>{{ t('admin.push.form.fallback') }}</dt><dd>{{ langName(data.fallback_locale) }}</dd>
                     <dt>{{ t('admin.push.form.category') }}</dt><dd>{{ t('admin.push.category.' + data.category) }}</dd>
-                    <dt>{{ t('admin.push.form.link') }}</dt><dd class="mono">{{ data.link || '—' }}</dd>
+                    <dt>{{ t('admin.push.form.link') }}</dt><dd class="mono"><a v-if="web.web(data.link)" class="link" :href="data.link" target="_blank" rel="noopener noreferrer">{{ data.link }}</a>
+                      <span v-else>{{ data.link || t('admin.push.link.none') }}</span></dd>
                     <dt>{{ t('admin.push.form.data') }}</dt>
                     <dd><ul class="meta-list" v-if="pairs(data.data).length"><li v-for="p in pairs(data.data)" :key="p.key">
                       <span class="k">{{ p.key }}:</span> <span class="v">{{ p.value }}</span></li></ul><span v-else>—</span></dd>
@@ -2966,6 +3066,8 @@
                       <div class="value">{{ nf(stats.cancelled) }}</div></div>
                     <div class="stat stat-brand"><div class="label">{{ t('admin.push.stat.opened') }}</div>
                       <div class="value">{{ nf(stats.opened) }}</div><div class="sub">{{ t('admin.push.stat.opened_hint') }}</div></div>
+                    <div class="stat stat-brand"><div class="label">{{ t('admin.push.stat.read') }}</div>
+                      <div class="value">{{ stats.read == null ? '—' : nf(stats.read) }}</div><div class="sub">{{ t('admin.push.stat.read_hint') }}</div></div>
                     <div class="stat"><div class="label">{{ t('admin.push.stat.total') }}</div>
                       <div class="value">{{ nf(stats.total) }}</div>
                       <div class="sub">Android {{ nf(stats.android) }} · iOS {{ nf(stats.ios) }}</div></div>
@@ -3013,7 +3115,7 @@
 
               <div class="card">
                 <div class="card-head"><h2>{{ t('admin.push.tab.deliveries') }}</h2>
-                  <div class="right"><a class="btn btn-sm" :href="'/admin/notifications/deliveries?campaign_id=' + id"
+                  <div class="right"><a class="btn btn-sm" :href="appPath('/admin/notifications/deliveries?campaign_id=' + id)"
                     @click.prevent="go('/admin/notifications/deliveries?campaign_id=' + id)">{{ t('admin.push.all_deliveries') }}</a></div></div>
                 <div class="table-wrap">
                   <table>
@@ -3059,7 +3161,8 @@
                   <p class="hint">{{ t('admin.push.col.recipients_hint') }}</p>
                 </div>
                 <div class="card-foot" v-if="['draft', 'scheduled', 'queued', 'processing'].indexOf(data.status) !== -1">
-                  <button v-if="data.status === 'draft'" type="button" class="btn btn-primary" :disabled="!!busy" @click="askSend">
+                  <p v-if="data.status === 'draft' && !safeDraft" class="notice notice-warn">{{ t('admin.push.form.legacy') }}</p>
+                  <button v-if="data.status === 'draft' && safeDraft" type="button" class="btn btn-primary" :disabled="!!busy || !ready" @click="askSend">
                     {{ t('admin.push.send') }}…</button>
                   <button type="button" class="btn btn-danger" :disabled="!!busy" @click="cancel">
                     {{ busy === 'cancel' ? t('admin.push.cancelling') : t('admin.push.cancel') }}</button>
@@ -3150,7 +3253,7 @@
               <tr v-if="loading" v-for="n in 5" :key="'s' + n"><td colspan="9"><div class="skeleton-row"></div></td></tr>
               <tr v-else v-for="d in rows" :key="d.id">
                 <td class="mono nowrap">{{ d.created_at }}</td>
-                <td class="cell-wide"><a v-if="d.campaign_id" class="link" :href="'/admin/notifications/campaigns/' + d.campaign_id"
+                <td class="cell-wide"><a v-if="d.campaign_id" class="link" :href="appPath('/admin/notifications/campaigns/' + d.campaign_id)"
                        @click.prevent="go('/admin/notifications/campaigns/' + d.campaign_id)">{{ d.campaign_name || d.title }}</a>
                   <span v-else>{{ d.title }}</span>
                   <div class="muted small">{{ t('admin.push.category.' + d.category) }} · {{ t('admin.push.type.' + d.type) }}</div></td>
@@ -4342,6 +4445,7 @@
 
   state.locales = boot.locales;
   var app = Vue.createApp(App);
+  app.component("push-preview", globalThis.ReplyPushPreview);
   app.component("diagnostics-page", DiagnosticsPage);
   app.component("user-diagnostics", UserDiagnostics);
   app.component("reminder-settings", ReminderSettings);

@@ -330,6 +330,7 @@ func (s *Server) handleConfig(w http.ResponseWriter, r *http.Request) {
 			// push says whether this server can actually deliver (FCM set up).
 			"installations":      s.installations != nil,
 			"push_notifications": s.notifications != nil && s.notifications.Ready(),
+			"notification_inbox": s.notifications != nil,
 			// preferred_language on PATCH|POST /me and in user.
 			"preferred_language": true,
 			// Plans can be bought right now (admin switch + verified billing).
