@@ -301,14 +301,15 @@ final class VoiceReplyViewModel {
 
         try recordingSession.begin()
 
-        let inputNode = audioEngine.inputNode
-        let recordingFormat = inputNode.outputFormat(forBus: 0)
-        if isInputTapInstalled {
-            inputNode.removeTap(onBus: 0)
-            isInputTapInstalled = false
-        }
-        inputNode.installTap(onBus: 0, bufferSize: 1024, format: recordingFormat) { [weak request] buffer, _ in
-            request?.append(buffer)
+        // Editor dictation shares the same engine exception boundary as
+        // Reply AI Voice. Its Apple Speech request still uses 1024 frames.
+        let input = audioEngine.inputNode
+        let hardware = input.inputFormat(forBus: 0)
+        let format = input.outputFormat(forBus: 0)
+        var engineError: NSError?
+        guard hardware.sampleRate.isFinite, hardware.sampleRate > 0, hardware.channelCount > 0,
+              ARVoiceInstallTap(audioEngine, format, 1024, Self.dictationTap(request: request), &engineError) else {
+            throw engineError ?? VoiceAudioCapture.Failure.unavailable as NSError
         }
         isInputTapInstalled = true
 
@@ -319,14 +320,23 @@ final class VoiceReplyViewModel {
             }
         }
 
-        audioEngine.prepare()
-        try audioEngine.start()
+        guard ARVoiceStartEngine(audioEngine, &engineError) else {
+            throw engineError ?? VoiceAudioCapture.Failure.unavailable as NSError
+        }
 
         startedAt = Date()
         elapsed = 0
         isRecording = true
         status = .recording
         startTimers()
+    }
+
+    // AVAudioEngine calls the tap on its own thread, outside the UI actor.
+    nonisolated static func dictationTap(request: SFSpeechAudioBufferRecognitionRequest) -> AVAudioNodeTapBlock {
+        { [weak request] buffer, _ in
+            guard buffer.frameLength > 0, buffer.frameLength <= buffer.frameCapacity else { return }
+            request?.append(buffer)
+        }
     }
 
     private func handleRecognition(result: SFSpeechRecognitionResult?, error: Error?) {
@@ -387,11 +397,8 @@ final class VoiceReplyViewModel {
         stopWorkItem?.cancel()
         stopWorkItem = nil
 
-        if audioEngine.isRunning {
-            audioEngine.stop()
-        }
-        if isInputTapInstalled {
-            audioEngine.inputNode.removeTap(onBus: 0)
+        if audioEngine.isRunning || isInputTapInstalled {
+            _ = ARVoiceStopEngine(audioEngine, isInputTapInstalled, nil)
             isInputTapInstalled = false
         }
         recognitionRequest?.endAudio()

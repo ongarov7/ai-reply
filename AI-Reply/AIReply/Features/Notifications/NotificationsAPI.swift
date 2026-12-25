@@ -84,3 +84,90 @@ struct BackendNotificationOpenedReporter: NotificationOpenedReporting {
             body: Request(installation_id: installationID, delivery_id: deliveryID))
     }
 }
+
+struct InboxItem: Codable, Hashable, Identifiable, Sendable {
+    let id: String
+    let title: String
+    let body: String
+    let category: String
+    let type: String
+    let link: String?
+    let createdAt: String
+    var readAt: String?
+
+    enum CodingKeys: String, CodingKey {
+        case id, title, body, category, type, link
+        case createdAt = "created_at", readAt = "read_at"
+    }
+
+    var date: Date? {
+        (try? Date.ISO8601FormatStyle(includingFractionalSeconds: true).parse(createdAt))
+            ?? (try? Date.ISO8601FormatStyle().parse(createdAt))
+    }
+
+    var destination: DeepLinkDestination {
+        NotificationPayload(type: type, category: category, link: link).destination
+    }
+
+    var isGiveaway: Bool {
+        guard case .web(let url) = destination else { return false }
+        return url.lastPathComponent == "giveaway"
+    }
+}
+
+struct InboxPage: Codable, Equatable, Sendable {
+    let items: [InboxItem]
+    let nextCursor: String?
+    let unreadCount: Int
+
+    enum CodingKeys: String, CodingKey {
+        case items
+        case nextCursor = "next_cursor", unreadCount = "unread_count"
+    }
+}
+
+protocol InboxTransport: Sendable {
+    func page(cursor: String?) async throws -> InboxPage
+    func item(id: String) async throws -> InboxItem
+    func read(id: String, through: Bool) async throws -> Int
+}
+
+struct BackendInboxTransport: InboxTransport {
+    private let base = "api/v1/me/notifications"
+
+    func page(cursor: String?) async throws -> InboxPage {
+        try await AccountSession.shared.authenticated { token in
+            var query = [URLQueryItem(name: "limit", value: "20")]
+            if let cursor { query.append(URLQueryItem(name: "cursor", value: cursor)) }
+            return try await NotificationsAPI.client().get(base, query: query, token: token)
+        }
+    }
+
+    // An id may come directly from a push. Never allow it to become a path.
+    static func validate(_ id: String) throws {
+        guard !id.isEmpty, id.utf8.count <= 128, id.utf8.allSatisfy({
+            (65...90).contains($0) || (97...122).contains($0) || (48...57).contains($0) || $0 == 45 || $0 == 95
+        }) else { throw APIError.invalidRequest }
+    }
+
+    func item(id: String) async throws -> InboxItem {
+        try Self.validate(id)
+        return try await AccountSession.shared.authenticated { token in
+            try await NotificationsAPI.client().get("\(base)/\(id)", token: token)
+        }
+    }
+
+    func read(id: String, through: Bool) async throws -> Int {
+        struct Request: Encodable { let through_id: String }
+        struct Response: Decodable { let unread_count: Int }
+        try Self.validate(id)
+        let response: Response = try await AccountSession.shared.authenticated { token in
+            let client = try NotificationsAPI.client()
+            if through {
+                return try await client.post("\(base)/read-all", body: Request(through_id: id), token: token)
+            }
+            return try await client.post("\(base)/\(id)/read", body: APIClient.Empty(), token: token)
+        }
+        return response.unread_count
+    }
+}

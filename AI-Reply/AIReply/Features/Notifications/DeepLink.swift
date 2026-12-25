@@ -14,13 +14,15 @@ enum AppScreen: String, CaseIterable, Sendable {
     case home, subscription, settings, notifications, templates, profile, keyboard, compose
     case onboarding, permissions
     case pasteHelp = "paste_help"
-    case support, purchase
+    case support, purchase, inbox
 }
 
 /// A checked destination. Website links are information, legal or support only.
 enum DeepLinkDestination: Equatable, Sendable {
     case screen(AppScreen)
     case web(URL)
+    case message(InboxItem)
+    case unavailable
     case none
 }
 
@@ -32,6 +34,7 @@ enum DeepLink {
     static let maximumLength = 512
 
     private static let informationPaths: Set<String> = [
+        "/giveaway", "/sandbox/giveaway",
         "/app", "/offer", "/terms", "/privacy", "/support", "/account/delete",
         "/sandbox/app", "/sandbox/offer", "/sandbox/terms", "/sandbox/privacy", "/sandbox/support", "/sandbox/account/delete"
     ]
@@ -40,7 +43,11 @@ enum DeepLink {
         guard let components = components(for: raw), let scheme = components.scheme?.lowercased() else { return .none }
         switch scheme {
         case Self.scheme:
-            return .screen(AppScreen(rawValue: (components.host ?? "").lowercased()) ?? .home)
+            guard components.user == nil, components.password == nil, components.port == nil,
+                  components.query == nil, components.fragment == nil else { return .none }
+            guard let host = components.host else { return .screen(.home) }
+            guard components.percentEncodedPath.isEmpty else { return .none }
+            return .screen(AppScreen(rawValue: host.lowercased()) ?? .home)
         case "https":
             guard let url = validatedURL(components, paths: informationPaths) else { return .none }
             return .web(url)
@@ -65,16 +72,30 @@ enum DeepLink {
     static func isAllowed(_ destination: DeepLinkDestination) -> Bool {
         switch destination {
         case .none: return false
-        case .screen: return true
+        case .screen, .message, .unavailable: return true
         case .web(let url): return Self.destination(for: url.absoluteString) == destination
         }
+    }
+
+    static func matchesEnvironment(_ url: URL, backend: URL?) -> Bool {
+        guard let backend, backend.scheme == "https", backend.host == webHost,
+              backend.port == nil, backend.user == nil, backend.password == nil,
+              backend.query == nil, backend.fragment == nil,
+              ["", "/", "/sandbox", "/sandbox/"].contains(backend.path) else { return false }
+        return url.path.hasPrefix("/sandbox/") == backend.path.hasPrefix("/sandbox")
     }
 
     static func isAllowedWebHost(_ host: String) -> Bool { host.lowercased() == webHost }
 
     private static func components(for raw: String?) -> URLComponents? {
         guard let raw = raw?.trimmingCharacters(in: .whitespacesAndNewlines),
-              !raw.isEmpty, raw.count <= maximumLength else { return nil }
+              !raw.isEmpty, raw.count <= maximumLength,
+              raw.utf8.allSatisfy({ $0 > 32 && $0 < 127 }), !raw.contains("%"),
+              !raw.contains("\\") else { return nil }
+        // URLComponents is forgiving of empty ports and empty authorities.
+        if let authority = raw.components(separatedBy: "://").dropFirst().first?.prefix(while: { $0 != "/" }) {
+            guard !authority.contains(":"), !authority.contains("@") else { return nil }
+        }
         return URLComponents(string: raw)
     }
 

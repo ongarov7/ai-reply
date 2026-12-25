@@ -1,6 +1,8 @@
 import AppTrackingTransparency
 import Foundation
 import Observation
+import StoreKit
+import SwiftUI
 
 /// Purchases in this iOS product use StoreKit. Home does not link to the
 /// service website; legal and support pages remain available in Settings.
@@ -45,6 +47,7 @@ struct PurchaseOffer: Identifiable, Equatable, Sendable {
     var monthlyLimit = 0
     var hasPriceMismatch = false
     var creditsNeverExpire = false
+    var storeProduct: StoreProduct? = nil
 
     var id: String { storeProductID }
 
@@ -97,7 +100,7 @@ struct PurchaseOffer: Identifiable, Equatable, Sendable {
                                  displayPrice: storeProduct.displayPrice, planID: product.planID,
                                  billingPeriod: product.billingPeriod, entitlementKind: product.entitlementKind,
                                  dailyLimit: product.dailyLimit, monthlyLimit: product.monthlyLimit, hasPriceMismatch: mismatch,
-                                 creditsNeverExpire: product.creditsNeverExpire)
+                                 creditsNeverExpire: product.creditsNeverExpire, storeProduct: storeProduct)
         }
     }
 }
@@ -496,10 +499,11 @@ final class PurchaseStore {
         if canReportPurchases() { reportPurchase(transaction, conversion) }
     }
 
-    func purchase(_ offer: PurchaseOffer) async {
+    func purchase(_ offer: PurchaseOffer, action: PurchaseAction?) async {
         guard allowsNewPurchases, isEnabled, !status.isBusy else { return }
         guard let accountToken, canMakePayments, !offer.hasPriceMismatch,
-              offer.isAvailableForNewPurchase, offers.contains(offer) else {
+              offer.isAvailableForNewPurchase,
+              let product = offers.first(where: { $0 == offer })?.storeProduct else {
             status = .failed(.unavailable)
             return
         }
@@ -519,7 +523,7 @@ final class PurchaseStore {
         }
         let result: StorePurchaseResult
         do {
-            result = try await storeKit.purchase(productID: offer.storeProductID, appAccountToken: accountToken)
+            result = try await storeKit.purchase(product: product, appAccountToken: accountToken, action: action)
         } catch {
             guard userID == purchasingUserID else { return }
             ReplyLog.event("store: purchase failed: \(error)")

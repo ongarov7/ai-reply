@@ -27,6 +27,7 @@ final class VoiceAssistantController {
     @ObservationIgnored private let capture = VoiceAudioCapture()
     @ObservationIgnored private let store: VoiceAssistantStore
     @ObservationIgnored private let protectedDataAvailable: @MainActor () -> Bool
+    @ObservationIgnored private let recordPermission: @MainActor () -> AVAudioApplication.recordPermission
     @ObservationIgnored private var needsRestore = false
     @ObservationIgnored private var client: VoiceTranscriptionClient?
     @ObservationIgnored private var connectionTask: Task<Void, Never>?
@@ -36,6 +37,7 @@ final class VoiceAssistantController {
     @ObservationIgnored private var processingTask: Task<Void, Never>?
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
+    @ObservationIgnored private var audioObservers: [NSObjectProtocol] = []
     @ObservationIgnored private var signal: VoiceAssistantSignalObserver?
     @ObservationIgnored private var activity: Activity<VoiceAssistantAttributes>?
     @ObservationIgnored private var activityTask: Task<Void, Never>?
@@ -59,8 +61,10 @@ final class VoiceAssistantController {
     var canContinuePausedTurn: Bool { snapshot.phase == .paused && hasTranscript && !isBusy }
 
     init(store: VoiceAssistantStore = .shared,
+         recordPermission: @escaping @MainActor () -> AVAudioApplication.recordPermission = { AVAudioApplication.shared.recordPermission },
          protectedDataAvailable: @escaping @MainActor () -> Bool = { UIApplication.shared.isProtectedDataAvailable }) {
         self.store = store
+        self.recordPermission = recordPermission
         self.protectedDataAvailable = protectedDataAvailable
         templateID = SharedSettings.shared.lastTemplateID
         if protectedDataAvailable() {
@@ -93,22 +97,39 @@ final class VoiceAssistantController {
                                                                object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.stop(clearPrivateContext: true) }
         })
+    }
+
+    // The audio session is process-wide. Bind notifications to the turn
+    // that owns it, including events queued as the app leaves suspension.
+    private func observeAudioSession(id: String) {
+        let center = NotificationCenter.default
         for name in [AVAudioSession.interruptionNotification, AVAudioSession.mediaServicesWereResetNotification,
                      AVAudioSession.routeChangeNotification] {
-            observers.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
+            audioObservers.append(center.addObserver(forName: name, object: nil, queue: nil) { [weak self] note in
                 let began = (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt) == AVAudioSession.InterruptionType.began.rawValue
                 let removed = (note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt) == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue
                 if began || removed || note.name == AVAudioSession.mediaServicesWereResetNotification {
-                    Task { @MainActor in
-                        guard let self, self.isCapturing || self.isStarting else { return }
-                        self.stop(phase: .paused, message: self.copy.interrupted)
-                    }
+                    Task { @MainActor in self?.audioInterrupted(sessionID: id) }
                 }
             })
         }
     }
 
+    func audioInterrupted(sessionID: String) {
+        guard snapshot.sessionID == sessionID, isCapturing || (isStarting && snapshot.phase == .ready) else { return }
+        stop(phase: .paused, message: copy.interrupted)
+    }
+
+    private func stopCapture() {
+        for observer in audioObservers { NotificationCenter.default.removeObserver(observer) }
+        audioObservers.removeAll()
+        capture.stop()
+    }
+
     func open(startWhenPossible: Bool = false) {
+        // A blocked Control Center intent opens this sheet without running
+        // begin(). Show the way to Settings even on that first presentation.
+        microphoneAccessDenied = recordPermission() == .denied
         isPresented = true
         if startWhenPossible && !isBusy {
             // A system shortcut is a new conversation context. Never reuse a
@@ -116,7 +137,7 @@ final class VoiceAssistantController {
             sourceMessage = ""
             templateID = SharedSettings.shared.lastTemplateID
         }
-        if startWhenPossible && hasVoiceConsent && !isBusy { start() }
+        if startWhenPossible && hasVoiceConsent && !microphoneAccessDenied && !isBusy { start() }
     }
 
     func start(onVoiceConsentRequired: (() -> Void)? = nil) {
@@ -156,7 +177,9 @@ final class VoiceAssistantController {
     /// authorization context. No keyboard mailbox or generic background task
     /// can call this path or grant permission on the user's behalf.
     func startFromControl() async throws {
-        guard hasVoiceConsent, AVAudioApplication.shared.recordPermission == .granted else {
+        let permission = recordPermission()
+        guard hasVoiceConsent, permission == .granted else {
+            if permission == .denied { throw VoiceAssistantControlStartError(message: copy.permission) }
             throw VoiceAssistantControlStartError(message: copy.controlSetupRequired)
         }
         guard AIReplyService.preflight(isSignedIn: AccountCredentials.isSignedIn,
@@ -169,9 +192,12 @@ final class VoiceAssistantController {
         templateID = SharedSettings.shared.lastTemplateID
         let id = prepareSession()
         await begin(id: id, systemControl: true)
-        guard snapshot.sessionID == id, isCapturing else {
-            throw VoiceAssistantControlStartError(message: snapshot.error ?? copy.interrupted)
-        }
+        // A second tap or a keyboard command can finish the turn while
+        // its first Activity update is still being delivered. Only surface
+        // a failure that belongs to this start, including a system pause.
+        guard snapshot.sessionID == id, snapshot.phase == .error || snapshot.phase == .paused,
+              let message = snapshot.error else { return }
+        throw VoiceAssistantControlStartError(message: message)
     }
 
     private func prepareSession(continuing prefix: String = "") -> String {
@@ -209,7 +235,7 @@ final class VoiceAssistantController {
         guard needsVoiceConfiguration || supportsRealtime || AILimits.serverSupportsVoiceTranscription else {
             fail(copy.unavailable, id: id); return
         }
-        var permission = AVAudioApplication.shared.recordPermission
+        var permission = recordPermission()
         if !systemControl, permission == .undetermined {
             let granted = await AVAudioApplication.requestRecordPermission()
             permission = granted ? .granted : .denied
@@ -219,8 +245,12 @@ final class VoiceAssistantController {
         }
         guard !Task.isCancelled, snapshot.sessionID == id, isStarting else { return }
         guard permission == .granted else {
-            fail(copy.permission, id: id)
-            microphoneAccessDenied = permission == .denied
+            if permission == .denied && !systemControl {
+                stop()
+                microphoneAccessDenied = true
+            } else {
+                fail(copy.permission, id: id)
+            }
             return
         }
         // A permission dialog may outlive foreground activation.
@@ -232,7 +262,8 @@ final class VoiceAssistantController {
         }
         // AudioRecordingIntent requires a Live Activity throughout capture.
         // Request it BEFORE audio activation and before perform() returns.
-        if !beginActivity() && systemControl { fail(copy.liveActivityRequired, id: id); return }
+        if let failure = beginActivity(), systemControl { fail(failure, id: id); return }
+        observeAudioSession(id: id)
         do {
             // Activate while the recording intent is handling the system tap.
             // Token refresh and provider setup can take several seconds on mobile data.
@@ -240,6 +271,7 @@ final class VoiceAssistantController {
             pcm = Data(); elapsed = 0; startedAt = Date(); lastSpeechAt = nil
             streamedPCMBytes = 0
             publish(.listening)
+            isStarting = false
             startTimer()
             if needsVoiceConfiguration || supportsRealtime {
                 connectForRecognition(id: id, needsVoiceConfiguration: needsVoiceConfiguration)
@@ -325,7 +357,7 @@ final class VoiceAssistantController {
                     await connection.close()
                     return
                 }
-                recognitionTask = Task {
+                recognitionTask = Task { [self] in
                     do {
                         return try await connection.events { [weak self] delta in
                             await self?.received(delta: delta, id: id)
@@ -378,7 +410,7 @@ final class VoiceAssistantController {
         // Obtain processing time before releasing the background-audio reason
         // for execution; otherwise iOS can suspend between these operations.
         beginBackgroundWork()
-        capture.stop()
+        stopCapture()
         processingDeadline = Date().addingTimeInterval(70)
         publish(.transcribing)
         let pendingCapture = captureTask
@@ -514,8 +546,7 @@ final class VoiceAssistantController {
     func stop(phase: VoiceAssistantPhase = .stopped, message: String? = nil, clearPrivateContext: Bool = false,
               discardTurn: Bool = false) {
         startTask?.cancel(); startTask = nil; isStarting = false
-        microphoneAccessDenied = false
-        capture.stop()
+        stopCapture()
         captureTask?.cancel(); captureTask = nil
         connectionTask?.cancel(); connectionTask = nil
         recognitionTask?.cancel(); recognitionTask = nil
@@ -593,6 +624,9 @@ final class VoiceAssistantController {
     private func tick() {
         readCommands()
         if isCapturing {
+            // A route reconfiguration can stop the engine without a
+            // corresponding interruption. Never advertise a dead microphone.
+            guard capture.isRunning else { audioInterrupted(sessionID: snapshot.sessionID); return }
             elapsed = Date().timeIntervalSince(startedAt)
             switch VoiceAssistantRecordingPolicy.decision(elapsed: elapsed, hasSpeech: lastSpeechAt != nil) {
             case .finish: finish(); return
@@ -634,9 +668,9 @@ final class VoiceAssistantController {
 
     func refreshPublishedState() {
         guard protectedDataAvailable() else { return }
-        if microphoneAccessDenied, AVAudioApplication.shared.recordPermission == .granted {
-            stop()
-        }
+        // Permission is device state, independent of the last turn. Changing
+        // it must neither discard a ready reply nor restart the microphone.
+        if isPresented { microphoneAccessDenied = recordPermission() == .denied }
         if needsRestore {
             needsRestore = false
             if let saved = store.readSnapshot(), saved.phase == .responseReady {
@@ -656,25 +690,35 @@ final class VoiceAssistantController {
         store.writeSnapshot(snapshot)
     }
 
+    /// A foreground session can still record without a Live Activity.
+    /// The system recording intent must stop before opening the microphone.
     @discardableResult
-    private func beginActivity() -> Bool {
-        guard ActivityAuthorizationInfo().areActivitiesEnabled else { return false }
-        activity = try? Activity.request(attributes: VoiceAssistantAttributes(sessionID: snapshot.sessionID, startedAt: startedAt,
-                                                                              language: SharedSettings.shared.effectiveAppLanguage.rawValue),
-            content: ActivityContent(state: activityState, staleDate: startedAt.addingTimeInterval(115)), pushType: nil)
-        guard let activity else { return false }
+    private func beginActivity() -> String? {
+        guard ActivityAuthorizationInfo().areActivitiesEnabled else { return copy.liveActivityRequired }
+        let activity: Activity<VoiceAssistantAttributes>
+        do {
+            let attributes = VoiceAssistantAttributes(sessionID: snapshot.sessionID, startedAt: startedAt,
+                language: SharedSettings.shared.effectiveAppLanguage.rawValue)
+            activity = try Activity.request(attributes: attributes,
+                content: ActivityContent(state: activityState, staleDate: startedAt.addingTimeInterval(115)), pushType: nil)
+        } catch {
+            let failure = error as NSError
+            logger.error("voice activity start failed domain=\(failure.domain, privacy: .public) code=\(failure.code)")
+            return copy.activityStartFailed
+        }
+        self.activity = activity
         lastActivityUpdate = .distantPast
         let id = snapshot.sessionID
         activityTask = Task { [weak self] in
             for await state in activity.activityStateUpdates {
                 guard !Task.isCancelled, let self, self.snapshot.sessionID == id else { return }
                 if state == .dismissed || state == .ended {
-                    if self.isCapturing || self.isStarting { self.stop(phase: .paused, message: self.copy.interrupted) }
+                    self.audioInterrupted(sessionID: id)
                     return
                 }
             }
         }
-        return true
+        return nil
     }
 
     private func endActivity() {
@@ -688,9 +732,10 @@ final class VoiceAssistantController {
 
     private func beginBackgroundWork() {
         guard backgroundTask == .invalid else { return }
+        let requestID = snapshot.requestID
         backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "Voice reply") { [weak self] in
             Task { @MainActor in
-                guard let self else { return }
+                guard let self, self.backgroundTask != .invalid, self.snapshot.requestID == requestID else { return }
                 if self.snapshot.phase == .responseReady {
                     self.releaseWork()
                     self.endActivity()
@@ -710,6 +755,7 @@ final class VoiceAssistantController {
     private func message(for error: Error) -> String {
         let failure = error as NSError
         logger.error("voice failure domain=\(failure.domain, privacy: .public) code=\(failure.code) audioBytes=\(self.pcm.count)")
+        if error is VoiceAudioCapture.Failure { return copy.interrupted }
         if let error = error as? AIReplyError {
             return AIReplyStrings.forLanguage(SharedSettings.shared.effectiveAppLanguage).message(for: error)
         }

@@ -8,6 +8,9 @@ enum AppRoute: Hashable {
     case settings
     /// Settings, scrolled to its notifications section.
     case notificationSettings
+    case inbox
+    case message(InboxItem)
+    case notificationUnavailable
     case templates
     case profile
     case workingHours
@@ -26,6 +29,9 @@ enum AppRoute: Hashable {
         case .subscription:         SubscriptionView()
         case .settings:             SettingsView()
         case .notificationSettings: SettingsView(focus: .notifications)
+        case .inbox:                NotificationInboxView()
+        case .message(let item):    NotificationMessageView(item: item)
+        case .notificationUnavailable: NotificationUnavailableView()
         case .templates:            TemplateListView()
         case .profile:              ProfileEditorView()
         case .workingHours:         WorkingHoursView()
@@ -82,6 +88,7 @@ final class AppRouter {
     @ObservationIgnored private var pendingSince: Date?
     private var isMainInterfaceVisible = false
     private var isSceneActive = false
+    private var waitForActiveScene = false
     @ObservationIgnored private let now: () -> Date
 
     @ObservationIgnored private let backendBaseURL: () -> URL?
@@ -106,27 +113,38 @@ final class AppRouter {
 
     func scenePhaseDidChange(_ phase: ScenePhase) {
         isSceneActive = phase == .active
+        applyPendingIfReady()
     }
 
     /// Close account navigation before logout can suspend on a network call.
     func accountWillSignOut() {
+        pending = nil
+        pendingSince = nil
         mainInterfaceDidDisappear()
     }
 
     /// Opens a destination now, or as soon as the gates in front of Home are passed.
-    func open(_ destination: DeepLinkDestination) {
+    func open(_ destination: DeepLinkDestination, fromNotification: Bool = false) {
         guard DeepLink.isAllowed(destination) else { return }
-        if isMainInterfaceVisible {
+        if isMainInterfaceVisible && (!fromNotification || isSceneActive) {
+            pending = nil
+            pendingSince = nil
             apply(destination)
         } else {
             pending = destination
             pendingSince = now()
+            waitForActiveScene = fromNotification
         }
     }
 
     /// Home's navigation stack is on screen: every gate has been passed.
     func mainInterfaceDidAppear() {
         isMainInterfaceVisible = true
+        applyPendingIfReady()
+    }
+
+    private func applyPendingIfReady() {
+        guard isMainInterfaceVisible, !waitForActiveScene || isSceneActive else { return }
         guard let destination = pending, let since = pendingSince else { return }
         pending = nil
         pendingSince = nil
@@ -162,6 +180,12 @@ final class AppRouter {
         switch destination {
         case .none:
             return
+        case .message(let item):
+            webPage = nil
+            path = [.inbox, .message(item)]
+        case .unavailable:
+            webPage = nil
+            path = [.inbox, .notificationUnavailable]
         case .web(let url):
             webPage = WebPage(url: url)
         case .screen(let screen):
@@ -182,6 +206,7 @@ final class AppRouter {
         case .subscription:  return [.subscription]
         case .settings:      return [.settings]
         case .notifications: return [.notificationSettings]
+        case .inbox:         return [.inbox]
         case .templates:     return [.templates]
         case .profile:       return [.profile]
         case .keyboard:      return [.permissions]

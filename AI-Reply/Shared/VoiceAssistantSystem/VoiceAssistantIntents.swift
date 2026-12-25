@@ -73,20 +73,38 @@ struct StartVoiceAssistantIntent: AudioRecordingIntent, LiveActivityIntent {
     static var authenticationPolicy: IntentAuthenticationPolicy { .requiresLocalDeviceAuthentication }
 
     @available(iOS 26.0, *)
-    static var supportedModes: IntentModes { .background }
+    static var supportedModes: IntentModes { [.background, .foreground(.dynamic)] }
 
     @MainActor
-    func perform() async throws -> some IntentResult {
+    func perform() async throws -> IntentResultContainer<Never, Never, Never, Never> {
         #if AIREPLY_MAIN_APP
         // Directly await the app-owned singleton. Dispatching a notification
         // and returning would leave activation outside this authorized intent.
-        try await VoiceAssistantController.shared.startFromControl()
+        let voice = VoiceAssistantController.shared
+        do {
+            try await voice.startFromControl()
+        } catch let failure as VoiceAssistantControlStartError {
+            // Control Center may suppress an intent error. Offer to show
+            // setup or the failed turn, without silently retrying capture.
+            guard #available(iOS 26.0, *), !Task.isCancelled,
+                  systemContext.currentMode.canContinueInForeground else { throw failure }
+            // The Control Center runner cannot present a second confirmation
+            // dialog on some releases of iOS 26. The original tap already
+            // authenticated the user. Only navigate; recording requires Start.
+            do {
+                try await continueInForeground(IntentDialog(stringLiteral: failure.message), alwaysConfirm: false)
+            } catch {
+                throw failure
+            }
+            guard !Task.isCancelled, !voice.isBusy else { return .result() }
+            voice.open()
+        }
+        return .result()
         #else
         // This body is metadata-only in the widget. An unexpected execution
         // target must never try to open hardware or claim capture has begun.
         throw VoiceAssistantIntentSetupRequired()
         #endif
-        return .result()
     }
 }
 

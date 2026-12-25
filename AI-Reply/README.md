@@ -682,21 +682,42 @@ Behaviour:
 * **Permission.** Never asked at launch. Home shows a soft card to a signed-in
   user while it is undetermined; Settings ▸ Notifications has the iOS status,
   the in-app switch and the account's categories (security always on).
-* **Taps.** `aireply://<screen>` opens that screen (unknown → Home): `home`,
-  `subscription`, `settings`, `notifications`, `templates`, `profile`,
-  `compose`, `keyboard` and `permissions` (both «Настройка клавиатуры и
-  разрешений»), `paste_help`, `onboarding` (the guide over Home); `support`
-  opens «Чат с оператором» when the server has `support_chat` (Home
-  otherwise), `purchase` opens «Докупить ответы» when it has `iap_ios` (the
-  plans otherwise);
-  `https://ai-reply.kz/...` opens in an in-app browser; anything else just opens
-  the app. A destination waits behind consent, sign-in and onboarding (15
-  minutes at most). A tap with a delivery id is reported to
-  `POST /api/v1/notifications/opened`.
+* **Inbox.** Home shows a bell with the account's unread count when the
+  backend advertises `features.notification_inbox`. The list uses authenticated
+  `GET /api/v1/me/notifications` on sign-in, foreground, receipt and refresh.
+  It keeps one page in protected app-private Caches, scoped by account and
+  environment. On a cold offline launch, a matching session is required to
+  restore this page. Logout clears it and invalidates outstanding requests.
+  Reading a row uses `POST /me/notifications/{id}/read`. Mark all sends the
+  newest displayed ID as `through_id`, preserving later arrivals. The server
+  returns the remaining count. A failed read can be retried from the list.
+* **Taps.** The app queues a tap until session restoration, consent, onboarding
+  and active navigation. A delivery ID is handled once, for up to 15 minutes
+  while waiting. The click report to `POST /api/v1/notifications/opened` runs
+  independently. Opening a history row again never sends that report. For an
+  unknown notification or any offer, an authenticated single-item GET checks
+  ownership and current eligibility before opening. The absence of a link
+  opens the message itself. An unavailable page offers a return to the list.
+* **Destinations.** `aireply://notifications` opens settings and
+  `aireply://inbox` opens history. Existing screens include `home`,
+  `subscription`, `settings`, `templates`, `profile`, `compose`, `keyboard`,
+  `permissions`, `paste_help`, `onboarding`, `support` and native `purchase`.
+  HTTPS information pages open in SFSafariViewController after a tap.
+  Only exact ai-reply.kz paths in the current environment are accepted. The
+  giveaway rules require both marketing and giveaway consent and a published
+  page. See the [shared API](../ai-reply-back-end/docs/API.md#ссылки-в-push-и-истории)
+  for accepted paths and language parameters.
 * **Language.** The account's `preferred_language` (the language of its
   notifications) follows a language picked in Settings, and is set from the
   app's language when the account has none; it never overwrites a choice made
   on another device.
+
+For a local inbox preview, launch a Debug build with
+`-AIReplyDebugScreen home -AIReplyDebugInbox YES -AIReplyDebugLanguage ru`.
+Add `-AIReplyOpenLink inbox` to see the sample list directly. The preview
+transport only mutates in-memory examples. Simulator notifications with
+`nid` values `demo-note`, `demo-balance` or `demo-guide` exercise the same
+routing logic. They cannot demonstrate FCM or APNs delivery.
 
 DEBUG only: `-AIReplyForcePushCard YES` shows the card and the Settings
 section whatever the state; `-AIReplyOpenLink subscription` (or a full link, or

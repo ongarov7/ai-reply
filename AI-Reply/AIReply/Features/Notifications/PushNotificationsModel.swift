@@ -162,6 +162,7 @@ final class PushNotificationsModel {
 
     /// The installation's state changed: the server should hear about it.
     @ObservationIgnored var onStateChange: (() -> Void)?
+    @ObservationIgnored var onMarketingConsentChanged: ((Bool) -> Void)?
     /// Permission now allows notifications: time to ask for a token.
     @ObservationIgnored var onPermissionAllowsDelivery: (() -> Void)?
 
@@ -362,6 +363,7 @@ final class PushNotificationsModel {
                 }
             }
             preferences = saved
+            if category == "marketing" { onMarketingConsentChanged?(saved.isOn(category)) }
             preferencesState = .loaded
         } catch {
             guard generation == accountGeneration else { return }

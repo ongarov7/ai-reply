@@ -209,13 +209,13 @@ private protocol RegistrationTokens: AnyObject {
 
 extension Messaging: RegistrationTokens {}
 
-/// The SDK calls this on the main thread.
+/// Hop to the app actor even when the SDK delivers during a background launch.
 private final class TokenDelegate: NSObject, MessagingDelegate {
 
-    var handler: (@MainActor (String) -> Void)?
+    @MainActor var handler: (@MainActor (String) -> Void)?
 
     func messaging(_ messaging: Messaging, didReceiveRegistrationToken fcmToken: String?) {
         guard let fcmToken, !fcmToken.isEmpty else { return }
-        MainActor.assumeIsolated { handler?(fcmToken) }
+        Task { @MainActor [weak self] in self?.handler?(fcmToken) }
     }
 }

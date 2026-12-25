@@ -1,4 +1,6 @@
 import XCTest
+import StoreKit
+import SwiftUI
 @testable import AIReply
 
 @MainActor
@@ -187,18 +189,18 @@ final class SubscriptionDisplayTests: XCTestCase {
         [{"code":"pack500","kind":"pack","units":500,"store_product_id":"kz.aireply.pack500",
           "name":"500 ответов","credits_never_expire":true,"price":99000,"currency":"KZT"},
          {"code":"pack30","kind":"pack","units":30,"store_product_id":"kz.aireply.pack30",
-          "name":"30 ответов","credits_never_expire":true,"price":13000,"currency":"KZT"}]
+          "name":"30 ответов","credits_never_expire":true,"price":30000,"currency":"KZT"}]
         """.utf8))
         let retired = StoreProduct(id: "kz.aireply.pack500", displayName: "500 ответов", displayPrice: "990 ₸",
                                  kind: .consumable, price: 990, currency: "KZT")
-        let available = StoreProduct(id: "kz.aireply.pack30", displayName: "30 ответов", displayPrice: "130 ₸",
-                                    kind: .consumable, price: 130, currency: "KZT")
+        let available = StoreProduct(id: "kz.aireply.pack30", displayName: "30 ответов", displayPrice: "300 ₸",
+                                    kind: .consumable, price: 300, currency: "KZT")
         let offers = PurchaseOffer.match(server: products, store: [retired, available])
         XCTAssertEqual(offers.map(\.id), [available.id])
         let offer = try XCTUnwrap(offers.first)
         XCTAssertEqual(offer.kind, .pack)
         XCTAssertEqual(offer.units, 30)
-        XCTAssertEqual(offer.displayPrice, "130 ₸")
+        XCTAssertEqual(offer.displayPrice, "300 ₸")
         XCTAssertTrue(offer.creditsNeverExpire)
         XCTAssertNil(offer.billingPeriod)
         XCTAssertFalse(offer.hasPriceMismatch)
@@ -355,6 +357,9 @@ final class PurchaseStoreTests: XCTestCase {
         var unfinished: [StoreTransaction] = []
         var entitlements: [StoreTransaction] = []
         var syncError: Error?
+        var purchasedProducts: [StoreProduct] = []
+        var suspendPurchase = false
+        var resumePurchase: CheckedContinuation<Void, Never>?
         var suspendFirstProducts = false
         var resumeFirstProducts: CheckedContinuation<Void, Never>?
         var storefrontContinuation: AsyncStream<Void>.Continuation?
@@ -371,7 +376,9 @@ final class PurchaseStoreTests: XCTestCase {
             return result
         }
 
-        func purchase(productID: String, appAccountToken: UUID) async throws -> StorePurchaseResult {
+        @MainActor func purchase(product: StoreProduct, appAccountToken: UUID, action: PurchaseAction?) async throws -> StorePurchaseResult {
+            purchasedProducts.append(product)
+            if suspendPurchase { await withCheckedContinuation { resumePurchase = $0 } }
             tokens.append(appAccountToken)
             return try result.get()
         }
@@ -841,6 +848,57 @@ final class PurchaseStoreTests: XCTestCase {
         }
     }
 
+    func testSubscribeAndBuyUseTheDisplayedProductsWithoutRefetching() async throws {
+        let (store, apple, backend) = makeStore()
+        let monthly = PurchaseAPI.Product(code: "pro_monthly", kind: "subscription", units: 0, durationHours: 0,
+                                          storeProductID: "pro.month", name: "Pro", planID: "pro",
+                                          billingPeriod: "month", entitlementKind: "unlimited")
+        backend.catalogueResult = .success(.init(products: [monthly, serverProducts[0]], accountToken: token))
+        let displayed = [StoreProduct(id: "pro.month", displayName: "Pro", displayPrice: "$9.99",
+                                      kind: .subscription, billingPeriod: "month"), apple.products[0]]
+        apple.products = displayed
+        await store.loadCatalogue()
+        apple.products = []
+        XCTAssertEqual(store.offers.map(\.kind), [.subscription, .pack])
+        for offer in store.offers { await store.purchase(offer) }
+        XCTAssertEqual(apple.purchasedProducts, displayed)
+        XCTAssertEqual(apple.requestedProducts.count, 1)
+        XCTAssertEqual(apple.tokens.map(\.uuidString), Array(repeating: token.uppercased(), count: 2))
+    }
+
+    func testPaymentRestrictionCanBeLiftedWithoutRestarting() async throws {
+        let (store, apple, _) = makeStore()
+        await store.loadCatalogue()
+        let offer = try XCTUnwrap(store.offers.first)
+        apple.canMakePayments = false
+        await store.purchase(offer)
+        XCTAssertEqual(store.status, .failed(.unavailable))
+        XCTAssertTrue(apple.tokens.isEmpty)
+        apple.canMakePayments = true
+        await store.purchase(offer)
+        XCTAssertEqual(apple.purchasedProducts.map(\.id), [offer.id])
+        XCTAssertEqual(store.status, .cancelled)
+    }
+
+    func testAnotherTapWhileTheSheetIsOpenDoesNotStartASecondPurchase() async throws {
+        let (store, apple, _) = makeStore()
+        await store.loadCatalogue()
+        let first = try XCTUnwrap(store.offers.first)
+        let other = try XCTUnwrap(store.offers.last)
+        apple.suspendPurchase = true
+        let task = Task { await store.purchase(first) }
+        for _ in 0..<100 where apple.resumePurchase == nil { try await Task.sleep(for: .milliseconds(5)) }
+        let resume = try XCTUnwrap(apple.resumePurchase)
+        apple.suspendPurchase = false
+        await store.purchase(other)
+        XCTAssertEqual(store.status, .purchasing(productID: first.id))
+        XCTAssertEqual(apple.purchasedProducts.map(\.id), [first.id])
+        resume.resume()
+        await task.value
+        await store.purchase(other)
+        XCTAssertEqual(apple.purchasedProducts.map(\.id), [first.id, other.id])
+    }
+
     func testEveryOtherOutcomeIsSaidAsItIs() async throws {
         let (store, storeKit, backend) = makeStore()
         await store.loadCatalogue()
@@ -1080,23 +1138,31 @@ final class PurchaseStoreTests: XCTestCase {
         XCTAssertTrue(PurchaseOffer.match(server: [product], store: [wrong]).isEmpty)
     }
 
-    func testStorePriceIsPreservedAndMismatchDetected() throws {
+    func testThirtyReplyPackRequiresExactTengePriceAtCheckout() async throws {
         let product = PurchaseAPI.Product(code: "pack30", kind: "pack", units: 30, durationHours: 0,
-                                          storeProductID: "pack30", name: "30", price: 13000, currency: "KZT")
-        let apple = StoreProduct(id: "pack30", displayName: "30", displayPrice: "199 ₸", price: 199, currency: "KZT")
-        let offer = try XCTUnwrap(PurchaseOffer.match(server: [product], store: [apple]).first)
-        XCTAssertEqual(offer.displayPrice, "199 ₸")
-        XCTAssertTrue(offer.hasPriceMismatch)
+                                          storeProductID: "kz.aireply.pack30", name: "30", price: 30_000, currency: "KZT")
+        let catalogue = PurchaseAPI.Catalogue(products: [product], accountToken: token)
+        for price in [130, 200, 299, 300] {
+            let (store, apple, _) = makeStore(backend: FakeBackend(catalogue: .success(catalogue)))
+            apple.products = [StoreProduct(id: product.storeProductID, displayName: "30", displayPrice: "\(price) ₸",
+                                           price: Decimal(price), currency: "KZT")]
+            await store.loadCatalogue()
+            let offer = try XCTUnwrap(store.offers.first)
+            XCTAssertEqual(offer.displayPrice, "\(price) ₸")
+            XCTAssertEqual(offer.hasPriceMismatch, price != 300)
+            await store.purchase(offer)
+            XCTAssertEqual(apple.tokens.count, price == 300 ? 1 : 0)
+        }
     }
 
     func testForeignStorefrontPriceKeepsItsCurrencyInsteadOfUsingKazakhstanCataloguePrice() throws {
         let product = PurchaseAPI.Product(code: "pack30", kind: "pack", units: 30, durationHours: 0,
                                           storeProductID: "kz.aireply.pack30", name: "30 ответов",
-                                          price: 13000, currency: "KZT", creditsNeverExpire: true)
-        let apple = StoreProduct(id: "kz.aireply.pack30", displayName: "30 replies", displayPrice: "$1.99",
-                                 kind: .consumable, price: Decimal(string: "1.99"), currency: "USD")
+                                          price: 30_000, currency: "KZT", creditsNeverExpire: true)
+        let apple = StoreProduct(id: "kz.aireply.pack30", displayName: "30 replies", displayPrice: "$0.99",
+                                 kind: .consumable, price: Decimal(string: "0.99"), currency: "USD")
         let offer = try XCTUnwrap(PurchaseOffer.match(server: [product], store: [apple]).first)
-        XCTAssertEqual(offer.displayPrice, "$1.99")
+        XCTAssertEqual(offer.displayPrice, "$0.99")
         XCTAssertFalse(offer.hasPriceMismatch, "different storefront currencies must not be compared as amounts")
     }
 
@@ -1287,4 +1353,9 @@ final class PurchaseStoreTests: XCTestCase {
                                              token: nil, query: [URLQueryItem(name: "platform", value: "ios")])
         XCTAssertEqual(request.url?.absoluteString, "https://example.test/api/v1/iap/products?platform=ios")
     }
+}
+
+// Unit tests drive the fake StoreKit client without a SwiftUI window.
+private extension PurchaseStore {
+    func purchase(_ offer: PurchaseOffer) async { await purchase(offer, action: nil) }
 }

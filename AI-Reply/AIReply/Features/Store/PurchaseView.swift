@@ -26,13 +26,13 @@ struct PurchaseView: View {
             }
             #endif
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) { PurchaseStatusBar() }
         .background(Color.dsBackground)
         .navigationTitle("purchase.title")
         .navigationBarTitleDisplayMode(.inline)
         .task {
             await account.refresh()
             await account.loadPlans()
-            await store.loadCatalogue()
         }
         .onDisappear { store.dismissStatus() }
     }
@@ -107,11 +107,14 @@ struct SubscriptionPlanCatalogue {
 /// return the product. The current plan and free allowance remain readable.
 struct PurchaseOptionsView: View {
     var onSelectOffer: (String) -> Void = { _ in }
+    @Environment(\.purchase) private var purchase
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
     @Environment(PurchaseStore.self) private var store
     @Environment(AccountModel.self) private var account
     @Environment(AppSettings.self) private var settings
     @State private var period = "month"
+    @State private var paymentsRestricted = false
     @State private var management = SubscriptionManagement()
     @State private var subscriptionWindow = SubscriptionWindow()
     @State private var selectedOfferID: String?
@@ -121,11 +124,6 @@ struct PurchaseOptionsView: View {
             VStack(alignment: .leading, spacing: DS.Spacing.xs) {
                 Text("purchase.heading").font(.title2.bold()).accessibilityAddTraits(.isHeader)
                 Text("purchase.intro").font(.subheadline).foregroundStyle(.secondary)
-            }
-
-            if store.status != .idle { statusCard }
-            if !store.canMakePayments, store.isEnabled {
-                Label("purchase.cannotPay", systemImage: "lock").font(.footnote).foregroundStyle(.secondary)
             }
 
             if !store.status.isBusy, let recommendation = store.recommendation,
@@ -206,7 +204,11 @@ struct PurchaseOptionsView: View {
         // Config can finish refreshing after the parent screen's task. Load
         // when sales become available instead of requiring a second visit.
         .task(id: store.isEnabled) {
+            paymentsRestricted = !store.canMakePayments
             if store.isEnabled { await store.loadCatalogue() }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { paymentsRestricted = !store.canMakePayments }
         }
     }
 
@@ -336,10 +338,13 @@ struct PurchaseOptionsView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             buyButton(option.offer, current: current)
-            if option.offer.hasPriceMismatch { mismatchNotice }
         }
         .dsCard()
-        .overlay(RoundedRectangle(cornerRadius: DS.Radius.large).strokeBorder(current || selectedOfferID == option.id ? Color.accentColor : Color.clear, lineWidth: 1.5))
+        .overlay {
+            RoundedRectangle(cornerRadius: DS.Radius.large)
+                .strokeBorder(current || selectedOfferID == option.id ? Color.accentColor : Color.clear, lineWidth: 1.5)
+                .allowsHitTesting(false)
+        }
     }
 
     private func packCard(_ offer: PurchaseOffer) -> some View {
@@ -353,34 +358,51 @@ struct PurchaseOptionsView: View {
             Text(offer.kind == .pack ? LocalizedStringKey("purchase.pack.detail") : LocalizedStringKey("purchase.pass.hours \(offer.durationHours)"))
                 .font(.footnote).foregroundStyle(.secondary)
             buyButton(offer)
-            if offer.hasPriceMismatch { mismatchNotice }
         }.dsCard()
     }
 
-    private var mismatchNotice: some View {
-        Text("purchase.priceMismatch").font(.footnote).foregroundStyle(.secondary)
-    }
-
+    @ViewBuilder
     private func buyButton(_ offer: PurchaseOffer, current: Bool = false) -> some View {
-        Button {
-            Task {
-                await store.purchase(offer)
-                if store.status == .granted {
-                    await account.refresh()
-                    await store.loadCatalogue()
-                }
+        if current {
+            Label("subscription.currentBadge", systemImage: "checkmark.circle.fill").font(.subheadline)
+        } else if offer.hasPriceMismatch || paymentsRestricted {
+            Label(offer.hasPriceMismatch ? LocalizedStringKey("purchase.priceMismatch") : LocalizedStringKey("purchase.cannotPay"),
+                  systemImage: offer.hasPriceMismatch ? "clock" : "lock")
+                .font(.footnote).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Button {
+                paymentsRestricted = !store.canMakePayments
+                Task { await store.loadCatalogue() }
+            } label: {
+                if store.catalogueState == .loading { ProgressView() }
+                else { Label("common.retry", systemImage: "arrow.clockwise") }
             }
-        } label: {
-            HStack(spacing: DS.Spacing.xs) {
-                if store.status == .purchasing(productID: offer.storeProductID) || store.status == .verifying(productID: offer.storeProductID) {
-                    ProgressView().tint(.white)
+            .buttonStyle(.dsOutline)
+            .disabled(store.status.isBusy || store.catalogueState == .loading)
+        } else {
+            Button {
+                Task {
+                    await store.purchase(offer, action: purchase)
+                    paymentsRestricted = !store.canMakePayments
+                    if store.status == .granted {
+                        await account.refresh()
+                        await store.loadCatalogue()
+                    }
                 }
-                Text(current ? LocalizedStringKey("subscription.currentBadge") :
-                     (offer.kind == .subscription ? LocalizedStringKey("purchase.subscribe") : LocalizedStringKey("purchase.buyPack")))
+            } label: {
+                HStack(spacing: DS.Spacing.xs) {
+                    if store.status == .purchasing(productID: offer.id) || store.status == .verifying(productID: offer.id) {
+                        ProgressView().tint(.white)
+                    }
+                    Text(offer.kind == .subscription ? LocalizedStringKey("purchase.subscribe") : LocalizedStringKey("purchase.buyPack"))
+                }
+                .frame(maxWidth: .infinity, minHeight: DS.Layout.primaryButtonHeight)
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.dsPrimary)
+            .accessibilityIdentifier("purchase.\(offer.id)")
+            .disabled(store.status.isBusy)
         }
-        .buttonStyle(.dsPrimary)
-        .disabled(current || store.status.isBusy || !store.canMakePayments || offer.hasPriceMismatch)
     }
 
     private func recommendedOffer(_ recommendation: PurchaseAPI.Recommendation) -> PurchaseOffer? {
@@ -433,15 +455,41 @@ struct PurchaseOptionsView: View {
         return formatter.string(from: value) ?? "\(value) \(recommendation.currency)"
     }
 
-    private var statusCard: some View {
-        HStack(alignment: .top, spacing: DS.Spacing.s) {
-            if store.status.isBusy { ProgressView() }
-            Text(statusKey).font(.subheadline).fixedSize(horizontal: false, vertical: true)
+    private func legalURL(_ raw: String) -> URL? {
+        guard var components = URLComponents(string: raw), components.scheme == "https" else { return nil }
+        components.queryItems = [URLQueryItem(name: "lang", value: settings.effectiveLanguage.rawValue)]
+        guard let url = components.url, case .web = DeepLink.destination(for: url.absoluteString) else { return nil }
+        return url
+    }
+}
+
+/// Keep purchase and restore results visible even when the selected card is
+/// several screens below the heading. Do not insert content above a tapped row.
+struct PurchaseStatusBar: View {
+    @Environment(PurchaseStore.self) private var store
+
+    var body: some View {
+        if store.status != .idle {
+            HStack(spacing: DS.Spacing.s) {
+                if store.status.isBusy { ProgressView() }
+                Text(statusKey)
+                    .font(.subheadline)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.updatesFrequently)
+                Spacer(minLength: 0)
+                if !store.status.isBusy {
+                    Button("common.close", systemImage: "xmark") { store.dismissStatus() }
+                        .labelStyle(.iconOnly)
+                        .frame(minWidth: DS.Layout.minimumTouchTarget, minHeight: DS.Layout.minimumTouchTarget)
+                }
+            }
+            .padding(.horizontal, DS.Spacing.l)
+            .padding(.vertical, DS.Spacing.s)
+            .frame(maxWidth: DS.Layout.readableWidth)
+            .frame(maxWidth: .infinity)
+            .background(.regularMaterial)
+            .overlay(alignment: .top) { Divider() }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .dsCard()
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.updatesFrequently)
     }
 
     private var statusKey: LocalizedStringKey {
@@ -464,13 +512,6 @@ struct PurchaseOptionsView: View {
             case .unavailable: return "purchase.unavailable"
             }
         }
-    }
-
-    private func legalURL(_ raw: String) -> URL? {
-        guard var components = URLComponents(string: raw), components.scheme == "https" else { return nil }
-        components.queryItems = [URLQueryItem(name: "lang", value: settings.effectiveLanguage.rawValue)]
-        guard let url = components.url, case .web = DeepLink.destination(for: url.absoluteString) else { return nil }
-        return url
     }
 }
 

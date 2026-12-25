@@ -92,11 +92,34 @@ final class VoiceConfigurationParserTests: XCTestCase {
     }
 }
 
+private final class DictationRequestSpy: SFSpeechAudioBufferRecognitionRequest {
+    var appended: [AVAudioFrameCount] = []
+
+    override func append(_ audioPCMBuffer: AVAudioPCMBuffer) {
+        appended.append(audioPCMBuffer.frameLength)
+    }
+}
+
 /// Session ownership and cancelled system prompts must be verifiable without
 /// opening a real microphone or changing the test runner's audio session.
 @MainActor
 final class DictationAudioLifecycleTests: XCTestCase {
     private enum Failure: Error { case unavailable }
+
+    func testEditorTapForwardsOnlyNonemptyAudioOffTheMainActor() async throws {
+        let frames = try await Task.detached {
+            let request = DictationRequestSpy()
+            let tap = VoiceReplyViewModel.dictationTap(request: request)
+            let input = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1))
+            let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: input, frameCapacity: 1024))
+            let time = AVAudioTime(sampleTime: 0, atRate: 48_000)
+            tap(buffer, time)
+            buffer.frameLength = 1024
+            tap(buffer, time)
+            return request.appended
+        }.value
+        XCTAssertEqual(frames, [1024])
+    }
 
     @MainActor
     private final class SessionProbe {

@@ -1,5 +1,6 @@
 #if DEBUG
 import SwiftUI
+import StoreKit
 
 /// Sample data for the DEBUG screens (`-AIReplyDebugScreen …`), so new
 /// screens can be reviewed and photographed in each language without an
@@ -71,7 +72,7 @@ struct DebugStoreKitClient: StoreKitClient {
 
     func products(for ids: [String]) async throws -> [StoreProduct] {
         let prices = ["preview.pro.monthly": "990 ₸", "preview.pro.yearly": "39 990 ₸",
-                      "preview.pack30": "130 ₸"]
+                      "preview.pack30": "300 ₸"]
         return ids.compactMap { id in
             prices[id].map { StoreProduct(id: id, displayName: id, displayPrice: $0,
                                          kind: id.hasPrefix("preview.pack") ? .consumable : .subscription,
@@ -79,7 +80,7 @@ struct DebugStoreKitClient: StoreKitClient {
         }
     }
 
-    func purchase(productID: String, appAccountToken: UUID) async throws -> StorePurchaseResult {
+    @MainActor func purchase(product: StoreProduct, appAccountToken: UUID, action: PurchaseAction?) async throws -> StorePurchaseResult {
         try await Task.sleep(for: .milliseconds(600))
         return .pending
     }

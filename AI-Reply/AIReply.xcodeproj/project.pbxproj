@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		B8393B563E0306E9F6096CE7 /* NotificationInboxTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7CE9F13B44EA67BBB4A110E0 /* NotificationInboxTests.swift */; };
+		B5635B1AFAF1E3BAD18D18AE /* NotificationInbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EE2EFF626C1DAB30DC08DFF /* NotificationInbox.swift */; };
+		358B28EAA1B28401B8F2D9A7 /* NotificationInboxView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F65815250F370AE24A509A9A /* NotificationInboxView.swift */; };
 		2FE4D1ED05FA74FEFE7B3050 /* KeyHaptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0AD43250649387215E145D4D /* KeyHaptics.swift */; };
 		3EBF1C4F2FE6E8750477608B /* KeyHaptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0AD43250649387215E145D4D /* KeyHaptics.swift */; };
 		5E74A4A3CDA11040A2214496 /* FacebookCore in Frameworks */ = {isa = PBXBuildFile; productRef = 53FEDBBF1F7B93B349DFE6ED /* FacebookCore */; };
@@ -440,6 +443,9 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		F65815250F370AE24A509A9A /* NotificationInboxView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationInboxView.swift; sourceTree = "<group>"; };
+		7CE9F13B44EA67BBB4A110E0 /* NotificationInboxTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationInboxTests.swift; sourceTree = "<group>"; };
+		3EE2EFF626C1DAB30DC08DFF /* NotificationInbox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationInbox.swift; sourceTree = "<group>"; };
 		0AD43250649387215E145D4D /* KeyHaptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyHaptics.swift; sourceTree = "<group>"; };
 		3636731BC2A86D3F340C6141 /* KeyboardSystemEffectsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardSystemEffectsTests.swift; sourceTree = "<group>"; };
 		7C3135A69671D350F1256161 /* MetaAppEvents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetaAppEvents.swift; sourceTree = "<group>"; };
@@ -980,6 +986,7 @@
 				3AC7961519B90A1B91664DD6 /* ComposeRecipientTests.swift */,
 				9BD0BC21D6B2D68157DE7739 /* ConfigurationStoreTests.swift */,
 				D67FD28E3674A9ECA2BC084D /* CrashDiagnosticsTests.swift */,
+				7CE9F13B44EA67BBB4A110E0 /* NotificationInboxTests.swift */,
 				739193D5A93A2A81FA98723A /* DeepLinkTests.swift */,
 				3A7547C1301F050406C5B2BF /* EmojiCatalogTests.swift */,
 				4C2A75F6A82F4397D5013325 /* EmojiPageTests.swift */,
@@ -1148,6 +1155,8 @@
 				027259A6AE3CB40A4926592F /* FirebasePush.swift */,
 				1E8CA04A8524058FA981F91F /* InstallationRegistrar.swift */,
 				88DB0D25AE69CDA7706D1A9A /* NotificationsAPI.swift */,
+				3EE2EFF626C1DAB30DC08DFF /* NotificationInbox.swift */,
+				F65815250F370AE24A509A9A /* NotificationInboxView.swift */,
 				BFB8FD4E0D8A4E98D80D0A5F /* NotificationSettingsStore.swift */,
 				45BF6BD39737AA005A66F785 /* NotificationViews.swift */,
 				9B9FE5792C632356B31CA5D4 /* PermissionDiagnosticsReporter.swift */,
@@ -1701,6 +1710,7 @@
 				3307C124FAA9F1FF7DA1AB57 /* ComposeRecipientTests.swift in Sources */,
 				81AAD389931DC5307FFD1117 /* ConfigurationStoreTests.swift in Sources */,
 				A5225E069E92B2F7877FC8F3 /* CrashDiagnosticsTests.swift in Sources */,
+				B8393B563E0306E9F6096CE7 /* NotificationInboxTests.swift in Sources */,
 				3F4F37694E85210CBE64F0A3 /* DeepLinkTests.swift in Sources */,
 				D2AC6FABB4B4F43F1347B975 /* EmojiCatalogTests.swift in Sources */,
 				DDC413EEF41FFF2182A16B5C /* EmojiPageTests.swift in Sources */,
@@ -1951,6 +1961,8 @@
 				E207BE3CB54273840A8EA706 /* LearnedWords.swift in Sources */,
 				346C1AA55F8448A33B9AE4E6 /* LinkContactView.swift in Sources */,
 				D588EA316075FF99AECA5BD7 /* LocalizedDisplay.swift in Sources */,
+				B5635B1AFAF1E3BAD18D18AE /* NotificationInbox.swift in Sources */,
+				358B28EAA1B28401B8F2D9A7 /* NotificationInboxView.swift in Sources */,
 				373623B35F88BA41AB830312 /* NotificationSettingsStore.swift in Sources */,
 				1FFC995290565AB7A11649F0 /* NotificationViews.swift in Sources */,
 				46595BBA417AC229947765F3 /* NotificationsAPI.swift in Sources */,

@@ -409,6 +409,7 @@ extension AccountAPI {
         let installations: Bool?
         /// The server can deliver push notifications (FCM is set up).
         let pushNotifications: Bool?
+        var notificationInbox: Bool? = nil
         /// `PATCH /api/v1/me` takes `preferred_language`.
         let preferredLanguage: Bool?
         /// `POST /api/v1/ai/reports` takes reports about generated text.
@@ -454,6 +455,7 @@ extension AccountAPI {
             case appleSignIn = "apple_sign_in"
             case installations
             case pushNotifications = "push_notifications"
+            case notificationInbox = "notification_inbox"
             case preferredLanguage = "preferred_language"
             case aiReports = "ai_reports"
             case accountDeletion = "account_deletion"

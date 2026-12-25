@@ -3,6 +3,64 @@ import XCTest
 @testable import AIReply
 
 final class VoiceAssistantTransportTests: XCTestCase {
+    func testCaptureCapacityHandlesRouteRatesAndRejectsInvalidValues() {
+        XCTAssertEqual(VoiceAudioCapture.outputCapacity(frames: 4096, sampleRate: 48_000), 2112)
+        XCTAssertEqual(VoiceAudioCapture.outputCapacity(frames: 1024, sampleRate: 44_100), 622)
+        XCTAssertEqual(VoiceAudioCapture.outputCapacity(frames: 512, sampleRate: 8_000), 1600)
+        XCTAssertNil(VoiceAudioCapture.outputCapacity(frames: 0, sampleRate: 48_000))
+        XCTAssertNil(VoiceAudioCapture.outputCapacity(frames: .max, sampleRate: 24_000))
+        for rate in [Double.nan, .infinity, -.infinity, 0, -1, .leastNonzeroMagnitude] {
+            XCTAssertNil(VoiceAudioCapture.outputCapacity(frames: 4096, sampleRate: rate))
+        }
+    }
+
+    func testCaptureTapSkipsEmptyCallbackThenConvertsValidPCMOffMainThread() async throws {
+        let input = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1))
+        let output = try XCTUnwrap(AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 24_000,
+                                                  channels: 1, interleaved: true))
+        let converter = try XCTUnwrap(AVAudioConverter(from: input, to: output))
+        let queue = DispatchQueue(label: "test.voice.conversion")
+        let pair = AsyncThrowingStream<VoiceAudioChunk, Error>.makeStream()
+        let tap = VoiceAudioCapture.makeTap(converter: converter, queue: queue, sink: pair.continuation)
+        let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: input, frameCapacity: 4096))
+        let time = AVAudioTime(sampleTime: 0, atRate: input.sampleRate)
+        tap(buffer, time)
+        buffer.frameLength = buffer.frameCapacity
+        let samples = try XCTUnwrap(buffer.floatChannelData?[0])
+        for index in 0..<Int(buffer.frameLength) { samples[index] = 0.25 }
+        tap(buffer, time)
+        queue.async { pair.continuation.finish() }
+
+        var chunks = [VoiceAudioChunk]()
+        for try await chunk in pair.stream { chunks.append(chunk) }
+        XCTAssertEqual(chunks.count, 1)
+        let chunk = try XCTUnwrap(chunks.first)
+        XCTAssertFalse(chunk.pcm.isEmpty)
+        XCTAssertGreaterThan(chunk.level, 0)
+    }
+
+    func testCaptureTapRejectsIncompatibleRouteBeforeCopyingAudio() async throws {
+        let input = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1))
+        let output = try XCTUnwrap(AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 24_000,
+                                                  channels: 1, interleaved: true))
+        let routes: [(Double, AVAudioChannelCount)] = [(44_100, 1), (48_000, 2)]
+        for (rate, channels) in routes {
+            let route = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: rate, channels: channels))
+            let converter = try XCTUnwrap(AVAudioConverter(from: input, to: output))
+            let queue = DispatchQueue(label: "test.voice.route")
+            let pair = AsyncThrowingStream<VoiceAudioChunk, Error>.makeStream()
+            let tap = VoiceAudioCapture.makeTap(converter: converter, queue: queue, sink: pair.continuation)
+            let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: route, frameCapacity: 4096))
+            buffer.frameLength = buffer.frameCapacity
+            tap(buffer, AVAudioTime(sampleTime: 0, atRate: rate))
+            queue.async { pair.continuation.finish() }
+            do {
+                for try await _ in pair.stream { XCTFail("Mismatched route reached PCM conversion") }
+                XCTFail("Changed input format should end this capture")
+            } catch VoiceAudioCapture.Failure.unavailable {}
+        }
+    }
+
     /// Decode with Apple's WAV reader rather than trusting our writer's own
     /// offsets. Signed samples catch endian/format mistakes that silence hides.
     func testFallbackWAVIsLossless24kMonoPCM16() throws {

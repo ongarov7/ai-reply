@@ -22,11 +22,16 @@ struct VoiceAssistantView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: DS.Spacing.l) {
                     VStack(alignment: .leading, spacing: DS.Spacing.s) {
-                        captureCard(copy)
-                        if showsResponse {
-                            responseCard(copy)
-                        } else {
-                            captureControls(copy)
+                        if needsMicrophoneSettings, let url = URL(string: UIApplication.openSettingsURLString) {
+                            microphoneSettingsCard(copy, url: url)
+                        }
+                        if !needsMicrophoneSettings || showsResponse || voice.canContinuePausedTurn {
+                            captureCard(copy)
+                            if showsResponse {
+                                responseCard(copy)
+                            } else {
+                                captureControls(copy)
+                            }
                         }
                         if !voice.isBusy {
                             if #available(iOS 18, *) {
@@ -71,6 +76,23 @@ struct VoiceAssistantView: View {
     }
 
     // MARK: Capture
+
+    private var needsMicrophoneSettings: Bool {
+        voice.microphoneAccessDenied && !voice.isBusy
+    }
+
+    private func microphoneSettingsCard(_ copy: VoiceAssistantCopy, url: URL) -> some View {
+        VStack(alignment: .leading, spacing: DS.Spacing.s) {
+            Label(copy.permission, systemImage: "mic.slash.fill")
+                .fixedSize(horizontal: false, vertical: true)
+            Link(destination: url) {
+                Label("permissions.openSettings", systemImage: "gearshape")
+            }
+            .buttonStyle(.dsPrimary)
+            .accessibilityIdentifier("voice.microphoneSettings")
+        }
+        .dsCard()
+    }
 
     private var showsResponse: Bool {
         voice.snapshot.phase == .responseReady && !voice.snapshot.response.isEmpty
@@ -179,8 +201,10 @@ struct VoiceAssistantView: View {
                 .accessibilityIdentifier("voice.cancel")
         } else if voice.canContinuePausedTurn {
             buttonPair {
-                Button { voice.continuePausedTurn() } label: { pairLabel(copy.resume, symbol: "mic.fill") }
-                    .buttonStyle(VoiceSecondaryButtonStyle())
+                if !needsMicrophoneSettings {
+                    Button { voice.continuePausedTurn() } label: { pairLabel(copy.resume, symbol: "mic.fill") }
+                        .buttonStyle(VoiceSecondaryButtonStyle())
+                }
                 Button { voice.createReplyFromPausedTurn() } label: { pairLabel(copy.createReply) }
                     .buttonStyle(.dsPrimary)
             }
@@ -192,14 +216,6 @@ struct VoiceAssistantView: View {
             }
             .buttonStyle(.dsPrimary)
             .accessibilityIdentifier("voice.start")
-
-            if voice.microphoneAccessDenied, let url = URL(string: UIApplication.openSettingsURLString) {
-                Link(destination: url) {
-                    Label("permissions.openSettings", systemImage: "gearshape")
-                }
-                .buttonStyle(.dsText)
-                .accessibilityIdentifier("voice.microphoneSettings")
-            }
         }
     }
 
@@ -259,11 +275,13 @@ struct VoiceAssistantView: View {
             }
             .dsCard()
             note(copy.keyboardResult)
-            Button(action: startDictation) {
-                Label(copy.newInstruction, systemImage: "mic.fill")
+            if !needsMicrophoneSettings {
+                Button(action: startDictation) {
+                    Label(copy.newInstruction, systemImage: "mic.fill")
+                }
+                .buttonStyle(VoiceSecondaryButtonStyle())
+                .accessibilityIdentifier("voice.start")
             }
-            .buttonStyle(VoiceSecondaryButtonStyle())
-            .accessibilityIdentifier("voice.start")
         }
     }
 
@@ -571,6 +589,12 @@ struct VoiceAssistantCopy {
              "Чтобы записывать из Пункта управления, включите «Эфир активности» для Reply AI в настройках устройства.",
              "Басқару орталығынан жазу үшін құрылғы реттеулерінде Reply AI үшін Live Activities мүмкіндігін қосыңыз.",
              "Boshqaruv markazidan yozish uchun qurilma sozlamalarida Reply AI uchun Live Activities imkoniyatini yoqing.")
+    }
+    var activityStartFailed: String {
+        text("Live Activity could not start. Open Reply AI and start dictation there.",
+             "Не удалось запустить «Эфир активности». Откройте Reply AI и начните диктовку в приложении.",
+             "Live Activity іске қосылмады. Reply AI қолданбасын ашып, сол жерден айтып жазуды бастаңыз.",
+             "Live Activity ishga tushmadi. Reply AI ilovasini ochib, diktovkani boshlang.")
     }
     var recordingFailed: String { text("Could not complete dictation. Check the connection and try again.", "Не удалось завершить диктовку. Проверьте связь и попробуйте снова.", "Айтып жазу аяқталмады. Байланысты тексеріп, қайталаңыз.", "Aytib yozish tugamadi. Aloqani tekshirib, qayta urinib koʻring.") }
     var nothingHeard: String { text("No speech detected. Try again closer to the microphone.", "Речь не распознана. Попробуйте ближе к микрофону.", "Сөйлеу анықталмады. Микрофонға жақындап, қайталаңыз.", "Nutq aniqlanmadi. Mikrofonga yaqinroq qayta urinib koʻring.") }

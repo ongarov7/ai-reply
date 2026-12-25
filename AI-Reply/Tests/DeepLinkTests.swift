@@ -257,6 +257,7 @@ final class DeepLinkTests: XCTestCase {
         XCTAssertEqual(AppRouter.path(for: .subscription), [.subscription])
         XCTAssertEqual(AppRouter.path(for: .settings), [.settings])
         XCTAssertEqual(AppRouter.path(for: .notifications), [.notificationSettings])
+        XCTAssertEqual(AppRouter.path(for: .inbox), [.inbox])
         XCTAssertEqual(AppRouter.path(for: .templates), [.templates])
         XCTAssertEqual(AppRouter.path(for: .profile), [.profile])
         XCTAssertEqual(AppRouter.path(for: .keyboard), [.permissions], "the old link opens the new section")
@@ -314,7 +315,7 @@ final class DeepLinkTests: XCTestCase {
     func testScreensMatchTheServersList() {
         XCTAssertEqual(AppScreen.allCases.map(\.rawValue),
                        ["home", "subscription", "settings", "notifications", "templates", "profile", "keyboard",
-                        "compose", "onboarding", "permissions", "paste_help", "support", "purchase"])
+                        "compose", "onboarding", "permissions", "paste_help", "support", "purchase", "inbox"])
         XCTAssertEqual(DeepLink.destination(for: "aireply://paste_help"), .screen(.pasteHelp))
     }
 

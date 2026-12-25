@@ -126,6 +126,7 @@ struct AIReplyApp: App {
             .environment(keyboardStatus)
             .environment(services.router)
             .environment(services.notifications)
+            .environment(services.inbox)
             .environment(services.purchases)
             .environment(services.support)
             .environment(updates)

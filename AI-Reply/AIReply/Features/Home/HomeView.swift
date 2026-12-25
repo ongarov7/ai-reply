@@ -6,6 +6,7 @@ struct HomeView: View {
     @Environment(ReplyConfigurationModel.self) private var model
     @Environment(AccountModel.self) private var account
     @Environment(PushNotificationsModel.self) private var notifications
+    @Environment(NotificationInbox.self) private var inbox
     @Environment(SupportInbox.self) private var support
     @Environment(AppUpdateModel.self) private var updates
     @Environment(AppRouter.self) private var router
@@ -54,6 +55,27 @@ struct HomeView: View {
         // same screens the same way (see AppRouter).
         .navigationDestination(for: AppRoute.self) { route in route.destination }
         .toolbar {
+            if inbox.isAvailable {
+                ToolbarItem(placement: .topBarLeading) {
+                    NavigationLink(value: AppRoute.inbox) {
+                        Image(systemName: "bell")
+                            .overlay(alignment: .topTrailing) {
+                                if inbox.unreadCount > 0 {
+                                    Text(verbatim: inbox.unreadCount > 99 ? "99+" : String(inbox.unreadCount))
+                                        .font(.caption2.bold().monospacedDigit())
+                                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                                        .foregroundStyle(.white)
+                                        .padding(.horizontal, 4).frame(minWidth: 17, minHeight: 17)
+                                        .background(.red, in: Capsule()).fixedSize()
+                                        .offset(x: 8, y: -6)
+                                }
+                            }
+                    }
+                    .accessibilityIdentifier("home.inbox")
+                    .accessibilityLabel("settings.notifications")
+                    .accessibilityValue(Text("inbox.unreadCount \(inbox.unreadCount)"))
+                }
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 Button { voice.open() } label: {
                     Image(systemName: voice.isCapturing ? "waveform" : "mic.fill")

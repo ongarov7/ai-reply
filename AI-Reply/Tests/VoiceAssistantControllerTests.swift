@@ -22,6 +22,31 @@ final class VoiceAssistantControllerTests: XCTestCase {
     }
 
     @MainActor
+    func testLateInterruptionCannotPauseTheNextControlRecording() throws {
+        try withController { voice, store in
+            voice.snapshot = VoiceAssistantSnapshot(sessionID: "second", phase: .listening)
+            voice.audioInterrupted(sessionID: "first")
+            XCTAssertTrue(voice.isCapturing)
+            voice.audioInterrupted(sessionID: "second")
+            XCTAssertEqual(voice.snapshot.phase, .paused)
+            XCTAssertFalse(voice.isCapturing)
+            XCTAssertEqual(store.readSnapshot()?.error, voice.copy.interrupted)
+        }
+    }
+
+    @MainActor
+    func testInterruptionAfterDoneLeavesProcessingIntact() throws {
+        try withController { voice, _ in
+            for phase in [VoiceAssistantPhase.transcribing, .generating, .responseReady, .stopped] {
+                voice.snapshot = VoiceAssistantSnapshot(sessionID: "done", phase: phase)
+                let before = voice.snapshot
+                voice.audioInterrupted(sessionID: "done")
+                XCTAssertEqual(voice.snapshot, before)
+            }
+        }
+    }
+
+    @MainActor
     func testSystemLaunchClearsPriorConversationAndDoesNotRecordWithoutConsent() throws {
         try withController { voice, _ in
             voice.sourceMessage = "The preceding chat's message"

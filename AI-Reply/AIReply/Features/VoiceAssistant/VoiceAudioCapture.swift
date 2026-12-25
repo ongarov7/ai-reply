@@ -17,14 +17,25 @@ final class VoiceAudioCapture {
     private let conversionQueue = DispatchQueue(label: "kz.aireply.voice.convert", qos: .userInitiated)
     private var continuation: AsyncThrowingStream<VoiceAudioChunk, Error>.Continuation?
 
+    var isRunning: Bool { engine?.isRunning == true }
+
+    // The tap owns this copy until it queues it. From then on the serial
+    // conversion queue is its only reader and nobody mutates the samples.
+    private struct CopiedInput: @unchecked Sendable {
+        let buffer: AVAudioPCMBuffer
+    }
+
     func start(mixingWithOtherAudio: Bool) throws -> AsyncThrowingStream<VoiceAudioChunk, Error> {
         stop()
         try session.begin(mixingWithOtherAudio: mixingWithOtherAudio)
         let engine = AVAudioEngine()
         self.engine = engine
         let input = engine.inputNode
+        let hardware = input.inputFormat(forBus: 0)
         let format = input.outputFormat(forBus: 0)
-        guard format.sampleRate > 0, format.channelCount > 0,
+        guard hardware.sampleRate.isFinite, hardware.sampleRate > 0, hardware.channelCount > 0,
+              format.sampleRate.isFinite, format.sampleRate > 0, format.channelCount > 0,
+              format.commonFormat != .otherFormat, format.streamDescription.pointee.mBytesPerFrame > 0,
               let output = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 24_000,
                                          channels: 1, interleaved: true),
               let converter = AVAudioConverter(from: format, to: output) else {
@@ -33,37 +44,75 @@ final class VoiceAudioCapture {
         }
         let pair = AsyncThrowingStream<VoiceAudioChunk, Error>.makeStream(bufferingPolicy: .bufferingOldest(64))
         continuation = pair.continuation
-        let queue = conversionQueue
-        let sink = pair.continuation
+        let tap = Self.makeTap(converter: converter, queue: conversionQueue, sink: pair.continuation)
         var tapError: NSError?
-        let didInstall = ARVoiceInstallTap(engine, format, { buffer, _ in
-            // The engine reuses its memory when the tap returns.
-            guard let copy = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: buffer.frameLength) else {
+        let didInstall = ARVoiceInstallTap(engine, format, 4096, tap, &tapError)
+        guard didInstall else { stop(); throw tapError ?? Failure.unavailable as NSError }
+        installedTap = true
+        var startError: NSError?
+        guard ARVoiceStartEngine(engine, &startError) else { stop(); throw startError ?? Failure.unavailable as NSError }
+        return pair.stream
+    }
+
+    nonisolated static func outputCapacity(frames: AVAudioFrameCount, sampleRate: Double) -> AVAudioFrameCount? {
+        guard frames > 0, sampleRate.isFinite, sampleRate > 0 else { return nil }
+        let scaled = ceil(Double(frames) * 24_000 / sampleRate)
+        // No single buffer can exceed the entire recording window. Check the
+        // result before converting to UInt32 or adding converter headroom.
+        guard scaled > 0, scaled <= VoiceAssistantRecordingPolicy.maximumDuration * 24_000,
+              let count = AVAudioFrameCount(exactly: scaled), count <= .max - 64 else { return nil }
+        return count + 64
+    }
+
+    // AVAudioEngine invokes this block on its own audio thread.
+    nonisolated static func makeTap(converter: AVAudioConverter, queue: DispatchQueue,
+                                    sink: AsyncThrowingStream<VoiceAudioChunk, Error>.Continuation) -> AVAudioNodeTapBlock {
+        let format = converter.inputFormat
+        let output = converter.outputFormat
+        return { buffer, _ in
+            // A route transition can deliver an empty callback or a buffer
+            // that no longer matches this session's converter.
+            let frames = buffer.frameLength
+            guard frames > 0 else { return }
+            guard frames <= buffer.frameCapacity, buffer.format == format,
+                  let capacity = outputCapacity(frames: frames, sampleRate: format.sampleRate),
+                  let copy = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames) else {
                 sink.finish(throwing: Failure.unavailable)
                 return
             }
-            copy.frameLength = buffer.frameLength
+            // The engine reuses its memory when the tap returns.
+            copy.frameLength = frames
             let source = UnsafeMutableAudioBufferListPointer(buffer.mutableAudioBufferList)
             let target = UnsafeMutableAudioBufferListPointer(copy.mutableAudioBufferList)
-            for (from, to) in zip(source, target) {
-                // Never copy more than the destination holds, whatever size
-                // a route change reports for the source buffer.
-                if let src = from.mData, let dst = to.mData {
-                    memcpy(dst, src, Int(min(from.mDataByteSize, to.mDataByteSize)))
-                }
+            guard source.count == target.count, !source.isEmpty else {
+                sink.finish(throwing: Failure.unavailable)
+                return
             }
+            for (from, to) in zip(source, target) {
+                guard from.mNumberChannels == to.mNumberChannels,
+                      to.mDataByteSize > 0, from.mDataByteSize >= to.mDataByteSize,
+                      let src = from.mData, let dst = to.mData else {
+                    sink.finish(throwing: Failure.unavailable)
+                    return
+                }
+                memcpy(dst, src, Int(to.mDataByteSize))
+            }
+            let input = CopiedInput(buffer: copy)
             queue.async {
-                let capacity = AVAudioFrameCount(ceil(Double(copy.frameLength) * 24_000 / format.sampleRate)) + 64
-                guard let converted = AVAudioPCMBuffer(pcmFormat: output, frameCapacity: capacity) else { return }
+                guard let converted = AVAudioPCMBuffer(pcmFormat: output, frameCapacity: capacity) else {
+                    sink.finish(throwing: Failure.unavailable)
+                    return
+                }
                 var supplied = false
                 var error: NSError?
                 let status = converter.convert(to: converted, error: &error) { _, inputStatus in
                     if supplied { inputStatus.pointee = .noDataNow; return nil }
                     supplied = true
                     inputStatus.pointee = .haveData
-                    return copy
+                    return input.buffer
                 }
-                guard status != .error, error == nil, let samples = converted.int16ChannelData?[0] else {
+                guard status != .error, error == nil, converted.frameLength <= converted.frameCapacity,
+                      let samples = converted.int16ChannelData?[0] else {
                     sink.finish(throwing: Failure.unavailable)
                     return
                 }
@@ -75,12 +124,7 @@ final class VoiceAudioCapture {
                 let chunk = VoiceAudioChunk(pcm: Data(bytes: samples, count: count * 2), level: min(1, rms * 12))
                 if case .dropped = sink.yield(chunk) { sink.finish(throwing: Failure.overrun) }
             }
-        }, &tapError)
-        guard didInstall else { stop(); throw tapError ?? Failure.unavailable as NSError }
-        installedTap = true
-        var startError: NSError?
-        guard ARVoiceStartEngine(engine, &startError) else { stop(); throw startError ?? Failure.unavailable as NSError }
-        return pair.stream
+        }
     }
 
     func stop() {

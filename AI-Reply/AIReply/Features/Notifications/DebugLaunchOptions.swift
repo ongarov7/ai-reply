@@ -17,6 +17,7 @@ import Foundation
 ///   foreground as tapped, so routing can be checked with `simctl push`.
 enum DebugLaunchOptions {
 
+    static var sampleInbox: Bool { flag("-AIReplyDebugInbox") }
     static var forcesPushUI: Bool { flag("-AIReplyForcePushCard") }
     static var requestsProvisionalPush: Bool { flag("-AIReplyDebugProvisionalPush") }
     static var autoOpensPushes: Bool { flag("-AIReplyDebugAutoOpenPush") }
@@ -42,6 +43,35 @@ enum DebugLaunchOptions {
         guard let index = arguments.firstIndex(of: name), index + 1 < arguments.count else { return nil }
         let value = arguments[index + 1]
         return value.hasPrefix("-") ? nil : value
+    }
+}
+#endif
+
+#if DEBUG
+/// -AIReplyDebugScreen home -AIReplyDebugInbox YES, with optional
+/// -AIReplyOpenLink inbox. No account, remote delivery or read receipts.
+actor SampleInboxTransport: InboxTransport {
+    private var items = [
+        InboxItem(id: "demo-guide", title: "Как настроить клавиатуру", body: "Добавьте Reply AI в настройках iPhone, чтобы отвечать прямо в чате.", category: "marketing", type: "campaign", link: "https://ai-reply.kz/app?lang=ru", createdAt: Date().addingTimeInterval(-600).ISO8601Format()),
+        InboxItem(id: "demo-balance", title: "Подписка активна", body: "Теперь вам доступны все возможности Reply AI Pro.", category: "subscription", type: "subscription_activated", link: "aireply://subscription", createdAt: Date().addingTimeInterval(-4200).ISO8601Format()),
+        InboxItem(id: "demo-note", title: "Что нового в Reply AI", body: "Теперь все уведомления собраны в одном месте. Вернуться к ним можно в любое время.", category: "system", type: "campaign", link: nil, createdAt: Date().addingTimeInterval(-92000).ISO8601Format(), readAt: Date().ISO8601Format())
+    ]
+
+    func page(cursor: String?) async throws -> InboxPage {
+        InboxPage(items: items, nextCursor: nil, unreadCount: items.filter { $0.readAt == nil }.count)
+    }
+
+    func item(id: String) async throws -> InboxItem {
+        guard let item = items.first(where: { $0.id == id }) else { throw APIError.notFound }
+        return item
+    }
+
+    func read(id: String, through: Bool) async throws -> Int {
+        guard let start = items.firstIndex(where: { $0.id == id }) else { throw APIError.notFound }
+        for i in start..<(through ? items.endIndex : start + 1) {
+            items[i].readAt = Date().ISO8601Format()
+        }
+        return items.filter { $0.readAt == nil }.count
     }
 }
 #endif

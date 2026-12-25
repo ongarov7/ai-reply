@@ -16,18 +16,18 @@ static NSError *ARVoiceEngineError(NSInteger code, NSString *operation, NSExcept
 }
 
 BOOL ARVoiceInstallTap(AVAudioEngine *engine, AVAudioFormat *format,
-                       AVAudioNodeTapBlock block, NSError **error) {
+                       AVAudioFrameCount bufferSize, AVAudioNodeTapBlock block, NSError **error) {
     if (error) *error = nil;
     @try {
         const AudioStreamBasicDescription *description = format.streamDescription;
-        if (!engine || !format || !block || !description ||
+        if (!engine || !format || !block || !description || bufferSize == 0 ||
             !isfinite(format.sampleRate) || format.sampleRate <= 0 ||
             format.channelCount == 0 || format.commonFormat == AVAudioOtherFormat ||
             description->mChannelsPerFrame == 0 || description->mBytesPerFrame == 0) {
             if (error) *error = ARVoiceEngineError(1, @"Invalid microphone input format", nil);
             return NO;
         }
-        [engine.inputNode installTapOnBus:0 bufferSize:4096 format:format block:block];
+        [engine.inputNode installTapOnBus:0 bufferSize:bufferSize format:format block:block];
         return YES;
     } @catch (NSException *exception) {
         if (error) *error = ARVoiceEngineError(2, @"Microphone tap installation failed", exception);

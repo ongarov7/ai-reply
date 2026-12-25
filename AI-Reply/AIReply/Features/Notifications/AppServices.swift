@@ -43,6 +43,7 @@ final class AppServices {
     }
 
     let router = AppRouter()
+    let inbox: NotificationInbox
     let notifications: PushNotificationsModel
     /// Reply packs and the pass; follows the App Store's transactions from launch.
     let purchases = PurchaseStore()
@@ -92,13 +93,25 @@ final class AppServices {
         self.openedReporter = BackendNotificationOpenedReporter()
         #if DEBUG
         let forcesPushUI = DebugLaunchOptions.forcesPushUI
+        if DebugLaunchOptions.sampleInbox {
+            inbox = NotificationInbox(transport: SampleInboxTransport(), cache: InboxCache(directory: nil))
+        } else {
+            inbox = NotificationInbox()
+        }
         #else
         let forcesPushUI = false
+        inbox = NotificationInbox()
         #endif
         self.notifications = PushNotificationsModel(
             preferencesService: BackendNotificationPreferencesService(), store: store,
             forcesPushUI: forcesPushUI)
 
+        inbox.navigate = { [weak self] destination in
+            self?.router.open(destination, fromNotification: true)
+        }
+        notifications.onMarketingConsentChanged = { [weak self] enabled in
+            self?.inbox.marketingConsentChanged(enabled)
+        }
         notifications.onStateChange = { [weak self] in self?.requestInstallationSync() }
         notifications.onPermissionAllowsDelivery = { [weak self] in self?.requestDeviceTokenIfPossible() }
     }
@@ -154,6 +167,23 @@ final class AppServices {
             supportChat: support.isAvailable
         )
 
+        #if DEBUG
+        if DebugLaunchOptions.sampleInbox {
+            inbox.connect(userID: "sample", environment: URL(string: "https://ai-reply.kz")!, supported: true)
+            return
+        }
+        #endif
+        if previous.userID != nil && state.userID != previous.userID
+            || (previous.isSignedIn && !state.isSignedIn)
+            || (previous.hasAcceptedLegal && !state.hasAcceptedLegal) {
+            clearInbox()
+        }
+        if state.isBootstrapComplete, state.isSignedIn, state.hasAcceptedLegal,
+           AccountCredentials.isSignedIn, let environment = AIConfiguration.shared.backendBaseURL {
+            inbox.connect(userID: state.userID, environment: environment,
+                          supported: state.features.map { $0.notificationInbox == true })
+        }
+
         requestDeviceTokenIfPossible()
         reportOpenedNotifications()
         // Covers the consent too: the registration right after it is accepted.
@@ -163,6 +193,12 @@ final class AppServices {
     /// Logout clears purchase eligibility before its server request can wait.
     func accountWillSignOut() {
         purchases.accountDidChange(isSignedIn: false, userID: nil, features: account.features)
+        clearInbox()
+    }
+
+    private func clearInbox() {
+        openedDeliveries.removeAll()
+        inbox.disconnect()
         router.accountWillSignOut()
     }
 
@@ -179,6 +215,7 @@ final class AppServices {
         requestInstallationSync(routine: true)
         // A purchase the server had not confirmed yet is sent again.
         Task { await purchases.processUnfinished() }
+        Task { await inbox.refresh() }
         // An operator may have answered meanwhile.
         Task { await support.refresh() }
     }
@@ -187,6 +224,7 @@ final class AppServices {
     /// banner: an operator's reply is not bannered over the chat itself,
     /// which shows it at once.
     func notificationWillPresent(_ payload: NotificationPayload) -> Bool {
+        Task { await inbox.refresh() }
         guard payload.isSupportReply else { return true }
         return support.replyArrived()
     }
@@ -214,7 +252,10 @@ final class AppServices {
 
     /// A notification was tapped (or, in DEBUG with auto-open, arrived).
     func notificationOpened(_ payload: NotificationPayload) {
-        router.open(payload.destination)
+        guard inbox.tapped(payload) else { return }
+        #if DEBUG
+        if DebugLaunchOptions.sampleInbox { return }
+        #endif
         if payload.isSupportReply { Task { await support.refresh() } }
         if let deliveryID = payload.deliveryID, !openedDeliveries.contains(deliveryID) {
             // A handful at most; a tap arriving before the account is loaded waits for it.
@@ -399,6 +440,7 @@ final class AppServices {
     }
 
     private func handle(_ response: InstallationResponse, for snapshot: InstallationSnapshot) {
+        guard snapshot.accountID == account.userID, snapshot.isSignedIn == AccountCredentials.isSignedIn else { return }
         if let preferences = response.preferences {
             notifications.adoptPreferences(preferences)
         }

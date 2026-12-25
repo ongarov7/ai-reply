@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import StoreKit
+import SwiftUI
 
 /// A product as the App Store describes it: its name and its price, in the
 /// storefront's currency and format.
@@ -13,6 +14,9 @@ struct StoreProduct: Equatable, Sendable {
     var billingPeriod: String? = nil
     var price: Decimal? = nil
     var currency: String? = nil
+    // Preserve the exact storefront product used for the visible price. Test
+    // catalogues can still use lightweight descriptors without StoreKit.
+    var product: Product? = nil
 }
 
 /// A verified App Store transaction, ready to be sent to the server.
@@ -57,7 +61,7 @@ protocol StoreKitClient: Sendable {
     /// Parental controls or a device policy can forbid purchases.
     var canMakePayments: Bool { get }
     func products(for ids: [String]) async throws -> [StoreProduct]
-    func purchase(productID: String, appAccountToken: UUID) async throws -> StorePurchaseResult
+    @MainActor func purchase(product: StoreProduct, appAccountToken: UUID, action: PurchaseAction?) async throws -> StorePurchaseResult
     func unfinishedTransactions() async -> [StoreTransaction]
     func transactionUpdates() -> AsyncStream<StoreTransaction>
     func storefrontUpdates() -> AsyncStream<Void>
@@ -94,7 +98,7 @@ struct AppStoreClient: StoreKitClient {
         try await Product.products(for: ids).map {
             StoreProduct(id: $0.id, displayName: $0.displayName, displayPrice: $0.displayPrice,
                          kind: Self.kind($0),
-                         billingPeriod: Self.period($0), price: $0.price, currency: $0.priceFormatStyle.currencyCode)
+                         billingPeriod: Self.period($0), price: $0.price, currency: $0.priceFormatStyle.currencyCode, product: $0)
         }
     }
 
@@ -122,11 +126,11 @@ struct AppStoreClient: StoreKitClient {
         return transactions
     }
 
-    func purchase(productID: String, appAccountToken: UUID) async throws -> StorePurchaseResult {
-        guard let product = try await Product.products(for: [productID]).first else {
+    @MainActor func purchase(product: StoreProduct, appAccountToken: UUID, action: PurchaseAction?) async throws -> StorePurchaseResult {
+        guard let action, let item = product.product, item.id == product.id else {
             throw StoreKitClientError.productUnavailable
         }
-        switch try await product.purchase(options: [.appAccountToken(appAccountToken)]) {
+        switch try await action(item, options: [.appAccountToken(appAccountToken)]) {
         case .success(let verification):
             return Self.transaction(from: verification).map(StorePurchaseResult.purchased) ?? .unverified
         case .pending:
@@ -170,7 +174,7 @@ struct AppStoreClient: StoreKitClient {
 
     /// Only a transaction the App Store verified goes on to the server; an
     /// unverified one is never granted and left alone.
-    private static func transaction(from verification: VerificationResult<Transaction>) -> StoreTransaction? {
+    private static func transaction(from verification: VerificationResult<StoreKit.Transaction>) -> StoreTransaction? {
         guard case .verified(let transaction) = verification else {
             ReplyLog.event("store: an unverified transaction was ignored")
             return nil
@@ -184,7 +188,7 @@ struct AppStoreClient: StoreKitClient {
         )
     }
 
-    private static func conversion(from transaction: Transaction) -> StoreTransaction.Conversion? {
+    private static func conversion(from transaction: StoreKit.Transaction) -> StoreTransaction.Conversion? {
         guard transaction.environment == .production || transaction.environment == .sandbox,
               transaction.reason == .purchase, transaction.ownershipType == .purchased,
               transaction.revocationDate == nil, let accountToken = transaction.appAccountToken,

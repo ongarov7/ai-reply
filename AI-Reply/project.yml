@@ -52,8 +52,8 @@ targets:
       path: AIReply/Info.plist
       properties:
         CFBundleDisplayName: Reply AI
-        CFBundleShortVersionString: "1.3.7"
-        CFBundleVersion: "53"
+        CFBundleShortVersionString: "1.3.8"
+        CFBundleVersion: "56"
         AIReplySignInWithApple: $(AIREPLY_SIGN_IN_WITH_APPLE)
         AIReplyBackendBaseURL: $(AIREPLY_BACKEND_BASE_URL)
         AIReplyPushNotifications: $(AIREPLY_PUSH_NOTIFICATIONS)
@@ -235,8 +235,8 @@ targets:
       properties:
         AIReplyBackendBaseURL: $(AIREPLY_BACKEND_BASE_URL)
         CFBundleDisplayName: Reply AI
-        CFBundleShortVersionString: "1.3.7"
-        CFBundleVersion: "53"
+        CFBundleShortVersionString: "1.3.8"
+        CFBundleVersion: "56"
         NSExtension:
           NSExtensionAttributes:
             IsASCIICapable: true
@@ -275,8 +275,8 @@ targets:
       path: VoiceWidgets/Info.plist
       properties:
         CFBundleDisplayName: Reply AI Voice
-        CFBundleShortVersionString: "1.3.7"
-        CFBundleVersion: "53"
+        CFBundleShortVersionString: "1.3.8"
+        CFBundleVersion: "56"
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     entitlements:
@@ -306,8 +306,8 @@ targets:
       path: AIReplyWatch/Info.plist
       properties:
         CFBundleDisplayName: Reply AI
-        CFBundleShortVersionString: "1.3.7"
-        CFBundleVersion: "53"
+        CFBundleShortVersionString: "1.3.8"
+        CFBundleVersion: "56"
         ITSAppUsesNonExemptEncryption: false
         NSMicrophoneUsageDescription: "Reply AI records your voice only while you speak an instruction, after you tap the microphone. Through your iPhone the recording goes to the Reply AI server and OpenAI to be turned into text. Reply AI does not store it."
         UISupportedInterfaceOrientations:

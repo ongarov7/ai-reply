@@ -30,7 +30,10 @@ struct RootNavigationView: View {
         .onChange(of: scenePhase) { _, phase in if phase == .active { consumeVoiceLaunch() } }
         .sheet(isPresented: $voice.isPresented) { VoiceAssistantView() }
         .sheet(item: $router.webPage) { page in
-            SafariView(url: page.url).ignoresSafeArea()
+            SafariView(url: page.url) {
+                guard router.webPage == page else { return }
+                router.open(.unavailable)
+            }.ignoresSafeArea()
         }
         // The guide again, over everything: nothing is reset, and the screen
         // underneath is still there when it closes.
@@ -49,9 +52,22 @@ struct RootNavigationView: View {
 /// accepted.
 struct SafariView: UIViewControllerRepresentable {
     let url: URL
+    var didFail: (() -> Void)?
+
+    final class Coordinator: NSObject, SFSafariViewControllerDelegate {
+        var didFail: (() -> Void)?
+        func safariViewController(_ controller: SFSafariViewController, didCompleteInitialLoad success: Bool) {
+            if !success { didFail?() }
+        }
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
 
     func makeUIViewController(context: Context) -> SFSafariViewController {
-        SFSafariViewController(url: url)
+        let controller = SFSafariViewController(url: url)
+        context.coordinator.didFail = didFail
+        controller.delegate = context.coordinator
+        return controller
     }
 
     func updateUIViewController(_ controller: SFSafariViewController, context: Context) {}

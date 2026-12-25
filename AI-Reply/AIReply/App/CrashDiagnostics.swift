@@ -3,9 +3,8 @@ import MetricKit
 
 /// Crash summaries for the operator's alert channel.
 ///
-/// The app has no crash SDK. iOS hands it the crash diagnostics of earlier
-/// runs on a later launch (MetricKit, at most once a day); each crash is
-/// reduced to its exception type and signal and sent to
+/// MetricKit can deliver diagnostics from earlier runs. Only the exception,
+/// signal, versions and an optional app-relative code offset are sent to
 /// `POST /api/v1/client-errors`, where the server turns it into a Telegram
 /// alert. No call stack, no user text, no token: the request is anonymous.
 final class CrashDiagnostics: NSObject, MXMetricManagerSubscriber {
@@ -24,7 +23,8 @@ final class CrashDiagnostics: NSObject, MXMetricManagerSubscriber {
     func didReceive(_ payloads: [MXDiagnosticPayload]) {
         let reports = payloads.flatMap { $0.crashDiagnostics ?? [] }.map {
             CrashReport(exceptionType: $0.exceptionType?.intValue, signal: $0.signal?.intValue,
-                        appVersion: $0.metaData.applicationBuildVersion, osVersion: $0.metaData.osVersion)
+                        appVersion: $0.metaData.applicationBuildVersion, osVersion: $0.metaData.osVersion,
+                        appOffset: CrashReport.firstAppOffset(in: $0.callStackTree.jsonRepresentation()))
         }
         guard !reports.isEmpty, let baseURL = AIConfiguration.shared.backendBaseURL else { return }
         let client = APIClient(baseURL: baseURL)
@@ -42,7 +42,35 @@ struct CrashReport: Equatable, Sendable {
     let signal: Int?
     let appVersion: String
     let osVersion: String
+    var appOffset: UInt32?
     var count = 1
+
+    /// Keep only the first AIReply frame of the attributed thread. The
+    /// archived build's dSYM can resolve this offset without a load address.
+    static func firstAppOffset(in data: Data) -> UInt32? {
+        typealias Object = [String: Any]
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? Object else { return nil }
+        let tree = root["callStackTree"] as? Object ?? root
+        guard let stacks = tree["callStacks"] as? [Object],
+              let thread = stacks.first(where: { stack in
+                  guard let flag = stack["threadAttributed"] as? NSNumber else { return false }
+                  return CFGetTypeID(flag) == CFBooleanGetTypeID() && flag.boolValue
+              }),
+              let roots = thread["callStackRootFrames"] as? [Object] else { return nil }
+
+        var frames = Array(roots.reversed())
+        while let frame = frames.popLast() {
+            if frame["binaryName"] as? String == "AIReply" {
+                guard let offset = frame["offsetIntoBinaryTextSegment"] as? NSNumber,
+                      CFGetTypeID(offset) != CFBooleanGetTypeID() else { return nil }
+                return offset as? UInt32
+            }
+            if let children = frame["subFrames"] as? [Object] {
+                frames.append(contentsOf: children.reversed())
+            }
+        }
+        return nil
+    }
 
     /// "EXC_BAD_ACCESS:SIGSEGV", "EXC_BREAKPOINT:SIGTRAP" (a Swift trap), "EXC_CRASH:SIGABRT".
     var code: String {
@@ -76,14 +104,17 @@ struct CrashReport: Equatable, Sendable {
 
     var body: ClientErrorBody {
         ClientErrorBody(code: code, appVersion: Self.clean(appVersion), osVersion: Self.clean(osVersion),
-                        count: min(max(count, 1), 10_000))
+                        count: min(max(count, 1), 10_000), detail: appOffset.map { "0x" + String($0, radix: 16) })
     }
 
     /// The same crash of the same build is one report with a count.
     static func grouped(_ reports: [CrashReport]) -> [CrashReport] {
         var out: [CrashReport] = []
         for report in reports {
-            if let index = out.firstIndex(where: { $0.code == report.code && $0.appVersion == report.appVersion }) {
+            if let index = out.firstIndex(where: {
+                $0.code == report.code && $0.appVersion == report.appVersion &&
+                $0.osVersion == report.osVersion && $0.appOffset == report.appOffset
+            }) {
                 out[index].count += report.count
             } else {
                 out.append(report)
@@ -106,9 +137,10 @@ struct ClientErrorBody: Encodable, Sendable, Equatable {
     let appVersion: String
     let osVersion: String
     let count: Int
+    let detail: String?
 
     enum CodingKeys: String, CodingKey {
-        case platform, kind, code, count
+        case platform, kind, code, count, detail
         case appVersion = "app_version"
         case osVersion = "os_version"
     }

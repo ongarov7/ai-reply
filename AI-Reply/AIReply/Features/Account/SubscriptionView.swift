@@ -14,8 +14,7 @@ struct SubscriptionView: View {
 
     @Environment(AppSettings.self) private var settings
     @Environment(AccountModel.self) private var account
-    @Environment(PurchaseStore.self) private var purchases
-
+    @Environment(PurchaseStore.self) private var store
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -30,14 +29,15 @@ struct SubscriptionView: View {
                 .frame(maxWidth: .infinity, alignment: .center)
             }
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) { PurchaseStatusBar() }
         .background(Color.dsBackground)
         .navigationTitle("subscription.title")
         .navigationBarTitleDisplayMode(.inline)
         .task {
             await account.refresh()
             await account.loadPlans()
-            await purchases.loadCatalogue()
         }
+        .onDisappear { store.dismissStatus() }
     }
 
     // MARK: Pieces
