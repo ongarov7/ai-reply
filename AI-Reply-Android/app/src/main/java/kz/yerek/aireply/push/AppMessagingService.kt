@@ -31,4 +31,9 @@ class AppMessagingService : FirebaseMessagingService() {
             )
         }.onFailure { ReplyLog.warn(it) { "push message not shown" } }
     }
+
+    override fun onDeletedMessages() {
+        runCatching { AIReplyApplication.services(this).push.onMessagesDeleted() }
+            .onFailure { ReplyLog.warn { "notification history refresh not scheduled" } }
+    }
 }

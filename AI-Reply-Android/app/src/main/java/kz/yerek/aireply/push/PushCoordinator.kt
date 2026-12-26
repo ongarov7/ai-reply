@@ -99,13 +99,22 @@ class PushCoordinator(
      * there, so no notification is shown for it.
      */
     private val onSupportReply: (PushPayload) -> Boolean = { false },
+    /** Receipt refreshes the server history even when Android or the user suppresses the banner. */
+    private val onInboxInvalidated: () -> Unit = {},
+    onMarketingConsentChanged: (String, Boolean) -> Unit = { _, _ -> },
+    /** Only a real system tap; the app resolves the ID against the current account before navigation. */
+    private val onNotificationTap: (PushPayload) -> Unit = {},
     private val scope: CoroutineScope,
     private val clock: () -> Long = System::currentTimeMillis
 ) : AccountObserver {
 
-    val preferences = NotificationPreferencesRepository(api, accountId = { store.accountUserId })
+    val preferences = NotificationPreferencesRepository(
+        api, accountId = { store.accountUserId }, onMarketingConsentChanged = onMarketingConsentChanged
+    )
 
     private val tokenRenewal = InvalidTokenRenewal()
+    private val imageRequests = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private val imageSequence = java.util.concurrent.atomic.AtomicLong()
 
     val registrar = InstallationRegistrar(
         api = api,
@@ -272,10 +281,41 @@ class PushCoordinator(
      * in-app switch is off. The debug "simulate push" comes through here too.
      */
     fun onMessageReceived(data: Map<String, String>, title: String?, body: String?): Boolean {
+        onInboxInvalidated()
         val payload = PushPayload.from(data) ?: return false
         if (payload.isSupportReply && onSupportReply(payload)) return false
-        if (!settings.notificationsEnabled) return false
-        return PushNotifier.show(appContext, localized(), payload, data, title, body)
+        if (!consentGiven() || !settings.notificationsEnabled || !categoryEnabled(payload.category)) return false
+        val shown = PushNotifier.show(appContext, localized(), payload, data, title, body)
+        val id = payload.notificationId ?: return shown
+        val version = imageSequence.incrementAndGet()
+        imageRequests[id] = version
+        if (shown && payload.marketingImage != null) {
+            val owner = store.accountUserId
+            scope.launch {
+                try {
+                    val image = PushImageLoader.load(payload) ?: return@launch
+                    if (imageRequests[id] == version && owner == store.accountUserId && consentGiven() &&
+                        settings.notificationsEnabled && categoryEnabled(payload.category) && PushNotifier.isShowing(appContext, id)
+                    ) {
+                        PushNotifier.show(appContext, localized(), payload, data, title, body, image)
+                    }
+                } finally {
+                    imageRequests.remove(id, version)
+                }
+            }
+        } else {
+            imageRequests.remove(id, version)
+        }
+        return shown
+    }
+
+    /** FCM dropped pending messages; the server history restores those addressed to this account. */
+    fun onMessagesDeleted() = onInboxInvalidated()
+
+    private fun categoryEnabled(category: String?): Boolean {
+        if (category == null || category == "security") return true
+        val state = preferences.state.value
+        return state.pending[category] != false && (!state.isLoaded || state.isOn(category))
     }
 
     /**
@@ -285,6 +325,10 @@ class PushCoordinator(
      */
     fun onNotificationOpened(data: Map<String, String?>): AppLink? {
         val payload = PushPayload.from(data) ?: return null
+        if (!store.consumeNotificationTap(requireNotNull(payload.notificationId), payload.deliveryId)) return null
+        PushNotifier.cancel(appContext, payload.notificationId)
+        onInboxInvalidated()
+        onNotificationTap(payload)
         if (consentGiven()) {
             scope.launch {
                 // Read here, off the main thread: the first read of the id touches a file.
@@ -294,7 +338,7 @@ class PushCoordinator(
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (failure: Exception) {
-                    ReplyLog.warn(failure) { "notification open not recorded" }
+                    ReplyLog.warn { "notification open not recorded" }
                 }
             }
         }
@@ -394,6 +438,7 @@ class PushCoordinator(
     }
 
     override fun onSignedIn(userId: String) {
+        if (store.accountUserId != null && store.accountUserId != userId) discardNotifications()
         store.accountUserId = userId
         preferences.clear()
         refreshUi()
@@ -402,7 +447,9 @@ class PushCoordinator(
 
     override fun onAccountLoaded(userId: String) {
         if (store.accountUserId == userId) return
+        if (store.accountUserId != null) discardNotifications()
         store.accountUserId = userId
+        preferences.clear()
         refreshUi()
         registrar.requestSync()
     }
@@ -413,10 +460,16 @@ class PushCoordinator(
      * arrived.
      */
     override fun onSignedOut(userInitiated: Boolean) {
+        discardNotifications()
         store.accountUserId = null
         preferences.clear()
         refreshUi()
         registrar.requestSync()
+    }
+
+    private fun discardNotifications() {
+        imageRequests.clear()
+        runCatching { PushNotifier.cancelAll(appContext) }
     }
 
     // ------------------------------------------------------ registration

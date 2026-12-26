@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.PersonOutline
+import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -35,6 +36,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kz.yerek.aireply.R
@@ -74,7 +78,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
  * status, workflow and privacy.
  */
 @Composable
-fun HomeScreen(onOpen: (String) -> Unit) {
+fun HomeScreen(
+    unreadNotifications: Int = 0,
+    onOpenInbox: (() -> Unit)? = null,
+    onOpen: (String) -> Unit
+) {
     val services = LocalServices.current
     val context = LocalContext.current
     val status by rememberKeyboardStatus()
@@ -82,6 +90,26 @@ fun HomeScreen(onOpen: (String) -> Unit) {
 
     AppScreen(
         title = stringResource(R.string.app_name),
+        leadingIcon = {
+            val inboxDescription = if (unreadNotifications > 0) {
+                stringResource(R.string.inbox_bell_unread, unreadNotifications)
+            } else {
+                stringResource(R.string.inbox_title)
+            }
+            IconButton(
+                onClick = { onOpenInbox?.invoke() ?: onOpen("inbox") },
+                modifier = Modifier.semantics { contentDescription = inboxDescription }
+            ) {
+                BadgedBox(badge = {
+                    if (unreadNotifications > 0) UnreadBadge(
+                        count = unreadNotifications,
+                        modifier = Modifier.clearAndSetSemantics { }
+                    )
+                }) {
+                    Icon(Icons.Outlined.NotificationsNone, contentDescription = null)
+                }
+            }
+        },
         actions = {
             IconButton(onClick = { onOpen(Routes.Settings) }) {
                 // An operator's unread reply waits in Settings ▸ Chat with support.

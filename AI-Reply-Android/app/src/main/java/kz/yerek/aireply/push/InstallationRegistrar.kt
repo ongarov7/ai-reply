@@ -136,6 +136,8 @@ class InstallationRegistrar(
         if (!isEnabled()) return Outcome.Disabled
         val request = snapshot()
         val signedIn = session.isSignedIn
+        val owner = store.accountUserId
+        fun sameOwner() = session.isSignedIn == signedIn && store.accountUserId == owner
         val fingerprint = fingerprint(request, if (signedIn) store.accountUserId ?: SIGNED_IN else ANONYMOUS)
         val now = clock()
 
@@ -154,9 +156,16 @@ class InstallationRegistrar(
 
         return try {
             val response = if (signedIn) {
-                session.authenticated { token -> api.register(request, token) }
+                session.authenticated { token ->
+                    if (!sameOwner()) throw OwnerChanged()
+                    api.register(request, token)
+                }
             } else {
                 api.register(request, null)
+            }
+            if (!sameOwner()) {
+                store.forgetSync()
+                return Outcome.Disabled
             }
             // A dead token is not a finished registration: if its replacement fails and
             // the app closes, the next launch must hear `invalid` again, not wait a day.
@@ -167,9 +176,13 @@ class InstallationRegistrar(
             }
             listener.onSynced(request, response)
             Outcome.Synced(response)
+        } catch (_: OwnerChanged) {
+            store.forgetSync()
+            Outcome.Disabled
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: ApiException) {
+            if (!sameOwner()) return Outcome.Disabled
             ReplyLog.warn(failure) { "installation not registered (HTTP ${failure.httpStatus ?: "none"})" }
             if (isPermanent(failure)) {
                 store.recordRejected(fingerprint, now)
@@ -178,10 +191,13 @@ class InstallationRegistrar(
                 retryLater(fingerprint, now, failure)
             }
         } catch (other: Exception) {
+            if (!sameOwner()) return Outcome.Disabled
             ReplyLog.warn(other) { "installation not registered" }
             retryLater(fingerprint, now, null)
         }
     }
+
+    private class OwnerChanged : Exception()
 
     private fun retryLater(fingerprint: String, now: Long, failure: ApiException?): Outcome.RetryLater {
         val attempts = if (store.failedFingerprint == fingerprint) store.failureCount + 1 else 1

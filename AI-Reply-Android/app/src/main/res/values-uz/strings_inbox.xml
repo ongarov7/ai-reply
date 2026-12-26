@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="inbox_title">Bildirishnomalar</string>
+    <string name="inbox_bell_unread">Bildirishnomalar, oʻqilmagan: %1$d</string>
+    <string name="inbox_unread_count">Oʻqilmagan: %1$d</string>
+    <string name="inbox_refresh">Bildirishnomalarni yangilash</string>
+    <string name="inbox_read_all">Barchasini oʻqilgan deb belgilash</string>
+    <string name="inbox_loading">Bildirishnomalar yuklanmoqda…</string>
+    <string name="inbox_empty_title">Hozircha bildirishnomalar yoʻq</string>
+    <string name="inbox_empty_body">Hisobingizga yuborilgan xabarlar keyinroq ochish mumkin boʻlgan havolalari bilan shu yerda koʻrinadi.</string>
+    <string name="inbox_pending_reads">Oʻqilganlik belgilari qurilmada saqlandi va aloqa tiklanganda sinxronlanadi.</string>
+    <string name="inbox_load_more">Avvalgi bildirishnomalarni yuklash</string>
+    <string name="inbox_sign_in_body">Bildirishnomalar tarixini sinxronlash uchun qayta kiring.</string>
+    <string name="inbox_sign_in">Kirish</string>
+    <string name="inbox_unavailable">Serverda bildirishnomalar tarixi vaqtincha mavjud emas. Keyinroq qayta urining.</string>
+    <string name="inbox_offline_empty">Aloqa yoʻq. Bildirishnomalar tarixini yuklash uchun internetga ulaning.</string>
+    <string name="inbox_offline_cached">Aloqa yoʻq. Saqlangan bildirishnomalar koʻrsatilmoqda; oʻzgarishlar aloqa tiklanganda sinxronlanadi.</string>
+    <string name="inbox_load_failed">Bildirishnomalarni yangilab boʻlmadi. Saqlangan xabarlar hali ham mavjud.</string>
+    <string name="inbox_retry">Qayta urinish</string>
+    <string name="inbox_read">Oʻqilgan</string>
+    <string name="inbox_unread">Oʻqilmagan</string>
+    <string name="inbox_read_message">Bildirishnomani oʻqish</string>
+    <string name="inbox_unknown_date">Sana mavjud emas</string>
+    <string name="inbox_close">Yopish</string>
+    <string name="push_action_open">Ochish</string>
+    <string name="push_action_details">Batafsil</string>
+    <string name="push_action_pro">Pro imkoniyatlarini koʻrish</string>
+    <string name="push_action_subscribe">Pro obunasini olish</string>
+    <string name="push_action_rules">Aksiya shartlari</string>
+    <string name="inbox_link_unavailable">Bu havola mavjud emas. Bildirishnomalar tarixiga qaytishingiz mumkin.</string>
+    <string name="inbox_open_failed">Bildirishnomani ochib bo‘lmadi. Tarixni yangilang va qayta urinib ko‘ring.</string>
+</resources>

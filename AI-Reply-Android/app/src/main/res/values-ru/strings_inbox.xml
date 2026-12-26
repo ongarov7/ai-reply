@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="inbox_title">Уведомления</string>
+    <string name="inbox_bell_unread">Уведомления, непрочитанных: %1$d</string>
+    <string name="inbox_unread_count">Непрочитанных: %1$d</string>
+    <string name="inbox_refresh">Обновить уведомления</string>
+    <string name="inbox_read_all">Прочитать все</string>
+    <string name="inbox_loading">Загрузка уведомлений…</string>
+    <string name="inbox_empty_title">Уведомлений пока нет</string>
+    <string name="inbox_empty_body">Здесь появятся сообщения для вашего аккаунта со ссылками, которые можно открыть позже.</string>
+    <string name="inbox_pending_reads">Отметки чтения сохранены на устройстве и синхронизируются при подключении.</string>
+    <string name="inbox_load_more">Загрузить более ранние уведомления</string>
+    <string name="inbox_sign_in_body">Войдите снова, чтобы синхронизировать историю уведомлений.</string>
+    <string name="inbox_sign_in">Войти</string>
+    <string name="inbox_unavailable">История уведомлений временно недоступна на сервере. Попробуйте позже.</string>
+    <string name="inbox_offline_empty">Нет подключения. Подключитесь к интернету, чтобы загрузить историю уведомлений.</string>
+    <string name="inbox_offline_cached">Нет подключения. Показаны сохранённые уведомления; изменения синхронизируются при подключении.</string>
+    <string name="inbox_load_failed">Не удалось обновить уведомления. Сохранённые сообщения по-прежнему доступны.</string>
+    <string name="inbox_retry">Повторить</string>
+    <string name="inbox_read">Прочитано</string>
+    <string name="inbox_unread">Не прочитано</string>
+    <string name="inbox_read_message">Прочитать уведомление</string>
+    <string name="inbox_unknown_date">Дата недоступна</string>
+    <string name="inbox_close">Закрыть</string>
+    <string name="push_action_open">Открыть</string>
+    <string name="push_action_details">Подробнее</string>
+    <string name="push_action_pro">Посмотреть Pro</string>
+    <string name="push_action_subscribe">Оформить Pro</string>
+    <string name="push_action_rules">Условия акции</string>
+    <string name="inbox_link_unavailable">Эта ссылка недоступна. Вы можете вернуться к истории уведомлений.</string>
+    <string name="inbox_open_failed">Не удалось открыть уведомление. Обновите историю и попробуйте ещё раз.</string>
+</resources>

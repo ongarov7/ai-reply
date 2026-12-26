@@ -39,11 +39,16 @@ class NotificationPreferencesTest {
         )
         val optional = listOf("account", "subscription", "system", "marketing")
         var gate: CompletableDeferred<Unit>? = null
+        var loadGate: CompletableDeferred<Unit>? = null
         var fail = false
         val updates = mutableListOf<Map<String, Boolean>>()
         val owners = mutableListOf<String?>()
 
-        override suspend fun load() = NotificationPreferencesDto(server, optional)
+        override suspend fun load(): NotificationPreferencesDto {
+            val answer = NotificationPreferencesDto(server, optional)
+            loadGate?.await()
+            return answer
+        }
 
         override suspend fun update(changes: Map<String, Boolean>, expectedUserId: String?): NotificationPreferencesDto {
             updates += changes
@@ -72,6 +77,34 @@ class NotificationPreferencesTest {
         assertFalse(repository.state.value.isOn("marketing"))
         assertTrue(repository.state.value.pending.isEmpty())
         assertEquals(listOf(mapOf("marketing" to false)), api.updates)
+    }
+
+    @Test
+    fun `marketing observer receives only confirmed changes for the same owner`() = runBlocking {
+        val api = FakePreferencesApi()
+        val confirmed = mutableListOf<Pair<String, Boolean>>()
+        val repository = NotificationPreferencesRepository(api,
+            accountId = { "a" }, onMarketingConsentChanged = { id, enabled -> confirmed += id to enabled })
+        repository.load()
+        api.fail = true
+        assertFalse(repository.set("marketing", false))
+        api.fail = false
+        repository.set("system", false)
+        assertTrue(confirmed.isEmpty())
+        api.gate = CompletableDeferred()
+        val saving = async { repository.set("marketing", false) }
+        yield()
+        assertTrue(confirmed.isEmpty())
+        api.gate!!.complete(Unit)
+        assertTrue(saving.await())
+        assertEquals(listOf("a" to false), confirmed)
+        api.gate = CompletableDeferred()
+        val stale = async { repository.set("marketing", true) }
+        yield()
+        repository.clear()
+        api.gate!!.complete(Unit)
+        stale.await()
+        assertEquals(listOf("a" to false), confirmed)
     }
 
     @Test
@@ -160,6 +193,40 @@ class NotificationPreferencesTest {
 
         assertFalse(change.await())
         assertFalse(repository.state.value.failed)
+    }
+
+    @Test
+    fun `a late load cannot restore preferences after logout even to the same account`() = runBlocking {
+        val api = FakePreferencesApi().apply { loadGate = CompletableDeferred() }
+        val repository = NotificationPreferencesRepository(api, accountId = { "same-user" })
+        val loading = async { repository.load() }
+        yield()
+        repository.clear()
+        api.loadGate!!.complete(Unit)
+        loading.await()
+        assertFalse(repository.state.value.isLoaded)
+        assertFalse(repository.state.value.loading)
+        assertFalse(repository.state.value.isOn("marketing"))
+    }
+
+    @Test
+    fun `queued preference writes are abandoned when their account leaves`() = runBlocking {
+        val api = FakePreferencesApi().apply { gate = CompletableDeferred() }
+        var account = "first"
+        val repository = NotificationPreferencesRepository(api, accountId = { account })
+        repository.load()
+        val first = async { repository.set("account", false) }
+        yield()
+        val queued = async { repository.set("marketing", false) }
+        yield()
+        account = "second"
+        repository.clear()
+        api.gate!!.complete(Unit)
+        first.await()
+        assertFalse(queued.await())
+        assertEquals("only the already dispatched write can have reached the old account", 1, api.updates.size)
+        assertFalse(repository.state.value.isLoaded)
+        assertTrue(repository.state.value.pending.isEmpty())
     }
 
     @Test

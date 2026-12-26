@@ -1,0 +1,1 @@
+Bosh ekrandagi qo‘ng‘iroq o‘qilmagan xabarlar sonini ko‘rsatadi. Bildirishnomani yopgan bo‘lsangiz ham, havolani tarixdan qayta ochishingiz mumkin. O‘qilgan xabarlar barcha qurilmalaringizda belgilanadi.

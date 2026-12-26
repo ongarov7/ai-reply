@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kz.yerek.aireply.platform.ReplyLog
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * The signed-in user's notification categories, for the Settings switches.
@@ -22,7 +23,8 @@ import kz.yerek.aireply.platform.ReplyLog
 class NotificationPreferencesRepository(
     private val api: NotificationPreferencesApi,
     /** The signed-in account, when known. */
-    private val accountId: () -> String? = { null }
+    private val accountId: () -> String? = { null },
+    private val onMarketingConsentChanged: (String, Boolean) -> Unit = { _, _ -> }
 ) {
 
     data class State(
@@ -63,12 +65,17 @@ class NotificationPreferencesRepository(
     val state: StateFlow<State> = _state.asStateFlow()
 
     private val writes = Mutex()
+    private val generation = AtomicLong()
 
     suspend fun load() {
+        val epoch = generation.get()
+        val owner = accountId()
+        fun current() = epoch == generation.get() && accountId() == owner
         _state.update { it.copy(loading = true, failed = false) }
         try {
             val result = api.load()
             _state.update {
+                if (!current()) return@update it
                 it.copy(
                     server = result.preferences,
                     optional = result.optional.toSet(),
@@ -76,11 +83,11 @@ class NotificationPreferencesRepository(
                 )
             }
         } catch (cancelled: CancellationException) {
-            _state.update { it.copy(loading = false) }
+            _state.update { if (current()) it.copy(loading = false) else it }
             throw cancelled
         } catch (failure: Exception) {
             ReplyLog.warn(failure) { "notification preferences not loaded" }
-            _state.update { it.copy(loading = false, failed = true) }
+            _state.update { if (current()) it.copy(loading = false, failed = true) else it }
         }
     }
 
@@ -92,28 +99,36 @@ class NotificationPreferencesRepository(
         if (_state.value.isLocked(category)) return false
         // Read now: a change waiting for its turn still belongs to whoever made it.
         val owner = accountId()
+        val epoch = generation.get()
+        fun current() = epoch == generation.get() && accountId() == owner
         _state.update { it.copy(pending = it.pending + (category to enabled), failed = false) }
         return writes.withLock {
+            if (!current()) return@withLock false
             try {
                 val result = api.update(mapOf(category to enabled), owner)
                 _state.update {
                     // Signed out or another account meanwhile: this answer is not theirs.
-                    if (accountId() != owner) return@update it
+                    if (!current()) return@update it
                     it.copy(
                         server = result.preferences,
                         optional = result.optional.toSet().ifEmpty { it.optional },
                         pending = it.pending.withoutIf(category, enabled)
                     )
                 }
+                // Optimistic UI and failed or stale writes cannot alter the
+                // feed. Only the server's confirmed value affects this owner.
+                if (category == MARKETING && owner != null && current()) {
+                    onMarketingConsentChanged(owner, result.preferences[MARKETING] == true)
+                }
                 true
             } catch (cancelled: CancellationException) {
-                _state.update { it.copy(pending = it.pending.withoutIf(category, enabled)) }
+                _state.update { if (current()) it.copy(pending = it.pending.withoutIf(category, enabled)) else it }
                 throw cancelled
             } catch (failure: Exception) {
                 ReplyLog.warn(failure) { "notification preference not saved" }
                 // Rolled back: the switch shows the server's value again.
                 _state.update {
-                    if (accountId() != owner) it
+                    if (!current()) it
                     else it.copy(pending = it.pending.withoutIf(category, enabled), failed = true)
                 }
                 false
@@ -123,6 +138,7 @@ class NotificationPreferencesRepository(
 
     /** Signed out: nothing of the previous account stays on screen. */
     fun clear() {
+        generation.incrementAndGet()
         _state.value = State()
     }
 

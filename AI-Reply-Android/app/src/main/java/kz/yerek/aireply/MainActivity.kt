@@ -1,10 +1,8 @@
 package kz.yerek.aireply
 
-import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -18,9 +16,10 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import kz.yerek.aireply.core.lang.AppLanguage
 import kz.yerek.aireply.core.lang.LocalizedContext
-import kz.yerek.aireply.platform.ReplyLog
 import kz.yerek.aireply.push.AppLink
 import kz.yerek.aireply.push.PushPayload
+import kz.yerek.aireply.push.AppLinks
+import kz.yerek.aireply.ui.navigation.Routes
 import kz.yerek.aireply.ui.LocalServices
 import kz.yerek.aireply.ui.common.AppWindow
 import kz.yerek.aireply.ui.design.AIReplyTheme
@@ -79,6 +78,13 @@ class MainActivity : ComponentActivity() {
         // A re-created Activity (restored state) must not replay the intent
         // that opened it the first time; a new one arrives in onNewIntent.
         if (savedInstanceState == null) handleExternalIntent(intent)
+        else if (services.notificationOpens.pending.value == null && savedInstanceState.containsKey(STATE_TAP_AT)) {
+            services.notificationOpens.enqueue(
+                savedInstanceState.getString(STATE_TAP_ID),
+                savedInstanceState.getString(STATE_TAP_OWNER),
+                savedInstanceState.getLong(STATE_TAP_AT)
+            )
+        }
 
         val debugScreen = if (BuildConfig.DEBUG) intent?.getStringExtra(EXTRA_DEBUG_SCREEN) else null
 
@@ -121,6 +127,7 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch { services.account.reloadConfigIfStale() }
         // The notification permission may have changed in system settings.
         services.push.onResume()
+        services.inbox.onForeground()
         // A purchase paid meanwhile, or never handed over, goes to the server.
         services.resumePurchases()
         // An operator may have answered meanwhile: the chat's badge.
@@ -145,28 +152,45 @@ class MainActivity : ComponentActivity() {
         if (intent == null) return
         // Reopened from Recents: the extras are the ones already handled.
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
-        val extras = intent.extras ?: return
-        if (!extras.containsKey(PushPayload.KEY_NOTIFICATION_ID)) return
-
         val services = AIReplyApplication.services(this)
-        val data = PushPayload.KEYS.associateWith { key -> extras.getString(key) }
-        PushPayload.KEYS.forEach { key -> intent.removeExtra(key) }
-        when (val link = services.push.onNotificationOpened(data)) {
-            is AppLink.Screen -> services.navigation.open(link.screen)
-            is AppLink.Web -> openInBrowser(link.url)
-            AppLink.None, null -> Unit
+        val extras = intent.extras
+        val isSystemTap = extras?.containsKey(PushPayload.KEY_NOTIFICATION_ID) == true ||
+            extras?.containsKey("google.message_id") == true || extras?.containsKey("gcm.message_id") == true
+        if (isSystemTap) {
+            val data = PushPayload.KEYS.associateWith { key -> extras?.getString(key) }
+            PushPayload.KEYS.forEach(intent::removeExtra)
+            intent.removeExtra("google.message_id")
+            intent.removeExtra("gcm.message_id")
+            // The callback queues the ID. Only the authenticated detail endpoint
+            // decides its destination, after the graph is ready.
+            if (services.push.onNotificationOpened(data) == null && PushPayload.from(data) == null) {
+                services.notificationOpens.enqueue(null, services.account.state.value.user?.id ?: services.pushState.accountUserId)
+            }
+            return
+        }
+        if (intent.action == Intent.ACTION_VIEW) {
+            val raw = intent.dataString
+            intent.data = null
+            when (val link = AppLinks.parse(raw)) {
+                is AppLink.Screen -> services.navigation.open(link.screen)
+                is AppLink.Web -> {
+                    // Explicit VIEW intents can bypass the manifest's scheme
+                    // filter. Giveaway access needs a verified inbox ID.
+                    if (link.url.substringBefore('?').endsWith("/giveaway")) services.navigation.open(Routes.Inbox)
+                    else services.navigation.openWeb(link.url)
+                }
+                AppLink.None -> services.navigation.open(Routes.Inbox)
+            }
         }
     }
 
-    /** A validated https page on ai-reply.kz; see AppLinks. */
-    private fun openInBrowser(url: String) {
-        val view = Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE)
-        try {
-            startActivity(view)
-        } catch (none: ActivityNotFoundException) {
-            // No browser: the app is open, which is the fallback anyway.
-            ReplyLog.warn(none) { "no browser for a notification link" }
+    override fun onSaveInstanceState(outState: Bundle) {
+        AIReplyApplication.services(this).notificationOpens.pending.value?.takeUnless { it.fromHistory }?.let { pending ->
+            outState.putString(STATE_TAP_ID, pending.notificationId)
+            outState.putString(STATE_TAP_OWNER, pending.owner)
+            outState.putLong(STATE_TAP_AT, pending.at)
         }
+        super.onSaveInstanceState(outState)
     }
 
     /**
@@ -184,6 +208,9 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
+        private const val STATE_TAP_ID = "notification.pending.id"
+        private const val STATE_TAP_OWNER = "notification.pending.owner"
+        private const val STATE_TAP_AT = "notification.pending.at"
         /**
          * DEBUG builds only, for reviewing a screen on an emulator without an
          * account: `onboarding` (the first run), or a route such as `compose`,

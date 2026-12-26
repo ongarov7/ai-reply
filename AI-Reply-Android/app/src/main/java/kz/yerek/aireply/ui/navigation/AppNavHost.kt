@@ -1,19 +1,31 @@
 package kz.yerek.aireply.ui.navigation
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -23,6 +35,8 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import kz.yerek.aireply.BuildConfig
 import kz.yerek.aireply.MainActivity
+import kz.yerek.aireply.R
+import kotlinx.coroutines.launch
 import kz.yerek.aireply.ui.LocalServices
 import kz.yerek.aireply.ui.feature.account.AccountController
 import kz.yerek.aireply.ui.feature.account.CodeSignInScreen
@@ -35,6 +49,7 @@ import kz.yerek.aireply.ui.feature.account.SubscriptionScreen
 import kz.yerek.aireply.ui.feature.account.VerifyCodeScreen
 import kz.yerek.aireply.ui.feature.compose.ComposeScreen
 import kz.yerek.aireply.ui.feature.home.HomeScreen
+import kz.yerek.aireply.ui.feature.inbox.InboxScreen
 import kz.yerek.aireply.ui.feature.hours.WorkingHoursScreen
 import kz.yerek.aireply.ui.feature.onboarding.OnboardingFlow
 import kz.yerek.aireply.ui.feature.onboarding.OnboardingMode
@@ -65,8 +80,12 @@ import kz.yerek.aireply.ui.feature.templates.TemplateListScreen
 @Composable
 fun AppNavHost(debugScreen: String? = null) {
     val services = LocalServices.current
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
 
     val accountState by services.account.state.collectAsStateWithLifecycle()
+    val inboxState by services.inbox.state.collectAsStateWithLifecycle()
     var completingRegistration by rememberSaveable { mutableStateOf(false) }
     var signIns by rememberSaveable { mutableIntStateOf(0) }
     var reviewingOnboarding by rememberSaveable {
@@ -197,7 +216,31 @@ fun AppNavHost(debugScreen: String? = null) {
 
         composable(Routes.Home) {
             HomeScreen(
+                unreadNotifications = inboxState.unreadCount,
+                onOpenInbox = { navController.navigate(Routes.Inbox) },
                 onOpen = { route -> navController.navigate(route) }
+            )
+        }
+
+        composable(Routes.Inbox) {
+            val message by services.notificationOpens.message.collectAsStateWithLifecycle()
+            LaunchedEffect(lifecycle) {
+                lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { services.inbox.refresh() }
+            }
+            InboxScreen(
+                state = inboxState,
+                onBack = navController::popBackStack,
+                onRefresh = { scope.launch { services.inbox.refresh() } },
+                onLoadMore = { scope.launch { services.inbox.loadMore() } },
+                onRead = { id -> scope.launch { services.inbox.markRead(id) } },
+                onReadAll = { throughId -> scope.launch { services.inbox.markAllRead(throughId) } },
+                onOpenLink = { item ->
+                    services.inboxAccountId?.let { services.notificationOpens.openHistoryLink(item, it) }
+                },
+                onSignIn = { scope.launch { services.account.signOut() } },
+                openedNotification = message,
+                onOpenedNotificationDismissed = services.notificationOpens::dismissMessage,
+                onOpenSettings = { navController.navigate(Routes.settings(Routes.SectionNotifications)) }
             )
         }
 
@@ -268,6 +311,41 @@ fun AppNavHost(debugScreen: String? = null) {
         val route = pending ?: return@LaunchedEffect
         if (!PendingNavigation.canApply(start)) return@LaunchedEffect
         if (services.navigation.consume(route)) navController.openFromOutside(route)
+    }
+
+    val notificationTap by services.notificationOpens.pending.collectAsStateWithLifecycle()
+    LaunchedEffect(notificationTap, start, accountState.user?.id, accountState.isSignedIn) {
+        val request = notificationTap ?: return@LaunchedEffect
+        val userId = services.inboxAccountId ?: return@LaunchedEffect
+        if (PendingNavigation.canApply(start)) services.notificationOpens.process(request, userId)
+    }
+
+    val pendingWeb by services.navigation.pendingWeb.collectAsStateWithLifecycle()
+    LaunchedEffect(pendingWeb, start) {
+        val request = pendingWeb ?: return@LaunchedEffect
+        if (!PendingNavigation.canApply(start) || !services.navigation.consumeWeb(request)) return@LaunchedEffect
+        try {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(request.url)).addCategory(Intent.CATEGORY_BROWSABLE))
+        } catch (_: ActivityNotFoundException) {
+            services.notificationOpens.browserUnavailable()
+        } catch (_: SecurityException) {
+            services.notificationOpens.browserUnavailable()
+        }
+    }
+
+    val openProblem by services.notificationOpens.problem.collectAsStateWithLifecycle()
+    openProblem?.let { problem ->
+        AlertDialog(
+            onDismissRequest = services.notificationOpens::dismissProblem,
+            title = { Text(stringResource(R.string.inbox_title)) },
+            text = { Text(stringResource(if (problem == NotificationOpenCoordinator.Problem.UNSAFE_LINK)
+                R.string.inbox_link_unavailable else R.string.inbox_open_failed)) },
+            confirmButton = {
+                TextButton(onClick = services.notificationOpens::dismissProblem) {
+                    Text(stringResource(R.string.inbox_close))
+                }
+            }
+        )
     }
 }
 

@@ -1,6 +1,7 @@
 package kz.yerek.aireply
 
 import kz.yerek.aireply.keyboard.KeyboardAppLink
+import kz.yerek.aireply.data.BackendEnvironment
 import kz.yerek.aireply.push.AppLink
 import kz.yerek.aireply.push.AppLinks
 import kz.yerek.aireply.push.AppScreen
@@ -38,7 +39,7 @@ class AppLinksTest {
         // ai-reply-back-end internal/domain/notifications.go and the admin keep the same list.
         assertEquals(
             setOf(
-                "home", "subscription", "settings", "notifications", "templates", "profile", "keyboard", "compose",
+                "home", "subscription", "settings", "notifications", "inbox", "templates", "profile", "keyboard", "compose",
                 "onboarding", "permissions", "paste_help", "support", "purchase"
             ),
             AppScreen.entries.map { it.key }.toSet()
@@ -76,16 +77,17 @@ class AppLinksTest {
     @Test
     fun `the information pages on ai-reply kz open in the browser`() {
         listOf(
-            "/app", "/offer", "/terms", "/privacy", "/support", "/account/delete",
+            "/app", "/offer", "/terms", "/privacy", "/support", "/account/delete", "/giveaway",
             "/sandbox/app", "/sandbox/offer", "/sandbox/terms", "/sandbox/privacy", "/sandbox/support",
-            "/sandbox/account/delete"
+            "/sandbox/account/delete", "/sandbox/giveaway"
         ).forEach { path ->
-            assertEquals(path, AppLink.Web("https://ai-reply.kz$path"), AppLinks.parse("https://ai-reply.kz$path"))
+            val environment = if (path.startsWith("/sandbox/")) BackendEnvironment.SANDBOX else BackendEnvironment.PRODUCTION
+            assertEquals(path, AppLink.Web("https://ai-reply.kz$path"), AppLinks.parse("https://ai-reply.kz$path", environment))
         }
         listOf("ru", "kk", "en", "uz").forEach { language ->
             assertEquals(
                 AppLink.Web("https://ai-reply.kz/sandbox/app?lang=$language"),
-                AppLinks.parse("https://ai-reply.kz/sandbox/app?lang=$language")
+                AppLinks.parse("https://ai-reply.kz/sandbox/app?lang=$language", BackendEnvironment.SANDBOX)
             )
         }
         assertEquals(
@@ -210,6 +212,7 @@ class AppLinksTest {
             AppScreen.SUBSCRIPTION to Routes.Subscription,
             AppScreen.SETTINGS to Routes.Settings,
             AppScreen.NOTIFICATIONS to "settings?section=notifications",
+            AppScreen.INBOX to Routes.Inbox,
             AppScreen.TEMPLATES to Routes.Templates,
             AppScreen.PROFILE to Routes.Profile,
             AppScreen.KEYBOARD to "permissions",

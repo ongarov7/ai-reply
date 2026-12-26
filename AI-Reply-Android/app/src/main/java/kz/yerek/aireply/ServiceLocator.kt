@@ -41,6 +41,10 @@ import kz.yerek.aireply.data.account.ApiClient
 import kz.yerek.aireply.data.account.DeviceDescriptor
 import kz.yerek.aireply.data.account.GoogleSignInClient
 import kz.yerek.aireply.data.account.ServerFeaturesDto
+import kz.yerek.aireply.data.BackendEnvironment
+import kz.yerek.aireply.inbox.FileInboxCache
+import kz.yerek.aireply.inbox.HttpInboxDataSource
+import kz.yerek.aireply.inbox.InboxRepository
 import kz.yerek.aireply.data.legal.LegalConsentStore
 import kz.yerek.aireply.data.profile.ConfigurationRepository
 import kz.yerek.aireply.data.profile.PreferredLanguageSync
@@ -63,6 +67,7 @@ import kz.yerek.aireply.ui.feature.account.AccountController
 import kz.yerek.aireply.ui.feature.onboarding.onboardingStatus
 import kz.yerek.aireply.ui.feature.support.SupportChatController
 import kz.yerek.aireply.ui.navigation.PendingNavigation
+import kz.yerek.aireply.ui.navigation.NotificationOpenCoordinator
 import kz.yerek.aireply.voice.VoiceTranscriber
 import java.util.TimeZone
 
@@ -182,9 +187,22 @@ class ServiceLocator(context: Context) {
             diagnostics.onResume()
         }
         override fun onLegalAccepted() = push.onLegalAccepted()
-        override fun onSignedIn(userId: String) = push.onSignedIn(userId)
-        override fun onAccountLoaded(userId: String) = push.onAccountLoaded(userId)
+        override fun onSignedIn(userId: String) {
+            navigation.accountChanged(userId)
+            notificationOpens.accountChanged(userId)
+            inbox.onSignedIn(userId)
+            push.onSignedIn(userId)
+        }
+        override fun onAccountLoaded(userId: String) {
+            navigation.accountChanged(userId)
+            notificationOpens.accountChanged(userId)
+            inbox.onAccountLoaded(userId)
+            push.onAccountLoaded(userId)
+        }
         override fun onSignedOut(userInitiated: Boolean) {
+            navigation.accountChanged(null)
+            notificationOpens.clear()
+            inbox.onSignedOut(userInitiated)
             push.onSignedOut(userInitiated)
             if (billingCreated) billing.reset()
             if (supportCreated) support.reset()
@@ -277,6 +295,14 @@ class ServiceLocator(context: Context) {
             localized = { LocalizedContext.wrap(appContext, settings.effectiveAppLanguage) },
             // An operator's reply: read in the chat when it is on screen, else the badge and the notification.
             onSupportReply = { support.onReplyPush() },
+            onInboxInvalidated = { inbox.onPush() },
+            onMarketingConsentChanged = { userId, enabled ->
+                inbox.marketingConsentChanged(userId, enabled)
+                if (!enabled) notificationOpens.marketingRevoked(userId)
+            },
+            onNotificationTap = { payload ->
+                notificationOpens.enqueue(payload.notificationId, account.state.value.user?.id ?: pushState.accountUserId)
+            },
             scope = scope
         )
     }
@@ -312,6 +338,32 @@ class ServiceLocator(context: Context) {
 
     /** A screen asked for from outside the navigation graph: a tapped notification. */
     val navigation: PendingNavigation by lazy { PendingNavigation() }
+
+    /** Last verified binding is usable for the offline cache only while this session exists. */
+    val inboxAccountId: String?
+        get() = if (accountCredentials.isSignedIn) account.state.value.user?.id ?: pushState.accountUserId else null
+
+    val inbox: InboxRepository by lazy {
+        InboxRepository(
+            source = HttpInboxDataSource(
+                client = { ApiClient(aiConfiguration.backendBaseUrl) },
+                session = accountSession,
+                currentUserId = { inboxAccountId }
+            ),
+            cache = FileInboxCache(appContext),
+            environment = BackendEnvironment.current,
+            scope = scope
+        ).also { it.selectAccount(inboxAccountId) }
+    }
+
+    val notificationOpens: NotificationOpenCoordinator by lazy {
+        NotificationOpenCoordinator(
+            lookup = inbox::lookup,
+            markRead = inbox::markRead,
+            navigation = navigation,
+            scope = scope
+        )
+    }
 
     // ------------------------------------------------------- sample data
 

@@ -98,10 +98,10 @@ for IDE, JDK and default build-tools compatibility.
 ```
 
 Each Play upload needs a higher `versionCode`. The current release defaults are
-13 / "1.2.9". A subsequent upload can override them:
+14 / "1.2.10". A subsequent upload can override them:
 
 ```bash
-./gradlew bundleRelease -Paireply.versionCode=14 -Paireply.versionName=1.2.10
+./gradlew bundleRelease -Paireply.versionCode=15 -Paireply.versionName=1.2.11
 ```
 
 A release build without `app/google-services.json` warns that push is absent.
@@ -110,7 +110,7 @@ the repository's known iOS ID stops packaging. Debug, lint and unit tests can
 run without one. The public production Web client ID is the checked-in
 default, so a clean checkout does not need local OAuth configuration.
 
-For the public 1.2.9 release, the guarded helper forces production/code 13,
+For the public 1.2.10 release, the guarded helper forces production/code 14,
 preserves older bundles and checks the existing upload certificate:
 
 ```bash
@@ -120,7 +120,7 @@ preserves older bundles and checks the existing upload certificate:
 ```
 
 Outputs are under `app/build/play-production/`. The helper never uploads or
-publishes a release. See [the 1.2.9 release notes](docs/release/1.2.9/RELEASE.md).
+publishes a release. See [the 1.2.10 release notes](docs/release/1.2.10/RELEASE.md).
 The helper explicitly uses `JAVA_HOME` for both Gradle and signing, overriding
 any local `org.gradle.java.home` setting. For manual Gradle checks, pass
 `-Dorg.gradle.java.home="$JAVA_HOME"` as well if such a local setting exists.
@@ -287,21 +287,42 @@ What the app does:
   good). Settings ▸ Notifications shows the phone's state, the way to system
   settings when blocked, the in-app switch and, signed in, the categories
   (security always on).
-* **Display and taps.** Channels `general` and `important` (account,
-  subscription, security), named in the app language. In the background the
-  system shows the push; in the foreground the app shows it the same way (tag
-  = notification id). A tap reports `POST /api/v1/notifications/opened` (best
-  effort, when the push has a delivery id), then opens the `aireply://<screen>`
-  it names — after the consent, sign-in and onboarding gates, never around
-  them — or an `https://ai-reply.kz` page in the browser; anything else only
-  opens the app.
+* **Display and taps.** Channels `general` (normal importance) and `important`
+  (account, subscription, security) preserve the device settings. Background
+  `notification + data` is displayed by FCM; foreground messages use the same
+  notification ID as the tag and a unique PendingIntent URI. The optional button
+  and bounded first-party image are supported in foreground; image failure keeps
+  the text. A tap queues its ID until consent, sign-in and onboarding are ready,
+  resolves it through the current account's server history, then opens its verified
+  destination. Analytics and read POSTs do not block the transition. A duplicate
+  Intent, Activity restoration or returning from the browser cannot repeat it.
+* **History.** Home's bell shows the account-wide unread count and opens the
+  notification inbox. The screen supports cursor pagination, pull refresh, local
+  dates, full messages, link actions, read-all with a captured server boundary,
+  and offline/error/expired-session states in en/ru/kk/uz. History does not require
+  Android push permission. Refresh runs on sign-in, launch/resume, screen entry,
+  push receipt and manual refresh. Messages and idempotent pending reads are cached
+  in app-private `noBackupFilesDir`, scoped to account and backend environment,
+  and cleared at sign-out. A late response cannot repopulate another account.
+  Marketing messages are verified against the detail endpoint on each tap.
+  Withdrawing marketing consent removes cached offers and invalidates requests
+  that began before the change.
+* **Links.** `aireply://notifications` opens settings; `aireply://inbox` opens
+  history. Other existing app routes remain supported. HTTPS information pages
+  (`/app`, `/offer`, `/terms`, `/privacy`, `/support`, `/account/delete`, `/giveaway`)
+  must use the exact `ai-reply.kz` host and the build's environment, with only an
+  optional supported `lang` parameter. Encoded addresses, redirect parameters,
+  payment pages and other schemes/hosts are rejected. The server enforces action
+  publication and audience consents. A history link can be opened again without
+  incrementing push-open analytics.
 * **Language.** The account's `preferred_language` (the language of its
   notifications and e-mails) is sent when the user picks a language in
   Settings (System sends the language the app shows), or once when the
   account has none yet. A language set on another device is left alone.
 
 Debug builds, Settings ▸ Developer: *Simulate a push notification* runs the
-foreground path with a sample payload (it opens Plan), and *Always show the
+foreground path with a sample ID. Its tap falls back to history because the
+server has no matching message. *Always show the
 notification card* shows the Home card and the Settings controls without
 Firebase or a server that delivers.
 
@@ -316,7 +337,7 @@ for the keyboard; the server posts the alert:
 app crash reported
 platform: android
 code: IllegalStateException
-app_version: 1.2.9 (13)
+app_version: 1.2.10 (14)
 os_version: 16
 count: 1
 detail: keyboard/ReplyKeyboardService onStartInput:120 · samsung SM-S921B
@@ -586,8 +607,6 @@ builds neither show the switch nor use the mock.
   a screen reader.
 * Release signing is not configured, on purpose: a keystore in a repository is a
   shipped secret.
-* The backend the production transport talks to does not exist yet. See
-  `docs/AI_REPLY_PLATFORM_ARCHITECTURE.md`.
 
 ---
 

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="inbox_title">Notifications</string>
+    <string name="inbox_bell_unread">Notifications, unread: %1$d</string>
+    <string name="inbox_unread_count">Unread: %1$d</string>
+    <string name="inbox_refresh">Refresh notifications</string>
+    <string name="inbox_read_all">Mark all as read</string>
+    <string name="inbox_loading">Loading notifications…</string>
+    <string name="inbox_empty_title">No notifications yet</string>
+    <string name="inbox_empty_body">Messages sent to your account will appear here, with links you can open later.</string>
+    <string name="inbox_pending_reads">Read status is saved on this device and will sync when connected.</string>
+    <string name="inbox_load_more">Load earlier notifications</string>
+    <string name="inbox_sign_in_body">Sign in again to sync your notification history.</string>
+    <string name="inbox_sign_in">Sign in</string>
+    <string name="inbox_unavailable">Notification history is temporarily unavailable on the server. Try again later.</string>
+    <string name="inbox_offline_empty">No connection. Connect to the internet to load your notification history.</string>
+    <string name="inbox_offline_cached">No connection. Showing saved notifications; changes will sync when connected.</string>
+    <string name="inbox_load_failed">Could not update notifications. Your saved messages are still available.</string>
+    <string name="inbox_retry">Try again</string>
+    <string name="inbox_read">Read</string>
+    <string name="inbox_unread">Unread</string>
+    <string name="inbox_read_message">Read notification</string>
+    <string name="inbox_unknown_date">Date unavailable</string>
+    <string name="inbox_close">Close</string>
+    <string name="push_action_open">Open</string>
+    <string name="push_action_details">Learn more</string>
+    <string name="push_action_pro">View Pro</string>
+    <string name="push_action_subscribe">Get Pro</string>
+    <string name="push_action_rules">Giveaway terms</string>
+    <string name="inbox_link_unavailable">This link is unavailable. You can return to your notification history.</string>
+    <string name="inbox_open_failed">Could not open this notification. Update the history and try again.</string>
+</resources>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="inbox_title">Хабарландырулар</string>
+    <string name="inbox_bell_unread">Хабарландырулар, оқылмағаны: %1$d</string>
+    <string name="inbox_unread_count">Оқылмағаны: %1$d</string>
+    <string name="inbox_refresh">Хабарландыруларды жаңарту</string>
+    <string name="inbox_read_all">Барлығын оқылды деп белгілеу</string>
+    <string name="inbox_loading">Хабарландырулар жүктелуде…</string>
+    <string name="inbox_empty_title">Әзірге хабарландыру жоқ</string>
+    <string name="inbox_empty_body">Аккаунтыңызға жіберілген хабарламалар кейін ашуға болатын сілтемелерімен осында көрсетіледі.</string>
+    <string name="inbox_pending_reads">Оқу белгілері құрылғыда сақталды. Байланыс орнағанда синхрондалады.</string>
+    <string name="inbox_load_more">Бұрынғы хабарландыруларды жүктеу</string>
+    <string name="inbox_sign_in_body">Хабарландырулар тарихын синхрондау үшін қайта кіріңіз.</string>
+    <string name="inbox_sign_in">Кіру</string>
+    <string name="inbox_unavailable">Серверде хабарландырулар тарихы уақытша қолжетімсіз. Кейінірек қайталап көріңіз.</string>
+    <string name="inbox_offline_empty">Байланыс жоқ. Хабарландырулар тарихын жүктеу үшін интернетке қосылыңыз.</string>
+    <string name="inbox_offline_cached">Байланыс жоқ. Сақталған хабарландырулар көрсетілген; өзгерістер байланыс орнағанда синхрондалады.</string>
+    <string name="inbox_load_failed">Хабарландыруларды жаңарту мүмкін болмады. Сақталған хабарламалар әлі де қолжетімді.</string>
+    <string name="inbox_retry">Қайталау</string>
+    <string name="inbox_read">Оқылды</string>
+    <string name="inbox_unread">Оқылмады</string>
+    <string name="inbox_read_message">Хабарландыруды оқу</string>
+    <string name="inbox_unknown_date">Күні қолжетімсіз</string>
+    <string name="inbox_close">Жабу</string>
+    <string name="push_action_open">Ашу</string>
+    <string name="push_action_details">Толығырақ</string>
+    <string name="push_action_pro">Pro мүмкіндіктерін көру</string>
+    <string name="push_action_subscribe">Pro жазылымын рәсімдеу</string>
+    <string name="push_action_rules">Акция шарттары</string>
+    <string name="inbox_link_unavailable">Бұл сілтеме қолжетімсіз. Хабарландырулар тарихына оралуға болады.</string>
+    <string name="inbox_open_failed">Хабарландыру ашылмады. Тарихты жаңартып, қайталап көріңіз.</string>
+</resources>

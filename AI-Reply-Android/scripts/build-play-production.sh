@@ -25,10 +25,23 @@ signing_jdk="${JAVA_HOME:-/Applications/Android Studio.app/Contents/jbr/Contents
   echo 'Set JAVA_HOME to the Android Studio JDK.' >&2; exit 2;
 }
 cd "$android_root"
+python3 - <<'PY'
+import json
+from pathlib import Path
+config = Path('app/google-services.json')
+if not config.is_file():
+    raise SystemExit('Production push release requires app/google-services.json.')
+data = json.loads(config.read_text())
+project = data.get('project_info', {})
+packages = {client.get('client_info', {}).get('android_client_info', {}).get('package_name')
+            for client in data.get('client', [])}
+if project.get('project_id') != 'ai-reply-4bf8f' or str(project.get('project_number')) != '307300959376' or 'kz.yerek.aireply' not in packages:
+    raise SystemExit('Firebase project or production package does not match the approved app.')
+PY
 output_dir="$android_root/app/build/play-production"
 mkdir -p "$output_dir"
-unsigned_output="$output_dir/ReplyAI-1.2.9-code13-production-unsigned.aab"
-signed_output="$output_dir/ReplyAI-1.2.9-code13-production-signed.aab"
+unsigned_output="$output_dir/ReplyAI-1.2.10-code14-production-unsigned.aab"
+signed_output="$output_dir/ReplyAI-1.2.10-code14-production-signed.aab"
 if [[ "$unsigned_only" == false && -e "$signed_output" ]]; then
   echo 'The signed production output already exists. Review it before building again.' >&2
   exit 2
@@ -42,7 +55,7 @@ gradle.projectsEvaluated {
     def appProject = gradle.rootProject.findProject(":app")
     appProject.tasks.named("signReleaseBundle").configure {
         finalBundleFile.set(new File(appProject.layout.buildDirectory.get().asFile,
-                "play-production/ReplyAI-1.2.9-code13-production-unsigned.aab"))
+                "play-production/ReplyAI-1.2.10-code14-production-unsigned.aab"))
     }
 }
 GRADLE
@@ -50,13 +63,13 @@ GRADLE
 # Explicit properties override local settings. No signing passwords are command arguments.
 JAVA_HOME="$signing_jdk" ./gradlew --offline --no-daemon --no-configuration-cache \
   -Dorg.gradle.java.home="$signing_jdk" bundleRelease \
-  -Paireply.backend=production -Paireply.versionCode=13 -Paireply.versionName=1.2.9 \
+  -Paireply.backend=production -Paireply.versionCode=14 -Paireply.versionName=1.2.10 \
   --init-script "$init_script"
 build_config='app/build/generated/source/buildConfig/release/kz/yerek/aireply/BuildConfig.java'
 grep -Fq 'BACKEND_ENVIRONMENT = "production"' "$build_config"
 grep -Fq 'BACKEND_BASE_URL = "https://ai-reply.kz"' "$build_config"
-grep -Fq 'VERSION_CODE = 13;' "$build_config"
-grep -Fq 'VERSION_NAME = "1.2.9"' "$build_config"
+grep -Fq 'VERSION_CODE = 14;' "$build_config"
+grep -Fq 'VERSION_NAME = "1.2.10"' "$build_config"
 [[ -f "$unsigned_output" ]] || { echo 'Production AAB was not produced.' >&2; exit 1; }
 shasum -a 256 "$unsigned_output" > "$unsigned_output.sha256"
 if [[ "$unsigned_only" == true ]]; then

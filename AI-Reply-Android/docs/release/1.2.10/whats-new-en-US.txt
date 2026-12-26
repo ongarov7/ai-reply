@@ -1,0 +1,1 @@
+Tap the bell on the home screen to see your unread count and notification history. You can reopen links even after dismissing a notification. Read status syncs across your devices.

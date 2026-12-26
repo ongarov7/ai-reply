@@ -3,6 +3,7 @@ package kz.yerek.aireply.push
 import java.net.URI
 import java.net.URISyntaxException
 import java.util.Locale
+import kz.yerek.aireply.data.BackendEnvironment
 
 /** The app screens a notification may open. [key] is the `aireply://<key>` name. */
 enum class AppScreen(val key: String) {
@@ -11,6 +12,8 @@ enum class AppScreen(val key: String) {
     SETTINGS("settings"),
     /** The Notifications section of Settings. */
     NOTIFICATIONS("notifications"),
+    /** The account's server-backed notification history, independent of push permission. */
+    INBOX("inbox"),
     TEMPLATES("templates"),
     PROFILE("profile"),
     /** Older links for the keyboard setup: now the permissions section, like [PERMISSIONS]. */
@@ -65,18 +68,18 @@ object AppLinks {
 
     /** Information only: a notification can never lead to a payment page or a redirect. */
     private val INFORMATION_PATHS = setOf(
-        "/app", "/offer", "/terms", "/privacy", "/support", "/account/delete",
-        "/sandbox/app", "/sandbox/offer", "/sandbox/terms", "/sandbox/privacy", "/sandbox/support",
-        "/sandbox/account/delete"
+        "/app", "/offer", "/terms", "/privacy", "/support", "/account/delete", "/giveaway"
     )
 
     /** The language is the only argument a page may carry. */
     private val LANGUAGE_QUERIES = setOf("lang=ru", "lang=kk", "lang=en", "lang=uz")
 
-    fun parse(raw: String?): AppLink {
+    fun parse(raw: String?, environment: BackendEnvironment = BackendEnvironment.current): AppLink {
         val value = raw?.trim().orEmpty()
         if (value.isEmpty() || value.length > MAX_LENGTH) return AppLink.None
-        if (value.any { it.isWhitespace() || it.isISOControl() || it == '\\' }) return AppLink.None
+        // Match the server's raw grammar. Encoded separators, Unicode host
+        // lookalikes and escapes must not be interpreted differently by a browser.
+        if (value.any { it.code !in 33..126 || it == '\\' || it == '%' }) return AppLink.None
         val uri = try {
             URI(value)
         } catch (malformed: URISyntaxException) {
@@ -84,7 +87,7 @@ object AppLinks {
         }
         return when (uri.scheme?.lowercase(Locale.ROOT)) {
             SCHEME -> AppLink.Screen(screenOf(uri))
-            "https" -> web(uri)
+            "https" -> web(uri, environment)
             else -> AppLink.None
         }
     }
@@ -99,11 +102,12 @@ object AppLinks {
         return AppScreen.fromKey(name) ?: AppScreen.HOME
     }
 
-    private fun web(uri: URI): AppLink {
+    private fun web(uri: URI, environment: BackendEnvironment): AppLink {
         if (uri.isOpaque) return AppLink.None
         val host = uri.host?.lowercase(Locale.ROOT) ?: return AppLink.None
         if (uri.rawUserInfo != null || uri.port != -1 || uri.rawFragment != null) return AppLink.None
-        if (host != WEB_HOST || uri.rawPath !in INFORMATION_PATHS) return AppLink.None
+        val prefix = if (environment == BackendEnvironment.SANDBOX) "/sandbox" else ""
+        if (host != WEB_HOST || INFORMATION_PATHS.none { uri.rawPath == prefix + it }) return AppLink.None
         val query = uri.rawQuery
         if (query != null && query !in LANGUAGE_QUERIES) return AppLink.None
         // Rebuilt with a lower-case scheme and host: Android matches intent
@@ -113,5 +117,13 @@ object AppLinks {
             query?.let { append('?').append(it) }
         }
         return AppLink.Web(url)
+    }
+
+    /** The same fixed artwork allowed by the backend, without arbitrary downloads. */
+    fun marketingImage(raw: String?, category: String?, environment: BackendEnvironment = BackendEnvironment.current): String? {
+        if (category != "marketing") return null
+        val prefix = if (environment == BackendEnvironment.SANDBOX) "/sandbox" else ""
+        val expected = "https://$WEB_HOST$prefix/static/giveaway.jpg"
+        return raw?.takeIf { it == expected }
     }
 }

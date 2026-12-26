@@ -4,6 +4,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kz.yerek.aireply.push.AppScreen
+import kz.yerek.aireply.push.AppLink
+import kz.yerek.aireply.push.AppLinks
 
 /**
  * A screen asked for from outside the navigation graph — a tapped
@@ -23,22 +25,70 @@ class PendingNavigation(private val clock: () -> Long = System::currentTimeMilli
     private val _route = MutableStateFlow<String?>(null)
     val route: StateFlow<String?> = _route.asStateFlow()
 
+    /** A browser destination waits behind the exact same sign-in and consent gates. */
+    data class WebRequest(val id: Long, val url: String, val owner: String?, val requestedAt: Long)
+    private val _pendingWeb = MutableStateFlow<WebRequest?>(null)
+    val pendingWeb: StateFlow<WebRequest?> = _pendingWeb.asStateFlow()
+    private var currentOwner: String? = null
+    private var routeOwner: String? = null
+    private var nextRequestId = 0L
+
     @Volatile
     private var openedAt = 0L
 
+    @Synchronized
     fun open(route: String) {
         openedAt = clock()
+        routeOwner = currentOwner
+        _pendingWeb.value = null
         _route.value = route
     }
 
     fun open(screen: AppScreen) = open(routeFor(screen))
 
+    @Synchronized
+    fun openWeb(url: String, accountId: String? = currentOwner) {
+        val web = AppLinks.parse(url) as? AppLink.Web ?: return
+        if (accountId != null && currentOwner != null && accountId != currentOwner) return
+        _route.value = null
+        _pendingWeb.value = WebRequest(++nextRequestId, web.url, accountId, clock())
+    }
+
+    /** Consume before launching the browser, so rotation and returning cannot launch it again. */
+    @Synchronized
+    fun consumeWeb(request: WebRequest): Boolean {
+        if (_pendingWeb.value?.id != request.id) return false
+        _pendingWeb.value = null
+        return (request.owner == null || request.owner == currentOwner) &&
+            clock() - request.requestedAt in 0..LIFETIME_MS
+    }
+
+    /** A request queued before sign-in binds once; changing an established owner drops it. */
+    @Synchronized
+    fun accountChanged(userId: String?) {
+        if (currentOwner != null && currentOwner != userId) clear()
+        currentOwner = userId
+        if (userId != null) {
+            if (_route.value != null && routeOwner == null) routeOwner = userId
+            _pendingWeb.value?.takeIf { it.owner == null }?.let { _pendingWeb.value = it.copy(owner = userId) }
+        }
+    }
+
+    @Synchronized
+    fun clear() {
+        _route.value = null
+        _pendingWeb.value = null
+        routeOwner = null
+    }
+
     /**
      * Taken by the navigation host; false if another request replaced it
      * meanwhile, or it waited too long and is gone.
      */
+    @Synchronized
     fun consume(route: String): Boolean =
-        _route.compareAndSet(route, null) && clock() - openedAt <= LIFETIME_MS
+        _route.compareAndSet(route, null) && (routeOwner == null || routeOwner == currentOwner) &&
+            clock() - openedAt in 0..LIFETIME_MS
 
     /**
      * The first run has just ended: a link to the guide that waited behind it
@@ -58,6 +108,7 @@ class PendingNavigation(private val clock: () -> Long = System::currentTimeMilli
             AppScreen.SUBSCRIPTION -> Routes.Subscription
             AppScreen.SETTINGS -> Routes.Settings
             AppScreen.NOTIFICATIONS -> Routes.settings(Routes.SectionNotifications)
+            AppScreen.INBOX -> Routes.Inbox
             AppScreen.TEMPLATES -> Routes.Templates
             AppScreen.PROFILE -> Routes.Profile
             AppScreen.KEYBOARD, AppScreen.PERMISSIONS -> Routes.Permissions

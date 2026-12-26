@@ -289,6 +289,8 @@ data class ServerFeaturesDto(
     val installations: Boolean = false,
     /** The server can actually deliver pushes (FCM is configured). */
     @SerialName("push_notifications") val pushNotifications: Boolean = false,
+    /** Account history is available even when Android notification permission is denied. */
+    @SerialName("notification_inbox") val notificationInbox: Boolean = false,
     /** `preferred_language` on `/me` (read and update). */
     @SerialName("preferred_language") val preferredLanguage: Boolean = false,
     /** `POST /api/v1/ai/reports`: a user can report a reply or a message the AI wrote. */

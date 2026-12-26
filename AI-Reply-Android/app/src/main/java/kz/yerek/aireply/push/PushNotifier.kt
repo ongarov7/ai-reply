@@ -7,6 +7,8 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -63,7 +65,8 @@ object PushNotifier {
         payload: PushPayload,
         data: Map<String, String>,
         title: String?,
-        body: String?
+        body: String?,
+        image: Bitmap? = null
     ): Boolean {
         if (title.isNullOrBlank() && body.isNullOrBlank()) return false
         val manager = NotificationManagerCompat.from(context)
@@ -77,15 +80,24 @@ object PushNotifier {
         NotificationChannels.ensure(context, localized)
 
         val tag = payload.notificationId ?: return false
-        val notification = NotificationCompat.Builder(context, payload.channelId)
+        val tap = tapIntent(context, payload, data)
+        val builder = NotificationCompat.Builder(context, payload.channelId)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title?.trim())
             .setContentText(body?.trim())
             .setStyle(NotificationCompat.BigTextStyle().bigText(body?.trim()))
             .setPriority(if (payload.isImportant) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
-            .setContentIntent(tapIntent(context, tag, data))
-            .build()
+            .setOnlyAlertOnce(true)
+            .setContentIntent(tap)
+        if (image != null) {
+            builder.setLargeIcon(image)
+                .setStyle(NotificationCompat.BigPictureStyle().bigPicture(image).setSummaryText(body?.trim()))
+        }
+        payload.button?.let { button ->
+            builder.addAction(0, localized.getString(button.labelRes), tap)
+        }
+        val notification = builder.build()
 
         return try {
             manager.notify(tag, NOTIFICATION_ID, notification)
@@ -102,16 +114,31 @@ object PushNotifier {
      * of tap the same way. The request code is per notification: PendingIntents
      * that differ only in extras would otherwise be one and the same.
      */
-    private fun tapIntent(context: Context, tag: String, data: Map<String, String>): PendingIntent {
+    internal fun tapIntent(context: Context, payload: PushPayload, data: Map<String, String>): PendingIntent {
+        val tag = requireNotNull(payload.notificationId)
         val intent = (context.packageManager.getLaunchIntentForPackage(context.packageName)
             ?: Intent(context, MainActivity::class.java))
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        data.forEach { (key, value) -> intent.putExtra(key, value) }
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            .setData(Uri.parse(PushNotificationIdentity.tapUri(tag, payload.deliveryId)))
+        PushPayload.KEYS.forEach { key -> data[key]?.let { intent.putExtra(key, it) } }
         return PendingIntent.getActivity(
             context,
             tag.hashCode(),
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+    }
+
+    fun isShowing(context: Context, notificationId: String): Boolean =
+        context.getSystemService(NotificationManager::class.java)?.activeNotifications
+            ?.any { it.tag == notificationId && it.id == NOTIFICATION_ID } == true
+
+    fun cancel(context: Context, notificationId: String) {
+        NotificationManagerCompat.from(context).cancel(notificationId, NOTIFICATION_ID)
+    }
+
+    /** Neither the notification shade nor a delayed artwork update may retain another owner's push. */
+    fun cancelAll(context: Context) {
+        NotificationManagerCompat.from(context).cancelAll()
     }
 }

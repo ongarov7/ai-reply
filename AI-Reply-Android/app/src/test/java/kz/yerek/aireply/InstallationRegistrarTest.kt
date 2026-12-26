@@ -166,6 +166,37 @@ class InstallationRegistrarTest {
     }
 
     @Test
+    fun `a delayed registration response cannot adopt the old owner's preferences`() = runBlocking {
+        store.accountUserId = "first-account"
+        val session = SimpleSession(signedIn = true)
+        var notifications = 0
+        val registrar = InstallationRegistrar(api, session, store, { request }, { true }, idle, { now },
+            InstallationRegistrar.Listener { _, _ -> notifications++ })
+        api.answer = { request, _ ->
+            store.accountUserId = "second-account"
+            InstallationResponse(installationId = request.installationId, attached = true,
+                preferences = mapOf("marketing" to true))
+        }
+        assertEquals(Outcome.Disabled, registrar.syncOnce())
+        assertEquals(0, notifications)
+        assertNull(store.lastSyncFingerprint)
+    }
+
+    @Test
+    fun `account replaced while obtaining authentication cannot dispatch old registration`() = runBlocking {
+        store.accountUserId = "first-account"
+        val session = object : SessionAuth {
+            override val isSignedIn = true
+            override suspend fun <T> authenticated(work: suspend (String) -> T): T {
+                store.accountUserId = "second-account"
+                return work("second-account-token")
+            }
+        }
+        assertEquals(Outcome.Disabled, registrar(session).syncOnce())
+        assertTrue(api.calls.isEmpty())
+    }
+
+    @Test
     fun `a sign-out after a sign-in whose answer was lost still registers anonymously`() = runBlocking {
         val session = SimpleSession(signedIn = false, token = "t1")
         val registrar = registrar(session)

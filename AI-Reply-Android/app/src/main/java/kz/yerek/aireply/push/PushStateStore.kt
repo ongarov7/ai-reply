@@ -131,6 +131,16 @@ class PushStateStore internal constructor(private val prefs: SharedPreferences) 
         prefs.edit().putBoolean(promptKey(userId), dismissed).apply()
     }
 
+    /** Persist before dispatch: recreation, a repeated delivery and process restart consume one tap once. */
+    @Synchronized
+    fun consumeNotificationTap(notificationId: String, deliveryId: String?): Boolean {
+        val key = "${notificationId}:${deliveryId.orEmpty()}"
+        val previous = prefs.getString(KEY_OPENED, null).orEmpty().split('\n').filter(String::isNotEmpty)
+        if (key in previous) return false
+        prefs.edit().putString(KEY_OPENED, (previous.takeLast(127) + key).joinToString("\n")).apply()
+        return true
+    }
+
     private fun promptKey(userId: String?): String =
         if (userId == null) KEY_PROMPT_DISMISSED else "$KEY_PROMPT_DISMISSED.$userId"
 
@@ -157,5 +167,6 @@ class PushStateStore internal constructor(private val prefs: SharedPreferences) 
         private const val KEY_PERMISSION_BLOCKED = "permission.permanentlyDenied"
         private const val KEY_PERMISSION_DENIED_ONCE = "permission.deniedOnce"
         private const val KEY_PROMPT_DISMISSED = "prompt.dismissed"
+        private const val KEY_OPENED = "notification.consumedTaps"
     }
 }

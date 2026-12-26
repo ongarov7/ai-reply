@@ -53,6 +53,7 @@ fun AppScreen(
     actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {},
     scrollable: Boolean = true,
     bottomBar: (@Composable () -> Unit)? = null,
+    leadingIcon: (@Composable () -> Unit)? = null,
     content: @Composable (PaddingValues) -> Unit
 ) {
     // A short window with an IME can be smaller than the two bars combined.
@@ -72,7 +73,9 @@ fun AppScreen(
                 )
             },
             navigationIcon = {
-                if (onBack != null) {
+                if (leadingIcon != null) {
+                    leadingIcon()
+                } else if (onBack != null) {
                     IconButton(onClick = onBack) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,

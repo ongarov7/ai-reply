@@ -28,9 +28,10 @@ object Routes {
     const val Purchase = "purchase"
     /** «Чат с оператором». */
     const val Support = "support"
+    const val Inbox = "inbox"
 
     /** DEBUG builds: the screens that can be opened before sign-in for a review (see MainActivity). */
-    val Reviewable = setOf(Home, Settings, Compose, Permissions, PasteHelp, VideoTutorial, KeyboardSetup, Profile, Templates, WorkingHours, Subscription, Purchase, Support)
+    val Reviewable = setOf(Home, Settings, Compose, Permissions, PasteHelp, VideoTutorial, KeyboardSetup, Profile, Templates, WorkingHours, Subscription, Purchase, Support, Inbox)
 
     fun templateEditor(id: String) = "$TemplateEditor/$id"
     const val TemplateEditorPattern = "$TemplateEditor/{id}"
