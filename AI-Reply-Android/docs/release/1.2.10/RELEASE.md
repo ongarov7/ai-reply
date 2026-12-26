@@ -99,19 +99,20 @@ tracks, store listings, app details and availability remained unchanged.
 The service account also received a 403 when trying to save a draft. Its
 uncommitted temporary edit was discarded.
 
-### Saved in the owner's Play Console on 26 December 2026
+### Owner requested review on 26 December 2026
 
-**Production 1.2.10 (14) was saved for review. The owner retained the final
-submission step.** The publishing overview showed one unsent change for a
-full rollout. Automated pre-submission checks were still running at handoff.
-The published version was 1.2.8 (12).
+**The owner submitted the production change for 1.2.10 (14).** At 07:28 UTC
+the publishing overview listed the release under “Изменения на проверке”
+with a full rollout. Google Play was still checking for common issues. The
+Console indicated it would automatically forward the release for review if
+the checks passed. Approval and publication remain unconfirmed. The last
+published version was 1.2.8 (12).
 
 The release uses code 14 from the bundle library, with the ReTrace mapping
 attached and both en-US and ru-RU notes accepted. The rollout is set to
 100% across all existing target countries. Managed publishing remains off.
 The release editor showed no blocking errors, no newly unsupported devices
-and one recommendation to upload native debug symbols. The owner can use
-the saved change in the publishing overview without another upload.
+and one recommendation to upload native debug symbols.
 
 ### Data safety check
 
