@@ -95,16 +95,23 @@ No prior review was cancelled. There is no review decision on version 14.
 A separate library-only transaction succeeded. An independent fresh read of
 the saved bundle list confirmed code 14 with the exact SHA-256 above. All
 tracks, store listings, app details and availability remained unchanged.
-Use the existing code 14 from the Play bundle library for this release.
-Do not re-upload it or allocate another code for the same binary.
 
-Saving a separate production draft with code 12 retained also returned 403.
-The temporary draft edit was discarded. **Code 14 is in the library only.
-It is not a saved track draft, submitted for review or published.** The
-owner or a user with production release permission must select it from the
-library, check the current Data safety form and submit with en-US and ru-RU
-notes. Keep the existing countries, full rollout and publishing mode. Check
-for an intervening review before submitting.
+The service account also received a 403 when trying to save a draft. Its
+uncommitted temporary edit was discarded.
+
+### Saved in the owner's Play Console on 26 December 2026
+
+**Production 1.2.10 (14) was saved for review. The owner retained the final
+submission step.** The publishing overview showed one unsent change for a
+full rollout. Automated pre-submission checks were still running at handoff.
+The published version was 1.2.8 (12).
+
+The release uses code 14 from the bundle library, with the ReTrace mapping
+attached and both en-US and ru-RU notes accepted. The rollout is set to
+100% across all existing target countries. Managed publishing remains off.
+The release editor showed no blocking errors, no newly unsupported devices
+and one recommendation to upload native debug symbols. The owner can use
+the saved change in the publishing overview without another upload.
 
 ### Data safety check
 
