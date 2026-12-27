@@ -9,7 +9,7 @@ What changes for review, and what still has to be done by hand in App Store Conn
 | 5.1.2(i): disclose third-party AI and get explicit permission | First-use screen on the watch names OpenAI, with Allow and Not now, before anything is recorded. It can be withdrawn on the watch. |
 | 5.1.1: purpose string | `NSMicrophoneUsageDescription` in the watch app, in en, ru, kk and uz, names OpenAI |
 | In-app disclosure | `legal.consent.ai` and `settings.privacy.body` mention the Apple Watch microphone |
-| Privacy policy | `/privacy` in all four languages has an Apple Watch paragraph (`legal_texts.go`). **Needs a backend deploy.** |
+| Privacy policy | `/privacy` in all four languages has an Apple Watch paragraph (`legal_texts.go`). It was reworded on 2026-12-27 for the one-tap flow: the text goes to the keyboard at once, and a keyboard opened within a minute reads the copied message. **Needs a backend deploy.** |
 | Privacy manifest | New `AIReplyWatch/PrivacyInfo.xcprivacy`; `NSPrivacyCollectedDataTypeAudioData` added to the iPhone app's manifest |
 | 4.4.1: keyboards | The keyboard works without a watch and without Full Access as before. It never presses Send |
 | Copied message on the watch | Read only by the AI Reply keyboard on screen, after the user opens a persona on the watch; iOS's own Allow Paste prompt applies. Disclosed in the policy and in Settings ▸ Privacy. Goes to the watch over WatchConnectivity, not to the server |
@@ -40,12 +40,12 @@ AI Reply includes a watchOS companion that lets the user dictate an instruction 
 How to test
 1. Sign in with the demo account above and enable the AI Reply keyboard with Full Access.
 2. In any messaging app copy a message, focus the text field and switch to the AI Reply keyboard.
-3. Open AI Reply on the paired Apple Watch and choose a persona (Friend, Client, Colleague, Partner or a custom one). The watch shows the copied message; iOS may ask on the iPhone to allow the paste. Tap Speak, say what the reply should contain and tap Stop, or tap a quick reply such as Politely.
-4. Review the recognised text on the watch and tap Send.
-5. The generated reply appears in the text field. The app never sends a message; the user reviews it and sends it.
+3. Open AI Reply on the paired Apple Watch and tap Speak. Say what the reply should contain. The recording ends by itself when you stop speaking; Done ends it at once. iOS may ask on the iPhone to allow the paste.
+4. The generated reply appears in the text field. The app never sends a message; the user reviews it and sends it.
+5. Optional: choose a persona (Friend, Client, Colleague, Partner or a custom one) to see the copied message on the watch and to use a quick reply such as Politely. In the watch app's Settings, "Review before sending" shows the recognised text first.
 
 Microphone and third-party AI
-The microphone is used only between Speak and Stop, after a user tap. Before the first recording the watch shows a screen stating that the recording is sent through the iPhone and the AI Reply server to OpenAI (USA) to be turned into text, and asks for permission. The user can decline and type instead, and can withdraw permission on the watch. AI Reply does not store the audio or the transcript.
+The microphone is used only after a user tap on Speak, until the user stops speaking, taps Done or cancels, and for 40 seconds at most. Before the first recording the watch shows a screen stating that the recording is sent through the iPhone and the AI Reply server to OpenAI (USA) to be turned into text, and asks for permission. The user can decline and type instead, and can withdraw permission on the watch. AI Reply does not store the audio or the transcript.
 
 Copied message
 When the user opens a persona on the watch, the AI Reply keyboard open on the iPhone reads the copied message, as it does for a tap on Reply, and shows it on the watch, so the user sees what is being answered. iOS's own paste permission prompt applies. The text goes from the iPhone to the watch over WatchConnectivity and is not sent to the AI Reply server unless the user then sends an instruction.
