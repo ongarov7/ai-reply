@@ -17116,25 +17116,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "That is iOS protecting what you copied. Tap Allow Paste, or go to Settings ▸ Reply AI ▸ Paste from Other Apps and choose Allow to stop being asked."
+            "value" : "That is iOS protecting what you copied. Tap Allow Paste, or go to Settings ▸ Reply AI ▸ Paste from Other Apps and choose Allow to stop being asked. iOS may not hand over a message copied long ago at all: copy it again right before you speak."
           }
         },
         "kk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Осылай iOS көшірілгенді қорғайды. «Қоюға рұқсат беру» түймесін басыңыз немесе сұрақ шықпауы үшін Баптаулар ▸ Reply AI ▸ Басқа қолданбалардан қою бөлімінде «Рұқсат беру» таңдаңыз."
+            "value" : "Осылай iOS көшірілгенді қорғайды. «Қоюға рұқсат беру» түймесін басыңыз немесе сұрақ шықпауы үшін «Реттеулер» ▸ Reply AI ▸ «Басқа қолданбалардан көшіріп қою» бөлімінде «Рұқсат бар» таңдаңыз. Бұрын көшірілген хабарламаны iOS мүлде бермеуі мүмкін: сөйлер алдында оны қайта көшіріңіз."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Так iOS защищает скопированное. Нажмите «Разрешить вставку» или откройте Настройки ▸ Reply AI ▸ Вставка из других приложений и выберите «Разрешить», чтобы вопрос больше не появлялся."
+            "value" : "Так iOS защищает скопированное. Нажмите «Разрешить вставку» или откройте «Настройки» ▸ Reply AI ▸ «Вставка из других приложений» и выберите «Разрешать», чтобы вопрос больше не появлялся. Сообщение, скопированное давно, iOS может не отдать совсем: скопируйте его ещё раз прямо перед тем, как говорить."
           }
         },
         "uz" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iOS nusxalangan matnni shunday himoya qiladi. «Joylashga ruxsat berish»ni bosing yoki savol chiqmasligi uchun Sozlamalar ▸ Reply AI ▸ Boshqa ilovalardan joylash bo‘limida «Ruxsat berish»ni tanlang."
+            "value" : "iOS nusxalangan matnni shunday himoya qiladi. «Joylashga ruxsat berish»ni bosing yoki savol chiqmasligi uchun Settings ▸ Reply AI ▸ Paste from Other Apps bo‘limida Allow’ni tanlang. Ancha oldin nusxalangan xabarni iOS umuman bermasligi mumkin: gapirishdan oldin uni qayta nusxalang."
           }
         }
       }
@@ -17377,25 +17377,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reply to a copied message, write a new one, rewrite, shorten or expand"
+            "value" : "Reply to a copied message or write a new one, with your personas and quick replies"
           }
         },
         "kk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Көшірілгенге жауап, жаңа хабарлама, қайта жазу, қысқарту немесе кеңейту"
+            "value" : "Көшірілгенге жауап немесе жаңа хабарлама, өз персоналарыңызбен және жылдам жауаптармен"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ответ на скопированное, новое сообщение, переписать, сократить или расширить"
+            "value" : "Ответ на скопированное или новое сообщение, с вашими персонами и быстрыми ответами"
           }
         },
         "uz" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nusxalanganga javob, yangi xabar, qayta yozish, qisqartirish yoki kengaytirish"
+            "value" : "Nusxalanganga javob yoki yangi xabar, o‘z personalaringiz va tezkor javoblar bilan"
           }
         }
       }
