@@ -12,7 +12,7 @@ What changes for review, and what still has to be done by hand in App Store Conn
 | Privacy policy | `/privacy` in all four languages has an Apple Watch paragraph (`legal_texts.go`). It was reworded on 2026-12-27 for the one-tap flow: the text goes to the keyboard at once, and a keyboard opened within a minute reads the copied message. **Needs a backend deploy.** |
 | Privacy manifest | New `AIReplyWatch/PrivacyInfo.xcprivacy`; `NSPrivacyCollectedDataTypeAudioData` added to the iPhone app's manifest |
 | 4.4.1: keyboards | The keyboard works without a watch and without Full Access as before. It never presses Send |
-| Copied message on the watch | Read only by the AI Reply keyboard on screen, after the user opens a persona on the watch; iOS's own Allow Paste prompt applies. Disclosed in the policy and in Settings ▸ Privacy. Goes to the watch over WatchConnectivity, not to the server |
+| Copied message | Read only by the Reply AI keyboard on screen, when the user asks for a reply on the watch (Speak, a quick reply) or opens a persona there, which shows it on the watch; iOS's own Allow Paste prompt applies. Disclosed in the policy and in Settings ▸ Privacy. Goes to the watch over WatchConnectivity, not to the server |
 
 The privacy policy version was not raised, on purpose. Raising `legal.PrivacyVersion` makes
 every user accept the terms again, and this feature has its own permission screen at the point
@@ -35,20 +35,20 @@ paired watch.
 ```text
 Apple Watch companion (optional feature)
 
-AI Reply includes a watchOS companion that lets the user dictate an instruction for the AI Reply keyboard. The app works fully without an Apple Watch.
+Reply AI includes a watchOS companion that lets the user dictate an instruction for the Reply AI keyboard. The app works fully without an Apple Watch.
 
 How to test
-1. Sign in with the demo account above and enable the AI Reply keyboard with Full Access.
-2. In any messaging app copy a message, focus the text field and switch to the AI Reply keyboard.
-3. Open AI Reply on the paired Apple Watch and tap Speak. Say what the reply should contain. The recording ends by itself when you stop speaking; Done ends it at once. iOS may ask on the iPhone to allow the paste.
+1. Sign in with the demo account above and enable the Reply AI keyboard with Full Access.
+2. In any messaging app copy a message, focus the text field and switch to the Reply AI keyboard.
+3. Open Reply AI on the paired Apple Watch and tap Speak. Say what the reply should contain. The recording ends by itself when you stop speaking; Done ends it at once. iOS may ask on the iPhone to allow the paste.
 4. The generated reply appears in the text field. The app never sends a message; the user reviews it and sends it.
 5. Optional: choose a persona (Friend, Client, Colleague, Partner or a custom one) to see the copied message on the watch and to use a quick reply such as Politely. In the watch app's Settings, "Review before sending" shows the recognised text first.
 
 Microphone and third-party AI
-The microphone is used only after a user tap on Speak, until the user stops speaking, taps Done or cancels, and for 40 seconds at most. Before the first recording the watch shows a screen stating that the recording is sent through the iPhone and the AI Reply server to OpenAI (USA) to be turned into text, and asks for permission. The user can decline and type instead, and can withdraw permission on the watch. AI Reply does not store the audio or the transcript.
+The microphone is used only after a user tap on Speak, until the user stops speaking, taps Done or cancels, and for 40 seconds at most. Before the first recording the watch shows a screen stating that the recording is sent through the iPhone and the Reply AI server to OpenAI (USA) to be turned into text, and asks for permission. The user can decline and type instead, and can withdraw permission on the watch. Reply AI does not store the audio or the transcript.
 
 Copied message
-When the user opens a persona on the watch, the AI Reply keyboard open on the iPhone reads the copied message, as it does for a tap on Reply, and shows it on the watch, so the user sees what is being answered. iOS's own paste permission prompt applies. The text goes from the iPhone to the watch over WatchConnectivity and is not sent to the AI Reply server unless the user then sends an instruction.
+When the user says an instruction on the watch, or opens a persona there, the Reply AI keyboard open on the iPhone reads the copied message, as it does for a tap on Reply: to answer it and, on a persona's screen, to show on the watch what is being answered. iOS's own paste permission prompt applies. What the watch shows goes from the iPhone over WatchConnectivity and is not sent to the Reply AI server unless the user then sends an instruction.
 
 The Apple Watch app has no account of its own and uses the iPhone app's session.
 

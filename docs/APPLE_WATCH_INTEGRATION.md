@@ -1,6 +1,6 @@
 # Apple Watch integration
 
-Voice instructions on Apple Watch for the AI Reply keyboard: the user speaks on the
+Voice instructions on Apple Watch for the Reply AI keyboard: the user speaks on the
 wrist, and the reply appears in the keyboard on the iPhone, inside the messaging app.
 
 Status of each part is in [Verification](#verification). Nothing below claims more
@@ -207,7 +207,7 @@ the instruction for a new message.
 
 A typed instruction over the limit is refused, never cut (280 for a reply, the published limit
 for a new message). A dictated one has a dictated turn's room (`AILimits.voiceInstructionCharacters`,
-as from AI Reply Voice on the iPhone) and, past that, is cut at a word by the phone
+as from Reply AI Voice on the iPhone) and, past that, is cut at a word by the phone
 (`WatchCompanionCore.fitted`): it must not end in "too long" on a wrist with nothing to edit on.
 
 Quota, plans and packs are the server's existing rules, because the requests are the existing
@@ -251,7 +251,7 @@ is never ended by itself. "Stop after a pause" is a switch in the watch's Settin
   seconds at most, in the foreground only.
 - Delivery times are not guaranteed by Apple.
 - A keyboard cannot read another app's chat, or know which conversation is open.
-- iOS may show "Allow Paste" when the keyboard reads the copied message. Settings ▸ AI Reply ▸
+- iOS may show "Allow Paste" when the keyboard reads the copied message. Settings ▸ Reply AI ▸
   Paste from Other Apps ▸ Allow removes it.
 - iOS refuses a keyboard a copy that is too old, with nobody asked and whatever that setting
   says. Seen in the iOS 27 simulator's pasteboard log (`CopiedTooFarInPast`, "Paste denied
