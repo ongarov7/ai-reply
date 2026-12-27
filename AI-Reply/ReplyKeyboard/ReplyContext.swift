@@ -19,8 +19,14 @@ final class ContextTextProvider {
     /// - Note: CLIPBOARD PRIVACY. The clipboard is touched ONLY from inside this
     ///   call, and this call only ever runs as the direct result of a user
     ///   gesture: opening the composer from a persona chip, tapping Paste
-    ///   inside it, or "Reply to copied" in Create. There is no polling, no timer, no read on appearance, no
-    ///   read on regeneration and no background access. The acquired text is
+    ///   inside it, "Reply to copied" in Create, a tap on the Watch Voice
+    ///   control or on Generate in its strip, or what the user just asked
+    ///   for on Apple Watch (`WatchVoiceCoordinator`): a persona's screen
+    ///   there, which shows the copied message, or an instruction confirmed
+    ///   at most a minute before, read once as it starts in the keyboard on
+    ///   screen. There is no polling, no timer, no read on appearance
+    ///   without such an instruction, no read on regeneration and no
+    ///   background access. The acquired text is
     ///   then held in the session and reused, so a second generation never
     ///   touches the pasteboard again.
     func acquire(proxy: UITextDocumentProxy, hasFullAccess: Bool) -> Result<ReplyContext, AIReplyError> {
