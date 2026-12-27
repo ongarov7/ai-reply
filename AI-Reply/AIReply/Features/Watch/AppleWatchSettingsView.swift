@@ -143,7 +143,7 @@ struct AppleWatchGuideView: View {
 
     private static let steps: [LocalizedStringKey] = [
         "watchGuide.1", "watchGuide.2", "watchGuide.3", "watchGuide.4", "watchGuide.5", "watchGuide.6", "watchGuide.7",
-        "watchGuide.8", "watchGuide.9", "watchGuide.10", "watchGuide.11", "watchGuide.12", "watchGuide.13", "watchGuide.14"
+        "watchGuide.8", "watchGuide.9", "watchGuide.10", "watchGuide.11", "watchGuide.12", "watchGuide.13"
     ]
 
     var body: some View {

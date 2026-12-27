@@ -110,15 +110,17 @@ final class WatchVoiceLocalizationTests: XCTestCase {
         }
     }
 
-    /// The guide has fourteen steps and the screen lists them by number.
+    /// The guide has thirteen steps and the screen lists them by number.
+    /// Nothing is tapped between Speak and the reply in the field.
     func testTheGuideIsComplete() throws {
         let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("AIReply/Resources/Localizable.xcstrings")
         let object = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any]
         let strings = try XCTUnwrap(object?["strings"] as? [String: Any])
-        for step in 1...14 {
+        for step in 1...13 {
             XCTAssertNotNil(strings["watchGuide.\(step)"], "step \(step)")
         }
+        XCTAssertNil(strings["watchGuide.14"], "a step the screen does not list")
         for topic in ["install", "unavailable", "bluetooth", "keyboard", "fullAccess", "field", "internet", "language", "paste"] {
             XCTAssertNotNil(strings["watchHelp.\(topic)"], topic)
             XCTAssertNotNil(strings["watchHelp.\(topic).body"], topic)

@@ -16362,25 +16362,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Say what the reply should say, then tap Stop."
+            "value" : "Say what the reply should say. The recording ends by itself when you stop speaking."
           }
         },
         "kk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Жауапта не болуы керегін айтып, «Тоқтату» түймесін басыңыз."
+            "value" : "Жауапта не болуы керегін айтыңыз. Сөйлеп болғаныңызда жазба өзі аяқталады."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Скажите, что должно быть в ответе, и нажмите «Стоп»."
+            "value" : "Скажите, что должно быть в ответе. Запись закончится сама, когда вы замолчите."
           }
         },
         "uz" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Javobda nima bo‘lishi kerakligini ayting va «To‘xtatish»ni bosing."
+            "value" : "Javobda nima bo‘lishi kerakligini ayting. Gapirib bo‘lganingizda yozuv o‘zi tugaydi."
           }
         }
       }
@@ -16391,59 +16391,30 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Check the text and tap Send."
+            "value" : "Wait a moment: the reply appears in the message field by itself."
           }
         },
         "kk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Мәтінді тексеріп, «Жіберу» түймесін басыңыз."
+            "value" : "Сәл күтіңіз: жауап хабарлама өрісінде өзі пайда болады."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Проверьте текст и нажмите «Отправить»."
+            "value" : "Подождите немного: ответ сам появится в поле сообщения."
           }
         },
         "uz" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Matnni tekshiring va «Yuborish»ni bosing."
+            "value" : "Biroz kuting: javob xabar maydonida o‘zi paydo bo‘ladi."
           }
         }
       }
     },
     "watchGuide.13" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wait a moment while Reply AI writes the message."
-          }
-        },
-        "kk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reply AI хабарлама жазғанша сәл күтіңіз."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Подождите, пока Reply AI напишет сообщение."
-          }
-        },
-        "uz" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reply AI xabarni yozguncha biroz kuting."
-          }
-        }
-      }
-    },
-    "watchGuide.14" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -16797,25 +16768,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tap the message field so the Reply AI keyboard is on screen. An instruction sent without it waits on the iPhone for a few minutes; the reply then comes with Insert Response."
+            "value" : "Tap the message field so the Reply AI keyboard is on screen. An instruction sent without it waits on the iPhone for a few minutes. Open the keyboard within a minute and the reply appears by itself; later, tap Generate in the keyboard."
           }
         },
         "kk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reply AI пернетақтасы экранға шығуы үшін хабарлама өрісін басыңыз. Онсыз жіберілген нұсқау iPhone-да бірнеше минут күтеді, ал жауап «Жауапты кірістіру» батырмасымен келеді."
+            "value" : "Reply AI пернетақтасы экранға шығуы үшін хабарлама өрісін басыңыз. Онсыз жіберілген нұсқау iPhone-да бірнеше минут күтеді. Пернетақтаны бір минут ішінде ашсаңыз, жауап өзі шығады; кейінірек пернетақтадағы «Жасау» батырмасын басыңыз."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Нажмите на поле сообщения, чтобы на экране была клавиатура Reply AI. Указание, отправленное без неё, несколько минут ждёт на iPhone, а ответ придёт с кнопкой «Вставить ответ»."
+            "value" : "Нажмите на поле сообщения, чтобы на экране была клавиатура Reply AI. Указание, отправленное без неё, несколько минут ждёт на iPhone. Откройте клавиатуру в течение минуты, и ответ появится сам; позже нажмите в клавиатуре «Создать»."
           }
         },
         "uz" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reply AI klaviaturasi ekranga chiqishi uchun xabar maydonini bosing. Usiz yuborilgan ko‘rsatma iPhone’da bir necha daqiqa kutadi, javob esa «Javobni kiritish» tugmasi bilan keladi."
+            "value" : "Reply AI klaviaturasi ekranga chiqishi uchun xabar maydonini bosing. Usiz yuborilgan ko‘rsatma iPhone’da bir necha daqiqa kutadi. Klaviaturani bir daqiqa ichida ochsangiz, javob o‘zi chiqadi; keyinroq klaviaturadagi «Yaratish»ni bosing."
           }
         }
       }
@@ -17261,25 +17232,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The reply goes into the field by itself only when it is the same empty field you started in. Otherwise the keyboard offers Insert Response. Reply AI never presses Send."
+            "value" : "The reply goes into the field by itself only when it is the field you started in and it is empty, or holds only the previous reply, which the new one replaces. Otherwise the keyboard offers Insert Response. Reply AI never presses Send."
           }
         },
         "kk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Жауап тек сіз бастаған бос өріс болса ғана өзі кірістіріледі. Әйтпесе пернетақта «Жауапты кірістіру» батырмасын ұсынады. Reply AI ешқашан «Жіберу» батырмасын баспайды."
+            "value" : "Жауап тек сіз бастаған өріс болса және ол бос не онда тек алдыңғы жауап тұрса ғана өзі кірістіріледі: жаңа жауап алдыңғысын алмастырады. Әйтпесе пернетақта «Жауапты кірістіру» батырмасын ұсынады. Reply AI ешқашан «Жіберу» батырмасын баспайды."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ответ вставляется сам, только если это то же пустое поле, в котором вы начали. Иначе клавиатура предложит «Вставить ответ». Reply AI никогда не нажимает «Отправить»."
+            "value" : "Ответ вставляется сам, только если это то же поле, в котором вы начали, и оно пустое или в нём только прошлый ответ: новый его заменит. Иначе клавиатура предложит «Вставить ответ». Reply AI никогда не нажимает «Отправить»."
           }
         },
         "uz" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Javob faqat siz boshlagan bo‘sh maydon bo‘lsagina o‘zi kiritiladi. Aks holda klaviatura «Javobni kiritish» tugmasini taklif qiladi. Reply AI hech qachon «Yuborish»ni bosmaydi."
+            "value" : "Javob faqat siz boshlagan maydon bo‘lsa va u bo‘sh bo‘lsa yoki unda faqat oldingi javob tursa o‘zi kiritiladi: yangi javob oldingisining o‘rnini oladi. Aks holda klaviatura «Javobni kiritish» tugmasini taklif qiladi. Reply AI hech qachon «Yuborish»ni bosmaydi."
           }
         }
       }
@@ -17725,25 +17696,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The watch asks for the microphone the first time you tap Speak, and records only between Speak and Stop. Through your iPhone the recording goes to the Reply AI server and OpenAI to be turned into text; it is not stored. Your Apple Watch is not a separate device on your plan: it works through this iPhone."
+            "value" : "The watch asks for the microphone the first time you tap Speak, and records only from that tap until you stop speaking or tap Done. Through your iPhone the recording goes to the Reply AI server and OpenAI to be turned into text; it is not stored. Your Apple Watch is not a separate device on your plan: it works through this iPhone."
           }
         },
         "kk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сағат «Сөйлеу» батырмасын алғаш басқанда микрофонға рұқсат сұрайды және тек «Сөйлеу» мен «Тоқтату» аралығында жазады. Жазба iPhone арқылы мәтінге айналу үшін Reply AI серверіне және OpenAI-ға жіберіледі, сақталмайды. Apple Watch тарифте бөлек құрылғы болып есептелмейді: ол осы iPhone арқылы жұмыс істейді."
+            "value" : "Сағат «Сөйлеу» батырмасын алғаш басқанда микрофонға рұқсат сұрайды және тек сол басудан бастап сіз сөйлеп болғанша не «Дайын» батырмасын басқанша жазады. Жазба iPhone арқылы мәтінге айналу үшін Reply AI серверіне және OpenAI-ға жіберіледі, сақталмайды. Apple Watch тарифте бөлек құрылғы болып есептелмейді: ол осы iPhone арқылы жұмыс істейді."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Часы спросят разрешение на микрофон при первом нажатии «Говорить» и записывают только между «Говорить» и «Стоп». Через iPhone запись идёт на сервер Reply AI и в OpenAI, чтобы превратиться в текст, и не сохраняется. Apple Watch не считается отдельным устройством тарифа: часы работают через этот iPhone."
+            "value" : "Часы спросят разрешение на микрофон при первом нажатии «Говорить» и записывают только от этого нажатия до тех пор, пока вы не замолчите или не нажмёте «Готово». Через iPhone запись идёт на сервер Reply AI и в OpenAI, чтобы превратиться в текст, и не сохраняется. Apple Watch не считается отдельным устройством тарифа: часы работают через этот iPhone."
           }
         },
         "uz" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Soat «Gapirish»ni birinchi bosganingizda mikrofonga ruxsat so‘raydi va faqat «Gapirish» bilan «To‘xtatish» orasida yozib oladi. Yozuv iPhone orqali matnga aylantirish uchun Reply AI serveriga va OpenAI’ga yuboriladi va saqlanmaydi. Apple Watch tarifda alohida qurilma hisoblanmaydi: u shu iPhone orqali ishlaydi."
+            "value" : "Soat «Gapirish»ni birinchi bosganingizda mikrofonga ruxsat so‘raydi va faqat shu bosishdan boshlab gapirib bo‘lguningizcha yoki «Tayyor»ni bosguningizcha yozib oladi. Yozuv iPhone orqali matnga aylantirish uchun Reply AI serveriga va OpenAI’ga yuboriladi va saqlanmaydi. Apple Watch tarifda alohida qurilma hisoblanmaydi: u shu iPhone orqali ishlaydi."
           }
         }
       }
