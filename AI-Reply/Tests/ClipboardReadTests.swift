@@ -41,15 +41,17 @@ final class ClipboardReadTests: XCTestCase {
     // MARK: Words
 
     /// Every language says iOS refused it, names the setting the way iOS
-    /// names it there, and offers typing instead.
+    /// names it there, and offers typing instead. It says to copy the
+    /// message again first: iOS also refuses a copy that is too old, whatever
+    /// the setting says, and a new copy is the one thing that always works.
     func testRefusedPasteSaysWhereToAllowIt() {
         // The option labels are iOS's own (PSSystemPolicy PASTE_BETWEEN_APPS_ALLOW):
         // «Разрешать», «Рұқсат бар».
         let expected: [AppLanguage: [String]] = [
-            .english: [Self.pasteSettingPath[.english]!, "Allow", "type"],
-            .russian: [Self.pasteSettingPath[.russian]!, "«Разрешать»", "вручную"],
-            .kazakh: [Self.pasteSettingPath[.kazakh]!, "«Рұқсат бар»", "қолмен"],
-            .uzbek: [Self.pasteSettingPath[.uzbek]!, "Allow", "qo\u{02BB}lda"]
+            .english: [Self.pasteSettingPath[.english]!, "Allow", "type", "Copy the message again"],
+            .russian: [Self.pasteSettingPath[.russian]!, "«Разрешать»", "вручную", "Скопируйте сообщение ещё раз"],
+            .kazakh: [Self.pasteSettingPath[.kazakh]!, "«Рұқсат бар»", "қолмен", "қайта көшіріңіз"],
+            .uzbek: [Self.pasteSettingPath[.uzbek]!, "Allow", "qo\u{02BB}lda", "qayta nusxalang"]
         ]
         let english = AIReplyStrings.forLanguage(.english)
         for language in AppLanguage.allCases {
