@@ -39,6 +39,10 @@ enum WatchVoiceStrip: Equatable, Sendable {
 protocol WatchVoiceHost: AnyObject {
     var watchHasFullAccess: Bool { get }
     var watchComposerState: WatchComposerState { get }
+    /// A stamp of what the composer holds: the same for as long as nobody
+    /// changes anything in it, and never the text itself. It tells what a
+    /// command left there from the user's own work.
+    var watchComposerStamp: Int { get }
     /// The host field right now, read from the proxy.
     func watchInsertContext(sessionID: String) -> WatchInsertContext
     /// The existing reader: selection first, then the copied text.
@@ -54,12 +58,16 @@ protocol WatchVoiceHost: AnyObject {
     /// Opens the reply composer with the instruction and an empty message.
     func watchOpenReplyForTypedMessage(instruction: String, command: WatchVoiceCommand)
     func watchCancelGeneration()
-    /// `textDocumentProxy.insertText`, and nothing more.
-    func watchInsert(_ text: String)
+    /// `textDocumentProxy.insertText`, and nothing more. With `own`, the
+    /// field holds exactly that answer of this keyboard's, ending at the
+    /// caret (`WatchInsertPolicy` checked): it is taken back first.
+    func watchInsert(_ text: String, replacing own: String?)
     /// Shows a saved text in the composer, with Insert.
     func watchShow(_ saved: WatchVoiceOutcome)
     /// The composer's session is no longer needed; the keyboard is off screen.
     func watchDiscardComposer()
+    /// Closes the composer on screen, as its X does.
+    func watchCloseComposer()
     func watchUIDidChange(_ ui: WatchVoiceUI)
 }
 
@@ -73,10 +81,22 @@ protocol WatchVoiceHost: AnyObject {
 /// WHAT IT GUARANTEES, and the tests pin:
 /// * a command is started at most once, by one keyboard (`store.claim`);
 /// * text reaches a host field at most once (`.inserted` marker);
-/// * automatic insert happens only if `WatchInsertPolicy` verifies the field;
-///   anything else is saved for a manual "Insert Response";
-/// * a command arriving with no keyboard for it never spends a reply or reads
-///   the clipboard by itself: the user taps Generate first.
+/// * automatic insert happens only if `WatchInsertPolicy` verifies the field:
+///   it is empty, or holds nothing but this keyboard's own last answer, which
+///   the new one then replaces. Anything else is saved for a manual "Insert
+///   Response";
+/// * a command the user confirmed on the watch moments ago starts in the
+///   keyboard on screen, or in the one that opens within
+///   `WatchVoice.liveCommandWindow`: nothing more is tapped. An older one
+///   never spends a reply or reads the clipboard by itself: the user taps
+///   Generate first;
+/// * the last thing asked on the watch is the one that runs. What was asked
+///   before it and never reached a field - an answer waiting for Insert, a
+///   command waiting for a tap, an error or a card it left in the composer
+///   that nobody touched - gives way to it;
+/// * a copied message iOS will not hand over without asking the user is
+///   treated as not copied: what was said is then written as a new message,
+///   as with an empty clipboard, instead of ending in a card on the phone.
 ///
 /// EFFICIENCY. Nothing here runs on a keystroke. It listens to a Darwin
 /// notification while on screen. The only timer is a two-second re-read while
@@ -88,6 +108,10 @@ final class WatchVoiceCoordinator {
     /// How long Watch Voice waits after the user taps its control.
     static let waitLimit: TimeInterval = 3 * 60
     static let waitInterval: TimeInterval = 2
+    /// A read of the clipboard that iOS asks the user about returns only
+    /// with their answer, and nobody answers faster than this. A refusal
+    /// that comes sooner was made with nobody asked.
+    static let fastestAnswer: TimeInterval = 0.3
 
     weak var host: WatchVoiceHost?
 
@@ -105,6 +129,9 @@ final class WatchVoiceCoordinator {
     private(set) var isVisible = false
 
     private var link: WatchLinkSnapshot?
+    /// The session could not be written because no paired watch was on
+    /// record. It is, as soon as one is.
+    private var sessionAwaitsLink = false
     private var observer: AnyObject?
     private var waitTask: Task<Void, Never>?
     private var waitWasConnected = false
@@ -112,6 +139,8 @@ final class WatchVoiceCoordinator {
     private var armedMessage: Result<ReplyContext, AIReplyError>?
     /// The pasteboard as it was then: something copied since is read anew.
     private var armedChangeCount = 0
+    /// How long that read took: whether iOS asked the user (`whatWasCopied`).
+    private var armedReadTime: TimeInterval = 0
 
     /// The copied message as read for a persona's screen on the watch, kept
     /// so a command sent from that screen answers exactly what it showed.
@@ -132,6 +161,23 @@ final class WatchVoiceCoordinator {
         let kind: WatchVoiceOutcome.Kind
     }
 
+    /// The answer this keyboard typed last, and the document it went into.
+    /// Asked again from the watch, the next answer takes its place while the
+    /// field still holds exactly this. In memory only.
+    private struct Placed {
+        let documentID: UUID
+        let text: String
+    }
+    private var placed: Placed?
+
+    /// The stamp of what a command left in the composer without an answer:
+    /// its error, or the card that asks for the message iOS would not hand
+    /// over. While the composer still has this stamp, nobody has touched it
+    /// and it is not the user's work: asked again on the watch, it gives way
+    /// (`showsRemains`). It is kept while the keyboard is away, as the
+    /// composer is, so that it gives way when both are back.
+    private var remains: Int?
+
     /// The command being generated. May outlive the keyboard being on screen.
     private var active: Active?
     /// A command's text is in the composer and not inserted yet.
@@ -147,8 +193,13 @@ final class WatchVoiceCoordinator {
         store: WatchVoiceStore = .shared,
         settings: SharedSettings = .shared,
         limits: @escaping () -> WatchVoiceRouter.Limits = {
-            WatchVoiceRouter.Limits(replyInstruction: ReplyInstruction.maximumCharacters,
-                                    composeInstruction: AILimits.current.instructionCharacters)
+            let dictated = AILimits.voiceInstructionCharacters()
+            return WatchVoiceRouter.Limits(
+                replyInstruction: ReplyInstruction.maximumCharacters,
+                composeInstruction: AILimits.current.instructionCharacters,
+                dictatedReplyInstruction: ReplyInstruction.maximumCharacters(
+                    serverLimit: dictated, reservesLanguageRule: ReplyInstruction.appendsLanguageRule, voice: true),
+                dictatedComposeInstruction: dictated)
         },
         now: @escaping @Sendable () -> Date = { Date() },
         post: @escaping @Sendable (WatchVoiceSignal) -> Void = { $0.post() },
@@ -190,8 +241,9 @@ final class WatchVoiceCoordinator {
     ///
     /// A request on its way is stopped and the command given back: iOS may
     /// make a new keyboard for the next appearance, and the answer must not
-    /// land in one nobody holds. The next keyboard offers it again, and runs
-    /// it with the same key, so the server does not charge twice.
+    /// land in one nobody holds. The next keyboard takes it up again - by
+    /// itself while it is fresh, on a tap after that - and runs it with the
+    /// same key, so the server does not charge twice.
     func keyboardWillDisappear() {
         guard isVisible else { return }
         isVisible = false
@@ -242,6 +294,7 @@ final class WatchVoiceCoordinator {
             hasFullAccess: host?.watchHasFullAccess ?? false
         )
         session = next
+        sessionAwaitsLink = false
         publish(next)
     }
 
@@ -260,12 +313,24 @@ final class WatchVoiceCoordinator {
         guard host?.watchHasFullAccess == true else { return }
         let store = self.store
         let post = self.post
-        Task.detached(priority: .utility) {
+        Task.detached(priority: .utility) { [weak self] in
             // Without a paired watch nobody will ever read this.
-            guard store.readLink()?.isPaired == true else { return }
+            guard store.readLink()?.isPaired == true else {
+                await self?.sessionWasNotPublished(session)
+                return
+            }
             store.writeSession(session)
             post(.session)
         }
+    }
+
+    /// The app writes the link down the first time the watch talks to it,
+    /// which can be after this keyboard appeared: the very first dictation.
+    /// The session is published then (`apply`), so that the phone does not
+    /// tell the watch that no keyboard is open.
+    private func sessionWasNotPublished(_ unpublished: WatchKeyboardSession) {
+        guard unpublished.isActive, session?.id == unpublished.id else { return }
+        sessionAwaitsLink = true
     }
 
     // MARK: Reading the store
@@ -304,6 +369,10 @@ final class WatchVoiceCoordinator {
 
     private func apply(_ state: StoreState) {
         link = state.link
+        if sessionAwaitsLink, link?.isPaired == true, let session {
+            sessionAwaitsLink = false
+            publish(session)
+        }
         answerPreview(state.previewAsk)
         let stamp = now()
         if let running = active, store.has(.cancelled, for: running.command.id) {
@@ -316,31 +385,74 @@ final class WatchVoiceCoordinator {
         }
         // The text in the composer is not also offered in the strip.
         saved = state.saved.first { $0.id != awaitingInsert }
-        if active == nil, awaitingInsert == nil {
-            // One meant for this keyboard goes first; one held back only
-            // because the composer was busy is tried again.
-            let candidate = state.pending.first { $0.targetSessionID == session?.id }
-                ?? held.flatMap { current in state.pending.first { $0.id == current.id } }
-                ?? state.pending.first
-            if let candidate { accept(candidate) }
+        if active == nil {
+            if let fresh = state.pending.last(where: { startsByItself($0) }) {
+                makeWay(for: fresh, pending: state.pending, saved: state.saved)
+                start(fresh, bindsField: true)
+            } else if awaitingInsert == nil {
+                // It waits for the user's tap. One meant for this keyboard
+                // goes first; the one already offered stays the one offered.
+                let waiting = state.pending.first { $0.targetSessionID == session?.id }
+                    ?? held.flatMap { current in state.pending.first { $0.id == current.id } }
+                    ?? state.pending.first
+                if let waiting { held = waiting }
+            }
         }
         publishUI()
     }
 
     // MARK: Commands
 
-    private func accept(_ command: WatchVoiceCommand) {
-        guard let host, let session else { return }
-        // Meant for this keyboard, just confirmed, and the user is free:
-        // start. Otherwise it waits for their tap - it was never asked for
-        // here and now.
+    /// Just confirmed on the watch, and the user is free: it starts, in
+    /// the keyboard on screen. An older one waits for their tap - it was
+    /// never asked for here and now.
+    ///
+    /// Which keyboard the phone saw as the command arrived
+    /// (`targetSessionID`) is not asked. Only one keyboard is on screen at a
+    /// time, and the one on record can be gone: killed with its app, it
+    /// never said goodbye, and a command bound to it would wait for a tap
+    /// in the very keyboard the user opened to get the answer.
+    private func startsByItself(_ command: WatchVoiceCommand) -> Bool {
+        guard let host, session != nil else { return false }
         let isLive = now().timeIntervalSince(command.createdAt) <= WatchVoice.liveCommandWindow
-        guard isLive, command.targetSessionID == session.id, answersPreview(command),
-              host.watchComposerState != .busy, host.watchHasFullAccess else {
-            held = command
-            return
+        // What an earlier command left on screen is not the user's work:
+        // asked again, it gives way.
+        let isFree = awaitingInsert != nil || showsRemains || host.watchComposerState != .busy
+        return isLive && answersPreview(command) && isFree && host.watchHasFullAccess
+    }
+
+    /// The composer shows what a command left in it, and nothing else: no
+    /// message typed in, no word changed, no request started from it.
+    private var showsRemains: Bool {
+        guard let remains, let host, host.watchComposerState == .busy else { return false }
+        return host.watchComposerStamp == remains
+    }
+
+    /// The last thing asked on the watch is the one wanted. What was asked
+    /// before it and never reached a field is over: an answer waiting for
+    /// Insert, in the composer or the strip, what an earlier command left in
+    /// the composer, and commands not started yet.
+    private func makeWay(for fresh: WatchVoiceCommand, pending: [WatchVoiceCommand], saved results: [WatchVoiceOutcome]) {
+        let shown = awaitingInsert
+        if let shown {
+            awaitingInsert = nil
+            finish(shown, status: .dismissed)
+            host?.watchCloseComposer()
+        } else if showsRemains {
+            // Its command has been answered for already: failed, on the watch.
+            host?.watchCloseComposer()
         }
-        start(command, bindsField: true)
+        remains = nil
+        for result in results where result.id != shown {
+            finish(result.id, status: .dismissed)
+        }
+        for older in pending where older.id != fresh.id && older.createdAt <= fresh.createdAt {
+            // Claimed, so that no keyboard starts it after all.
+            store.create(.claimed, for: older.id)
+            finish(older.id, status: .dismissed)
+        }
+        held = nil
+        saved = nil
     }
 
     private func start(_ command: WatchVoiceCommand, bindsField: Bool) {
@@ -357,6 +469,7 @@ final class WatchVoiceCoordinator {
         }
         held = nil
         notice = nil
+        remains = nil
         write(command.id, status: .received)
 
         let composer = host.watchComposerState
@@ -369,11 +482,13 @@ final class WatchVoiceCoordinator {
             } else if case .replyDraft(let context?) = composer {
                 copied = .success(context)
             } else if let armedMessage, host.watchPasteboardChangeCount == armedChangeCount {
-                copied = armedMessage
+                copied = whatWasCopied(armedMessage, readIn: armedReadTime, for: command)
             } else {
                 // The one read of the clipboard for this command: the user
                 // just confirmed "reply to the copied message" on the watch.
-                copied = host.watchReadCopiedMessage()
+                let asked = now()
+                let read = host.watchReadCopiedMessage()
+                copied = whatWasCopied(read, readIn: now().timeIntervalSince(asked), for: command)
             }
         } else if command.options.mode.editsExistingText {
             existing = host.watchExistingText()
@@ -391,6 +506,7 @@ final class WatchVoiceCoordinator {
             write(command.id, status: .failed, failure: .copiedMessageUnreadable)
             store.removeCommand(command.id)
             host.watchOpenReplyForTypedMessage(instruction: instruction, command: command)
+            remains = host.watchComposerStamp
             publishUI()
         case .reply, .compose:
             let kind: WatchVoiceOutcome.Kind
@@ -402,6 +518,29 @@ final class WatchVoiceCoordinator {
             publishUI()
             host.watchStart(plan, command: command)
         }
+    }
+
+    /// What a read of the clipboard means for a command that answers what
+    /// is copied.
+    ///
+    /// iOS refuses a keyboard the clipboard with nobody asked when "Paste
+    /// from Other Apps" is set to Don't Allow, and when the copy is old: in
+    /// the iOS 27 simulator, anything copied more than about a quarter of an
+    /// hour before, whatever that setting says. Such a copy is rarely the
+    /// message being answered, and almost every clipboard holds one. So a
+    /// refusal that came at once is "nothing copied": what was said is
+    /// written as a new message, where it used to end in a card on the phone.
+    ///
+    /// A refusal the user gave to iOS's question stays a refusal. So does one
+    /// for a quick reply, which only says how to answer and has nothing to
+    /// write without the message.
+    private func whatWasCopied(_ read: Result<ReplyContext, AIReplyError>, readIn time: TimeInterval,
+                               for command: WatchVoiceCommand) -> Result<ReplyContext, AIReplyError> {
+        guard case .failure(.pasteDenied) = read, time < Self.fastestAnswer else { return read }
+        let isQuickReply = WatchQuickReply.allCases.contains {
+            $0.instruction(in: command.instructionLanguage) == command.instruction
+        }
+        return isQuickReply ? read : .failure(.noSourceMessage)
     }
 
     /// The request started by `watchStart` is over, however it went.
@@ -417,6 +556,7 @@ final class WatchVoiceCoordinator {
             // The composer shows it, with Retry where that can work.
             write(id, status: .failed, failure: WatchVoiceFailure(error), failureLimit: limit(of: error))
             store.removeCommand(id)
+            remains = isVisible ? host?.watchComposerStamp : nil
         case .success(let text):
             if store.has(.cancelled, for: id) {
                 // Taken back on the watch while it was being written.
@@ -432,19 +572,28 @@ final class WatchVoiceCoordinator {
     private func deliver(_ text: String, _ finished: Active) {
         let id = finished.command.id
         let current = isVisible ? session.flatMap { session in host?.watchInsertContext(sessionID: session.id) } : nil
+        let own = placed.flatMap { $0.documentID == current?.documentID ? $0.text : nil }
         let decision = WatchInsertPolicy.decide(
             isAutoInsertEnabled: settings.watchAutoInsertEnabled,
             bound: finished.bound,
             current: current,
-            alreadyInserted: store.has(.inserted, for: id)
+            alreadyInserted: store.has(.inserted, for: id),
+            ownAnswer: own
         )
-        if decision == .automatic, store.create(.inserted, for: id) {
+        #if DEBUG
+        // Why an answer did or did not go in by itself: the first question
+        // on a real phone. No text, only the verdict.
+        NSLog("[WatchVoice] answer of %d characters: %@", text.count, String(describing: decision))
+        #endif
+        if decision == .automatic || decision == .replacingOwnAnswer, store.create(.inserted, for: id) {
             finish(id, status: .inserted)
-            host?.watchInsert(text)
+            placed = current?.documentID.map { Placed(documentID: $0, text: text) }
+            host?.watchInsert(text, replacing: decision == .replacingOwnAnswer ? own : nil)
             return
         }
         // Saved first: the keyboard can be gone a moment from now.
-        write(id, status: .ready, text: text, instruction: finished.command.instruction, kind: finished.kind)
+        write(id, status: .ready, text: text, instruction: finished.command.instruction, kind: finished.kind,
+              isDictated: finished.command.isDictated)
         store.removeCommand(id)
         if isVisible {
             awaitingInsert = id
@@ -455,8 +604,17 @@ final class WatchVoiceCoordinator {
 
     // MARK: From the composer
 
-    /// Insert in the composer: the text the user saw, edits included.
-    func composerDidInsert() {
+    /// An answer was typed into the host field: Insert in the composer (the
+    /// text the user saw, edits included), or a command's automatic insert.
+    /// `text` is what was typed, with the space before it when it was added
+    /// to what the field already held - which then never matches the field.
+    func composerDidInsert(_ text: String) {
+        remains = nil
+        if isVisible, let session, let document = host?.watchInsertContext(sessionID: session.id).documentID {
+            placed = Placed(documentID: document, text: text)
+        } else {
+            placed = nil
+        }
         guard let id = awaitingInsert else { return }
         awaitingInsert = nil
         store.create(.inserted, for: id)
@@ -467,6 +625,7 @@ final class WatchVoiceCoordinator {
     /// The composer closed. A command that started it is over; one held
     /// back while it was open can go now.
     func composerDidClose() {
+        remains = nil
         if let id = awaitingInsert {
             awaitingInsert = nil
             finish(id, status: .dismissed)
@@ -558,7 +717,9 @@ final class WatchVoiceCoordinator {
         case .appNotInstalled:
             notice = .installWatchApp
         case .appNotOpen, .connected:
+            let asked = now()
             armedMessage = host.watchReadCopiedMessage()
+            armedReadTime = now().timeIntervalSince(asked)
             armedChangeCount = host.watchPasteboardChangeCount
             startWaiting()
         case .unsupported, .activating, .notPaired, .none:
@@ -612,6 +773,7 @@ final class WatchVoiceCoordinator {
     /// command's. Clearing it stops its request without telling anyone, so
     /// the command is closed here.
     func composerReplaced() {
+        remains = nil
         guard awaitingInsert != nil || active != nil else { return }
         if let id = awaitingInsert {
             awaitingInsert = nil
@@ -639,7 +801,7 @@ final class WatchVoiceCoordinator {
         }
         saved = nil
         finish(result.id, status: .inserted)
-        host.watchInsert(text)
+        host.watchInsert(text, replacing: nil)
         publishUI()
     }
 
@@ -682,12 +844,12 @@ final class WatchVoiceCoordinator {
 
     private func write(_ id: String, status: WatchVoiceDeliveryStatus, failure: WatchVoiceFailure? = nil,
                        failureLimit: Int? = nil, text: String? = nil, instruction: String? = nil,
-                       kind: WatchVoiceOutcome.Kind? = nil) {
+                       kind: WatchVoiceOutcome.Kind? = nil, isDictated: Bool? = nil) {
         let stamp = now()
         store.write(WatchVoiceOutcome(id: id, status: status, updatedAt: stamp,
                                       expiresAt: stamp.addingTimeInterval(WatchVoice.resultLifetime),
                                       failure: failure, failureLimit: failureLimit,
-                                      text: text, instruction: instruction, kind: kind))
+                                      text: text, instruction: instruction, kind: kind, isDictated: isDictated))
         post(.outcome)
     }
 

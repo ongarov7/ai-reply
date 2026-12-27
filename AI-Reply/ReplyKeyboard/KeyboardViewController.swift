@@ -1080,7 +1080,7 @@ final class KeyboardViewController: UIInputViewController {
     private func finishInsert(_ text: String) {
         textDocumentProxy.insertText(text)
         lastHostMutation = Date.timeIntervalSinceReferenceDate
-        watchVoice.composerDidInsert()
+        watchVoice.composerDidInsert(text)
         if reviewedVoiceRequestID != nil {
             voiceAssistant.didInsert(requestID: reviewedVoiceRequestID, text: text)
         }
@@ -1813,6 +1813,24 @@ extension KeyboardViewController: WatchVoiceHost {
         return .idle
     }
 
+    var watchComposerStamp: Int {
+        var stamp = Hasher()
+        if let compose = composeCoordinator.session {
+            stamp.combine("compose")
+            stamp.combine(compose.instruction)
+            stamp.combine(compose.flow.drafts.count)
+            stamp.combine(compose.flow.isGenerating)
+        } else if let reply = replyCoordinator.session {
+            stamp.combine("reply")
+            stamp.combine(replyCoordinator.isSuspended)
+            stamp.combine(reply.sourceMessage)
+            stamp.combine(reply.instruction)
+            stamp.combine(reply.flow.drafts.count)
+            stamp.combine(reply.flow.isGenerating)
+        }
+        return stamp.finalize()
+    }
+
     func watchInsertContext(sessionID: String) -> WatchInsertContext {
         WatchInsertContext(
             sessionID: sessionID,
@@ -1859,7 +1877,7 @@ extension KeyboardViewController: WatchVoiceHost {
         case .compose(let compose):
             replyCoordinator.clear()
             composeCoordinator.startFromWatch(instruction: compose.instruction, inputLanguage: compose.inputLanguage,
-                                              actionID: command.id)
+                                              actionID: command.id, isVoice: compose.isVoice)
             // Also when it was refused before any request: the panel says why.
             if composeCoordinator.isActive { showComposePanel() }
         case .needsCopiedMessage, .refused:
@@ -1873,6 +1891,7 @@ extension KeyboardViewController: WatchVoiceHost {
         var reply = ReplySession(sourceMessage: "", source: nil, template: template)
         let options = command.options
         reply.instruction = WatchVoiceInstruction.forReply(instruction, options: options, spokenIn: command.instructionLanguage)
+        reply.isVoice = command.isDictated == true
         // What was chosen on the watch, kept for when the message is typed in.
         reply.watch = WatchRequestOverrides(
             length: options.length.map { $0 == .short ? .short : .medium },
@@ -1888,26 +1907,50 @@ extension KeyboardViewController: WatchVoiceHost {
         composeCoordinator.cancelGeneration()
     }
 
-    func watchInsert(_ text: String) {
+    func watchInsert(_ text: String, replacing own: String?) {
+        if let own { takeBack(own) }
         finishInsert(text)
+    }
+
+    /// Deletes an answer this keyboard typed, which is all the field holds
+    /// and ends at the caret. Exactly its characters, and none before them:
+    /// what a host shows of a field is not always all of it. A host that
+    /// counts an emoji in parts leaves the start of the answer behind, which
+    /// one more look finds. A look that shows the answer whole is stale, and
+    /// is not acted on.
+    private func takeBack(_ own: String) {
+        var count = own.count
+        var rounds = 0
+        while count > 0, rounds < 3 {
+            for _ in 0..<count { textDocumentProxy.deleteBackward() }
+            rounds += 1
+            let left = textDocumentProxy.documentContextBeforeInput ?? ""
+            count = !left.isEmpty && left.count < own.count && own.hasPrefix(left) ? left.count : 0
+        }
+        lastHostMutation = Date.timeIntervalSinceReferenceDate
     }
 
     func watchShow(_ saved: WatchVoiceOutcome) {
         guard let text = saved.text else { return }
         let instruction = saved.instruction ?? ""
+        let isVoice = saved.isDictated == true
         if saved.kind == .compose {
             replyCoordinator.clear()
-            composeCoordinator.showSaved(instruction: instruction, text: text)
+            composeCoordinator.showSaved(instruction: instruction, text: text, isVoice: isVoice)
             showComposePanel()
         } else {
             composeCoordinator.clear()
-            replyCoordinator.showSaved(instruction: instruction, text: text, template: watchFallbackTemplate)
+            replyCoordinator.showSaved(instruction: instruction, text: text, template: watchFallbackTemplate, isVoice: isVoice)
         }
     }
 
     func watchDiscardComposer() {
         replyCoordinator.clear()
         composeCoordinator.clear()
+    }
+
+    func watchCloseComposer() {
+        closeComposer()
     }
 
     func watchUIDidChange(_ ui: WatchVoiceUI) {
