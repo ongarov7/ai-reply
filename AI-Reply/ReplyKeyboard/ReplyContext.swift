@@ -235,6 +235,8 @@ final class ReplyFlowCoordinator {
         next.sourceMessage = plan.source
         next.source = plan.sourceKind
         next.instruction = plan.instruction
+        // Spoken into the watch: a dictated turn's room, as from AI Reply Voice.
+        next.isVoice = plan.isVoice
         next.watch = WatchRequestOverrides(length: plan.length, responseLanguage: plan.responseLanguage, actionID: actionID)
         inputLanguage = plan.inputLanguage
         session = next
@@ -244,11 +246,12 @@ final class ReplyFlowCoordinator {
     }
 
     /// A text the watch flow saved, back on screen with Insert.
-    func showSaved(instruction: String, text: String, template: ReplyTemplate) {
+    func showSaved(instruction: String, text: String, template: ReplyTemplate, isVoice: Bool = false) {
         cancelTask()
         ReplySessionParking.discard()
         var next = ReplySession(sourceMessage: "", source: nil, template: template)
         next.instruction = instruction
+        next.isVoice = isVoice
         next.flow.startGeneration()
         next.flow.receive(reply: text)
         session = next

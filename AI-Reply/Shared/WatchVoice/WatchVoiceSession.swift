@@ -119,6 +119,9 @@ private let UUID_NULL: uuid_t = (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
 
 enum WatchInsertDecision: Equatable, Sendable {
     case automatic
+    /// As `automatic`, in place of the keyboard's own last answer, which is
+    /// all the field holds: the user asked again instead of sending it.
+    case replacingOwnAnswer
     case manual(Reason)
 
     enum Reason: Equatable, Sendable {
@@ -148,11 +151,15 @@ enum WatchInsertPolicy {
     ///   - bound: the field as it was when generation started, for a command
     ///     meant for this session; nil for any other command.
     ///   - current: the field now; nil with the keyboard off screen.
+    ///   - ownAnswer: the answer this keyboard typed into this document
+    ///     last, if any. A field that holds exactly it, with the caret at
+    ///     its end, holds nothing the user wrote.
     static func decide(
         isAutoInsertEnabled: Bool,
         bound: WatchInsertContext?,
         current: WatchInsertContext?,
-        alreadyInserted: Bool
+        alreadyInserted: Bool,
+        ownAnswer: String? = nil
     ) -> WatchInsertDecision {
         guard !alreadyInserted else { return .manual(.alreadyInserted) }
         guard isAutoInsertEnabled else { return .manual(.preferenceOff) }
@@ -166,8 +173,15 @@ enum WatchInsertPolicy {
         guard current.textBeforeCaret == bound.textBeforeCaret,
               current.textAfterCaret == bound.textAfterCaret,
               current.selectedText == bound.selectedText else { return .manual(.textChanged) }
-        guard current.isFieldEmpty else { return .manual(.fieldHasText) }
-        return .automatic
+        if current.isFieldEmpty { return .automatic }
+        // Asked again on the watch instead of sending the last answer: the
+        // new one takes its place. One character typed, removed or selected,
+        // or a caret moved into it, and it is the user's text.
+        if let ownAnswer, !ownAnswer.isEmpty, current.textBeforeCaret == ownAnswer,
+           current.textAfterCaret.isEmpty, current.selectedText.isEmpty {
+            return .replacingOwnAnswer
+        }
+        return .manual(.fieldHasText)
     }
 }
 

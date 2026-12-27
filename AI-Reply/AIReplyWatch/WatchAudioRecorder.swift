@@ -9,7 +9,8 @@ struct WatchRecording: Equatable, Sendable {
     let bytes: Int
 }
 
-/// The microphone on the watch: on only between the user's two taps.
+/// The microphone on the watch: on only from the user's tap until they stop
+/// speaking, tap Done or cancel.
 ///
 /// AAC in an M4A file at 16 kHz mono, which is what the server's transcription
 /// endpoint reads, at 24 kbit/s. The hard stop at 40 seconds is the server's
@@ -39,6 +40,15 @@ final class WatchAudioRecorder {
         return lastElapsed
     }
 
+    /// How loud the microphone hears right now, in decibels relative to full
+    /// scale (0 is the loudest); nil when nothing is being recorded. Read
+    /// while recording to hear the pause that ends a dictation.
+    var level: Float? {
+        guard let recorder, recorder.isRecording else { return nil }
+        recorder.updateMeters()
+        return recorder.averagePower(forChannel: 0)
+    }
+
     /// Asks once, on the user's first tap of the microphone.
     func requestPermission() async -> Bool {
         await AVAudioApplication.requestRecordPermission()
@@ -60,6 +70,7 @@ final class WatchAudioRecorder {
             try session.setCategory(.record, mode: .default, options: [])
             try session.setActive(true)
             let recorder = try AVAudioRecorder(url: file, settings: settings)
+            recorder.isMeteringEnabled = true
             guard recorder.record(forDuration: TimeInterval(WatchVoice.maximumAudioSeconds)) else {
                 throw RecorderError.couldNotStart
             }

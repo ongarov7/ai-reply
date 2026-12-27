@@ -11,11 +11,15 @@ struct WatchReplyPlan: Equatable, Sendable {
     /// nil: the reply follows the copied message.
     var responseLanguage: ReplyLanguagePreference?
     var inputLanguage: KeyboardLanguage?
+    /// Spoken into the watch's microphone: sent as a dictated instruction.
+    var isVoice = false
 }
 
 struct WatchComposePlan: Equatable, Sendable {
     var instruction: String
     var inputLanguage: KeyboardLanguage?
+    /// Spoken into the watch's microphone: sent as a dictated instruction.
+    var isVoice = false
 }
 
 /// Which of the two existing pipelines an instruction goes through. There is
@@ -39,6 +43,10 @@ enum WatchVoiceRouter {
         var replyInstruction: Int
         /// `AILimits.current.instructionCharacters`.
         var composeInstruction: Int
+        /// The same two for an instruction spoken into the microphone, which
+        /// has the room of a dictated turn. nil: no more than a typed one.
+        var dictatedReplyInstruction: Int?
+        var dictatedComposeInstruction: Int?
     }
 
     /// - Parameters:
@@ -54,12 +62,16 @@ enum WatchVoiceRouter {
         let options = command.options
         let spoken = command.instructionLanguage
         let inputLanguage = KeyboardLanguage(rawValue: spoken.rawValue)
+        let isVoice = command.isDictated == true
+        let replyLimit = isVoice ? max(limits.replyInstruction, limits.dictatedReplyInstruction ?? 0) : limits.replyInstruction
+        let composeLimit = isVoice ? max(limits.composeInstruction, limits.dictatedComposeInstruction ?? 0)
+            : limits.composeInstruction
 
         func compose(_ instruction: String) -> WatchGenerationPlan {
-            guard fits(instruction, limits.composeInstruction) else {
-                return .refused(.instructionTooLong, limit: limits.composeInstruction)
+            guard fits(instruction, composeLimit) else {
+                return .refused(.instructionTooLong, limit: composeLimit)
             }
-            return .compose(WatchComposePlan(instruction: instruction, inputLanguage: inputLanguage))
+            return .compose(WatchComposePlan(instruction: instruction, inputLanguage: inputLanguage, isVoice: isVoice))
         }
 
         switch options.mode {
@@ -70,8 +82,8 @@ enum WatchVoiceRouter {
             switch copied {
             case .success(let context):
                 let instruction = WatchVoiceInstruction.forReply(dictated, options: options, spokenIn: spoken)
-                guard fits(instruction, limits.replyInstruction) else {
-                    return .refused(.instructionTooLong, limit: limits.replyInstruction)
+                guard fits(instruction, replyLimit) else {
+                    return .refused(.instructionTooLong, limit: replyLimit)
                 }
                 return .reply(WatchReplyPlan(
                     source: context.text,
@@ -79,7 +91,8 @@ enum WatchVoiceRouter {
                     instruction: instruction,
                     length: options.length.map(replyLength),
                     responseLanguage: options.responseLanguage.flatMap { ReplyLanguagePreference(rawValue: $0.rawValue) },
-                    inputLanguage: inputLanguage
+                    inputLanguage: inputLanguage,
+                    isVoice: isVoice
                 ))
             case .failure(.pasteDenied):
                 return .needsCopiedMessage(instruction: dictated)

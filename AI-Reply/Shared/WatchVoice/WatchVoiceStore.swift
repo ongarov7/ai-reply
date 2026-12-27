@@ -11,10 +11,14 @@ struct WatchVoiceCommand: Codable, Equatable, Identifiable, Sendable {
     let options: WatchVoiceOptions
     /// The copied message the watch showed, by its `.previewRequest`.
     let previewID: String?
-    /// The keyboard session this was meant for: the one the watch saw when
-    /// the user confirmed or, when it saw none, the one live as the phone
-    /// received it. nil when no keyboard was on screen.
+    /// The keyboard session this is for: the one on screen as the phone
+    /// received it. nil when none was, or when it arrived late: it is then
+    /// for the first keyboard to open, while it is fresh.
     let targetSessionID: String?
+    /// Spoken into the watch's microphone: it has a dictated turn's room,
+    /// like an instruction dictated on the iPhone. nil when typed, a quick
+    /// reply, or sent by an older watch.
+    let isDictated: Bool?
 
     /// Built from an envelope `WatchVoiceValidator` has passed.
     init?(envelope: WatchVoiceEnvelope, targetSessionID: String?) {
@@ -28,6 +32,7 @@ struct WatchVoiceCommand: Codable, Equatable, Identifiable, Sendable {
         self.options = options
         previewID = envelope.previewID
         self.targetSessionID = targetSessionID
+        isDictated = envelope.dictated
     }
 
     func isExpired(now: Date = Date()) -> Bool { now >= expiresAt }
@@ -73,6 +78,9 @@ struct WatchVoiceOutcome: Codable, Equatable, Identifiable, Sendable {
     /// can show what was asked.
     var instruction: String?
     var kind: Kind?
+    /// `instruction` was spoken into the watch's microphone, so a reopened
+    /// composer gives it a dictated turn's room for another version.
+    var isDictated: Bool?
 }
 
 /// The App Group side of Watch Voice: a queue the app writes and the

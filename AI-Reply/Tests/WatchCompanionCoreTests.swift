@@ -22,7 +22,8 @@ final class WatchCompanionCoreTests: XCTestCase {
         core = WatchCompanionCore(store: store,
                                   snapshot: { _ in WatchPhoneSnapshot(isSignedIn: true) },
                                   notifyKeyboard: bump,
-                                  notifyPreview: ask)
+                                  notifyPreview: ask,
+                                  dictationLimit: { 200 })
     }
 
     override func tearDownWithError() throws {
@@ -103,11 +104,13 @@ final class WatchCompanionCoreTests: XCTestCase {
 
     // MARK: Which keyboard
 
-    func testTheWatchsSessionIsTheTarget() throws {
-        _ = liveKeyboard()
-        let seen = UUID().uuidString
-        _ = core.handle(command(session: seen), now: now)
-        XCTAssertEqual(store.pendingCommands(now: now).first?.targetSessionID, seen)
+    /// What the watch last saw is often a session that is gone: a keyboard
+    /// gets a new one every time it appears, and a suspended app cannot say
+    /// so. A command for a gone session would wait for a tap.
+    func testTheKeyboardOnScreenIsTheTargetWhateverTheWatchSaw() throws {
+        let live = liveKeyboard()
+        _ = core.handle(command(session: UUID().uuidString), now: now)
+        XCTAssertEqual(store.pendingCommands(now: now).first?.targetSessionID, live.id)
     }
 
     func testWithoutOneTheKeyboardOnScreenIs() {
@@ -136,6 +139,154 @@ final class WatchCompanionCoreTests: XCTestCase {
     func testNoKeyboardMeansNoTarget() {
         _ = core.handle(command(), now: now)
         XCTAssertNil(store.pendingCommands(now: now).first?.targetSessionID)
+    }
+
+    // MARK: A dictation that goes to the keyboard by itself
+
+    /// The first part of a recording, as the watch sends it when the text is
+    /// not to be read first.
+    private func recording(commandID: String? = UUID().uuidString, options: WatchVoiceOptions? = WatchVoiceOptions(),
+                           previewID: String? = nil) -> WatchVoiceEnvelope {
+        var envelope = WatchVoiceEnvelope(requestID: UUID().uuidString, type: .transcribe, createdAt: now, source: .watch,
+                                          language: .russian, audioMilliseconds: 3_000)
+        envelope.commandID = commandID
+        envelope.options = options
+        envelope.previewID = previewID
+        return envelope
+    }
+
+    func testADictationIsHandedToTheKeyboardAsSoonAsItIsText() throws {
+        let live = liveKeyboard()
+        let request = recording()
+        XCTAssertNil(WatchVoiceValidator.problem(with: request, now: now))
+        let answer = core.transcribed("  Скажи, что занят \n", for: request, now: now)
+
+        XCTAssertEqual(answer.type, .transcript)
+        XCTAssertEqual(answer.source, .phone)
+        XCTAssertEqual(answer.requestID, request.requestID, "the watch matches it to its recording")
+        XCTAssertEqual(answer.commandID, request.commandID, "and follows the command it became")
+        XCTAssertEqual(answer.deliveryStatus, .queued)
+        XCTAssertEqual(answer.instruction, "Скажи, что занят")
+        XCTAssertNotNil(answer.phone)
+        XCTAssertEqual(notified, 1)
+
+        let queued = try XCTUnwrap(store.pendingCommands(now: now).first)
+        XCTAssertEqual(queued.id, request.commandID)
+        XCTAssertEqual(queued.instruction, "Скажи, что занят")
+        XCTAssertEqual(queued.instructionLanguage, .russian)
+        XCTAssertEqual(queued.isDictated, true, "it has a dictated turn's room")
+        XCTAssertEqual(queued.targetSessionID, live.id)
+    }
+
+    func testItCarriesWhatTheWatchChose() throws {
+        let shown = UUID().uuidString
+        let options = WatchVoiceOptions(mode: .newMessage, templateID: "client", responseLanguage: .kazakh, length: .short)
+        _ = core.transcribed("Напиши, что опаздываю", for: recording(options: options, previewID: shown), now: now)
+        let queued = try XCTUnwrap(store.pendingCommands(now: now).first)
+        XCTAssertEqual(queued.options, options)
+        XCTAssertEqual(queued.previewID, shown)
+    }
+
+    /// "Review before sending" on the watch, or a watch app from before:
+    /// the recording names no command, and the text only goes back.
+    func testAWatchThatReadsItFirstOnlyGetsTheText() {
+        let answer = core.transcribed("Скажи, что занят", for: recording(commandID: nil, options: nil), now: now)
+        XCTAssertEqual(answer.type, .transcript)
+        XCTAssertEqual(answer.instruction, "Скажи, что занят")
+        XCTAssertNil(answer.commandID)
+        XCTAssertNil(answer.deliveryStatus)
+        XCTAssertEqual(store.pendingCommands(now: now), [])
+        XCTAssertEqual(notified, 0)
+    }
+
+    func testNothingHeardQueuesNothing() {
+        let answer = core.transcribed("  \n", for: recording(), now: now)
+        XCTAssertEqual(answer.instruction, "")
+        XCTAssertNil(answer.commandID)
+        XCTAssertEqual(store.pendingCommands(now: now), [])
+        XCTAssertEqual(notified, 0)
+    }
+
+    /// Cancel on the watch while the phone is still turning the recording
+    /// into text: the text must not reach the keyboard after all.
+    func testADictationTakenBackBeforeItIsTextNeverReachesTheKeyboard() throws {
+        let request = recording()
+        let commandID = try XCTUnwrap(request.commandID)
+        XCTAssertEqual(core.handle(.request(.cancel, requestID: commandID, createdAt: now), now: now).deliveryStatus, .cancelled)
+
+        let answer = core.transcribed("Скажи, что занят", for: request, now: now)
+        XCTAssertNil(answer.commandID, "nothing for the watch to follow")
+        XCTAssertEqual(store.pendingCommands(now: now), [])
+        XCTAssertFalse(store.hasCommand(commandID))
+    }
+
+    /// The watch sent the recording again because an answer was lost.
+    func testTheSameDictationTwiceIsQueuedOnce() {
+        let request = recording()
+        _ = core.transcribed("Скажи, что занят", for: request, now: now)
+        let again = core.transcribed("Скажи, что занят", for: request, now: now)
+        XCTAssertEqual(again.commandID, request.commandID)
+        XCTAssertEqual(again.deliveryStatus, .queued)
+        XCTAssertEqual(store.pendingCommands(now: now).count, 1)
+        XCTAssertEqual(notified, 1, "the keyboard is not told twice")
+    }
+
+    /// The phone's word about the text can be lost while the wrist is down:
+    /// the watch asks after the command by the name it gave it.
+    func testTheWatchCanAskAfterTheCommandItNamed() throws {
+        let request = recording()
+        let commandID = try XCTUnwrap(request.commandID)
+        let ask = WatchVoiceEnvelope.request(.statusRequest, requestID: commandID, createdAt: now)
+        XCTAssertNil(core.handle(ask, now: now).deliveryStatus, "still being turned into text")
+        _ = core.transcribed("Скажи, что занят", for: request, now: now)
+        XCTAssertEqual(core.handle(ask, now: now).deliveryStatus, .queued)
+    }
+
+    func testAFullQueueLeavesTheTextWithTheWatch() {
+        for _ in 0..<WatchVoiceStore.maximumInbox { _ = core.handle(command(), now: now) }
+        let answer = core.transcribed("Скажи, что занят", for: recording(), now: now)
+        XCTAssertNil(answer.commandID)
+        XCTAssertEqual(answer.instruction, "Скажи, что занят", "the watch still has the words")
+    }
+
+    /// A wrist has nothing to edit a long text with, so a dictation over the
+    /// limit is cut at a word instead of ending in "too long".
+    func testADictationOverTheLimitIsCutAtAWord() throws {
+        var short = try XCTUnwrap(core)
+        short.dictationLimit = { 30 }
+        let answer = short.transcribed("Скажи, что я сегодня занят и перезвоню завтра утром", for: recording(), now: now)
+        let queued = try XCTUnwrap(store.pendingCommands(now: now).first)
+        XCTAssertEqual(queued.instruction, "Скажи, что я сегодня занят и")
+        XCTAssertEqual(answer.instruction, queued.instruction, "the watch shows what went")
+    }
+
+    func testFittingKeepsWholeWordsWhereItCan() {
+        XCTAssertEqual(WatchCompanionCore.fitted(" Скажи, что занят ", limit: 30), "Скажи, что занят")
+        XCTAssertEqual(WatchCompanionCore.fitted(String(repeating: "а", count: 50), limit: 30), String(repeating: "а", count: 30))
+        // A space near the start would lose most of the text: cut in the word.
+        XCTAssertEqual(WatchCompanionCore.fitted("Да " + String(repeating: "а", count: 50), limit: 30).unicodeScalars.count, 30)
+        XCTAssertLessThanOrEqual(WatchCompanionCore.fitted("😀 👨‍👩‍👧 " + String(repeating: "я ", count: 40), limit: 30).unicodeScalars.count, 30)
+    }
+
+    /// Room is left for what the watch's options add to the words, so a
+    /// fitted dictation is never refused as too long by the keyboard.
+    func testTheDictationLimitLeavesRoomForTheWatchsNotes() {
+        let limit = WatchCompanionCore.currentDictationLimit()
+        XCTAssertGreaterThanOrEqual(limit, 40)
+        let dictated = AILimits.voiceInstructionCharacters()
+        if dictated > 40 + WatchCompanionCore.dictationNotesReserve {
+            XCTAssertLessThanOrEqual(limit + WatchCompanionCore.dictationNotesReserve, dictated)
+        }
+        // The longest notes the watch can add, in any spoken language.
+        for language in WatchVoiceLanguage.allCases {
+            for target in WatchVoiceLanguage.allCases {
+                for length in WatchVoiceLength.allCases {
+                    let options = WatchVoiceOptions(mode: .newMessage, responseLanguage: target, length: length)
+                    let added = WatchVoiceInstruction.forCompose("я", options: options, spokenIn: language).unicodeScalars.count - 1
+                    XCTAssertLessThanOrEqual(added, WatchCompanionCore.dictationNotesReserve, "\(language) \(target) \(length)")
+                }
+            }
+        }
     }
 
     // MARK: The copied message
@@ -237,6 +388,7 @@ final class WatchCompanionCoreTests: XCTestCase {
         XCTAssertEqual(snapshot.keyboardSessionID, session.id)
         XCTAssertEqual(snapshot.keyboardHasFullAccess, true)
         XCTAssertFalse(snapshot.templates.isEmpty)
+        XCTAssertEqual(snapshot.voiceInstructionLimit, WatchCompanionCore.currentDictationLimit())
 
         let json = String(decoding: try WatchVoiceCodec.data(snapshot), as: UTF8.self).lowercased()
         for secret in ["token", "instructions", "password"] {

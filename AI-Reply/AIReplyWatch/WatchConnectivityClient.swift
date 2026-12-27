@@ -37,6 +37,12 @@ final class WatchConnectivityClient: NSObject, WCSessionDelegate, @unchecked Sen
         session.activationState == .activated && session.isReachable
     }
 
+    /// The link has been set up. Before that "not reachable" only means
+    /// "not yet": it takes a moment after the watch app opens.
+    var isActivated: Bool {
+        WCSession.isSupported() && session.activationState == .activated
+    }
+
     /// The phone's last published state, available with no connection.
     var lastPhoneSnapshot: WatchPhoneSnapshot? {
         WatchVoiceCodec.envelope(from: session.receivedApplicationContext)?.phone
@@ -138,6 +144,39 @@ final class WatchConnectivityClient: NSObject, WCSessionDelegate, @unchecked Sen
         guard let envelope = WatchVoiceCodec.envelope(from: dictionary),
               envelope.version == WatchVoice.protocolVersion else { return }
         onEvent?(.envelope(envelope))
+    }
+}
+
+/// A little more time for the watch app after the wrist goes down, to finish
+/// handing a recording to the phone. Without it watchOS may suspend the app
+/// in the middle of the upload, and the recording would wait for the next
+/// time the wrist comes up.
+///
+/// `end()` gives the time back; the system takes it back by itself too.
+final class WatchBackgroundTime: @unchecked Sendable {
+
+    private let finished = DispatchSemaphore(value: 0)
+    private let lock = NSLock()
+    private var isEnded = false
+
+    init(reason: String) {
+        ProcessInfo.processInfo.performExpiringActivity(withReason: reason) { [self] expired in
+            // First call: holds the assertion for as long as it waits here.
+            // A second one, with `expired`, says the system wants it back.
+            if expired {
+                end()
+            } else {
+                _ = finished.wait(timeout: .now() + 90)
+            }
+        }
+    }
+
+    func end() {
+        lock.lock()
+        defer { lock.unlock() }
+        guard !isEnded else { return }
+        isEnded = true
+        finished.signal()
     }
 }
 

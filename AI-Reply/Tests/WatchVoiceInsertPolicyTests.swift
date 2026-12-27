@@ -11,8 +11,9 @@ final class WatchVoiceInsertPolicyTests: XCTestCase {
     }
 
     private func decide(enabled: Bool = true, bound: WatchInsertContext?, current: WatchInsertContext?,
-                        inserted: Bool = false) -> WatchInsertDecision {
-        WatchInsertPolicy.decide(isAutoInsertEnabled: enabled, bound: bound, current: current, alreadyInserted: inserted)
+                        inserted: Bool = false, own: String? = nil) -> WatchInsertDecision {
+        WatchInsertPolicy.decide(isAutoInsertEnabled: enabled, bound: bound, current: current, alreadyInserted: inserted,
+                                 ownAnswer: own)
     }
 
     func testTheSameEmptyFieldInsertsByItself() {
@@ -60,6 +61,65 @@ final class WatchVoiceInsertPolicyTests: XCTestCase {
     func testWhatTheUserWroteIsNeverOverwrittenByItself() {
         let written = context(before: "Мой текст")
         XCTAssertEqual(decide(bound: written, current: written), .manual(.fieldHasText))
+    }
+
+    // MARK: The keyboard's own last answer
+
+    private let answer = "Сегодня занят, давайте в среду."
+
+    /// Asked again instead of sending it: the field holds nothing the user
+    /// wrote, and the new answer takes the old one's place.
+    func testAFieldHoldingOnlyTheLastAnswerIsReplaced() {
+        let field = context(before: answer)
+        XCTAssertEqual(decide(bound: field, current: field, own: answer), .replacingOwnAnswer)
+    }
+
+    func testWithNoAnswerOfItsOwnAFieldWithTextIsTheUsers() {
+        let field = context(before: answer)
+        XCTAssertEqual(decide(bound: field, current: field), .manual(.fieldHasText))
+        XCTAssertEqual(decide(bound: field, current: field, own: ""), .manual(.fieldHasText))
+    }
+
+    func testAnAnswerTheUserTouchedIsTheirText() {
+        for touched in [answer + " Спасибо", String(answer.dropLast()), "Привет. " + answer, answer + " ", answer.lowercased()] {
+            let field = context(before: touched)
+            XCTAssertEqual(decide(bound: field, current: field, own: answer), .manual(.fieldHasText), touched)
+        }
+    }
+
+    /// A caret moved into the answer, or a part of it selected, is an edit
+    /// about to happen.
+    func testAnAnswerWithTheCaretInsideOrASelectionIsTheirText() {
+        let inside = context(before: "Сегодня занят,", after: " давайте в среду.")
+        XCTAssertEqual(decide(bound: inside, current: inside, own: answer), .manual(.fieldHasText))
+
+        let atStart = context(before: "", after: answer)
+        XCTAssertEqual(decide(bound: atStart, current: atStart, own: answer), .manual(.fieldHasText))
+
+        let selected = WatchInsertContext(sessionID: "session-1", documentID: document, textBeforeCaret: answer,
+                                          textAfterCaret: "", selectedText: "среду")
+        XCTAssertEqual(decide(bound: selected, current: selected, own: answer), .manual(.fieldHasText))
+    }
+
+    /// Every other check still comes first.
+    func testReplacingNeedsEverythingAnInsertNeeds() {
+        let field = context(before: answer)
+        XCTAssertEqual(decide(enabled: false, bound: field, current: field, own: answer), .manual(.preferenceOff))
+        XCTAssertEqual(decide(bound: nil, current: field, own: answer), .manual(.notBound))
+        XCTAssertEqual(decide(bound: field, current: nil, own: answer), .manual(.keyboardNotVisible))
+        XCTAssertEqual(decide(bound: field, current: context(session: "session-2", before: answer), own: answer),
+                       .manual(.sessionChanged))
+        XCTAssertEqual(decide(bound: field, current: context(document: UUID(), before: answer), own: answer),
+                       .manual(.documentChanged))
+        XCTAssertEqual(decide(bound: field, current: field, inserted: true, own: answer), .manual(.alreadyInserted))
+        // The answer was sent while the new one was being written: the field
+        // is not what the command started in.
+        XCTAssertEqual(decide(bound: field, current: context(), own: answer), .manual(.textChanged))
+    }
+
+    /// An empty field needs no answer to replace.
+    func testAnEmptyFieldIsAPlainInsertWhateverWasTypedBefore() {
+        XCTAssertEqual(decide(bound: context(), current: context(), own: answer), .automatic)
     }
 
     /// A selection replaced by `insertText` is text the user would lose.

@@ -471,25 +471,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iOS did not allow reading the copied message. Open the keyboard on iPhone"
+            "value" : "iPhone could not read the copied message. Copy it again and repeat"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iOS не разрешила прочитать скопированное. Откройте клавиатуру на iPhone"
+            "value" : "iPhone не смог прочитать скопированное. Скопируйте сообщение ещё раз и повторите"
           }
         },
         "kk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iOS көшірілгенді оқуға рұқсат бермеді. iPhone-да пернетақтаны ашыңыз"
+            "value" : "iPhone көшірілгенді оқи алмады. Хабарламаны қайта көшіріп, қайталаңыз"
           }
         },
         "uz" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iOS nusxalanganni o‘qishga ruxsat bermadi. iPhone’da klaviaturani oching"
+            "value" : "iPhone nusxalanganni o‘qiy olmadi. Xabarni qayta nusxalab, takrorlang"
           }
         }
       }
@@ -1103,6 +1103,35 @@
         }
       }
     },
+    "watch.home.hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Say what to reply. The reply appears in the keyboard on iPhone."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скажите, что ответить. Ответ появится в клавиатуре на iPhone."
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не деп жауап беру керегін айтыңыз. Жауап iPhone-дағы пернетақтада пайда болады."
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nima deb javob berishni ayting. Javob iPhone’dagi klaviaturada paydo bo‘ladi."
+          }
+        }
+      }
+    },
     "watch.home.personasHint" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1389,6 +1418,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tinglayapman…"
+          }
+        }
+      }
+    },
+    "watch.listening.autoStop" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stops after a pause"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Остановлюсь после паузы"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кідірістен кейін тоқтайды"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pauzadan keyin to‘xtaydi"
           }
         }
       }
@@ -1921,25 +1979,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iPhone did not allow the paste. Allow it on iPhone, then tap Refresh."
+            "value" : "iPhone could not read what is copied. Copy the message again and tap Refresh, or say what to write."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iPhone не разрешил вставку. Разрешите её на iPhone и нажмите «Обновить»."
+            "value" : "iPhone не смог прочитать скопированное. Скопируйте сообщение ещё раз и нажмите «Обновить» или скажите, что написать."
           }
         },
         "kk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iPhone қоюға рұқсат бермеді. iPhone-да рұқсат беріп, «Жаңарту» түймесін басыңыз."
+            "value" : "iPhone көшірілгенді оқи алмады. Хабарламаны қайта көшіріп, «Жаңарту» түймесін басыңыз не не жазу керегін айтыңыз."
           }
         },
         "uz" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iPhone qoʻyishga ruxsat bermadi. iPhone’da ruxsat bering va «Yangilash»ni bosing."
+            "value" : "iPhone nusxalanganni oʻqiy olmadi. Xabarni qayta nusxalab, «Yangilash»ni bosing yoki nima yozishni ayting."
           }
         }
       }
@@ -2611,6 +2669,93 @@
         }
       }
     },
+    "watch.settings.autoStop" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop after a pause"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Стоп после паузы"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кідірістен кейін тоқтау"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pauzadan keyin to‘xtash"
+          }
+        }
+      }
+    },
+    "watch.settings.review" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Review before sending"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверять перед отправкой"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Жіберер алдында тексеру"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yuborishdan oldin tekshirish"
+          }
+        }
+      }
+    },
+    "watch.settings.review.footer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When off, what you say goes to the keyboard on iPhone at once."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Если выключено, сказанное сразу уходит в клавиатуру на iPhone."
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Өшірулі болса, айтқаныңыз бірден iPhone-дағы пернетақтаға жіберіледі."
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O‘chirilgan bo‘lsa, aytganingiz darhol iPhone’dagi klaviaturaga yuboriladi."
+          }
+        }
+      }
+    },
     "watch.speak" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2694,6 +2839,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Klaviatura ochiq"
+          }
+        }
+      }
+    },
+    "watch.status.openKeyboard" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the keyboard on iPhone"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Откройте клавиатуру на iPhone"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone-да пернетақтаны ашыңыз"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone’da klaviaturani oching"
           }
         }
       }

@@ -4,6 +4,13 @@ import SwiftUI
 import WatchKit
 
 /// Everything the watch app does between the microphone and "ready on iPhone".
+///
+/// THE SHORT WAY, which is the default: a tap on the microphone, the words,
+/// and nothing else. The recording ends by itself after a pause, the phone
+/// turns it into text and hands it to the keyboard at once, and the reply
+/// appears there. Reading the text first and tapping Send is a setting
+/// (`reviewsBeforeSending`), and what happens anyway when the text cannot go
+/// as it is.
 @MainActor
 @Observable
 final class WatchVoiceModel {
@@ -67,10 +74,18 @@ final class WatchVoiceModel {
             #endif
         }
     }
-    /// The instruction being reviewed. Editable before it is sent.
+    /// The instruction: being reviewed and editable before it is sent, or
+    /// on its way, for the screens that say so.
     var draft = ""
+    /// `draft` was spoken into the microphone: it has a dictated turn's room.
+    private(set) var isDraftDictated = false
     private(set) var listeningSeconds = 0
+    /// How loud the microphone hears, 0 to 1, for the listening screen.
+    private(set) var listeningLevel = 0.0
     private(set) var isReachable = false
+    /// Whether `isReachable` is an answer yet. In the first moments after
+    /// the app opens the link is simply not up, which is not "unreachable".
+    private(set) var isLinkKnown = false
     private(set) var phone: WatchPhoneSnapshot?
     private(set) var recent: RecentResult?
     private(set) var hasVoiceConsent: Bool
@@ -89,6 +104,11 @@ final class WatchVoiceModel {
     }
     var responseLanguage: WatchVoiceLanguage? { didSet { save(responseLanguage?.rawValue, Key.responseLanguage) } }
     var length: WatchVoiceLength? { didSet { save(length?.rawValue, Key.length) } }
+    /// Read the recognised text and tap Send, as the first versions did.
+    /// Off, the default: what is said goes straight to the keyboard.
+    var reviewsBeforeSending: Bool { didSet { defaults.set(reviewsBeforeSending, forKey: Key.review) } }
+    /// A dictation ends by itself after a pause. Done still ends it sooner.
+    var stopsAfterPause: Bool { didSet { defaults.set(stopsAfterPause, forKey: Key.stopsAfterPause) } }
 
     /// The app's language on the phone, which this app follows.
     var locale: Locale {
@@ -100,6 +120,9 @@ final class WatchVoiceModel {
     @ObservationIgnored private let defaults = UserDefaults.standard
 
     @ObservationIgnored private var currentRequestID: String?
+    /// The command a recording becomes on the phone, chosen here before the
+    /// text exists, so that Cancel and the status can name it.
+    @ObservationIgnored private var pendingCommandID: String?
     /// The phone acknowledged this request, so a new attempt is a new request.
     @ObservationIgnored private var wasAcknowledged = false
     @ObservationIgnored private var currentRecording: WatchRecording?
@@ -117,12 +140,22 @@ final class WatchVoiceModel {
     /// The `.previewRequest` behind what the persona's screen shows.
     @ObservationIgnored private var previewID: String?
     @ObservationIgnored private var previewTask: Task<Void, Never>?
+    /// Takes "inserted on iPhone" off the screen by itself.
+    @ObservationIgnored private var dismissTask: Task<Void, Never>?
+    @ObservationIgnored private var reachabilityTask: Task<Void, Never>?
+    /// Hears the pause that ends the recording in progress.
+    @ObservationIgnored private var silence = WatchVoiceSilenceDetector()
+    /// The dictation on its way is shown before it goes: the user asked for
+    /// that, or no voice was heard in it.
+    @ObservationIgnored private var reviewsDictation = false
 
     private enum Key {
         static let language = "watch.language"
         static let responseLanguage = "watch.responseLanguage"
         static let length = "watch.length"
         static let voiceConsent = "watch.voiceConsent"
+        static let review = "watch.reviewBeforeSending"
+        static let stopsAfterPause = "watch.stopsAfterPause"
     }
 
     init() {
@@ -133,11 +166,14 @@ final class WatchVoiceModel {
         responseLanguage = defaults.string(forKey: Key.responseLanguage).flatMap(WatchVoiceLanguage.init(rawValue:))
         length = defaults.string(forKey: Key.length).flatMap(WatchVoiceLength.init(rawValue:))
         hasVoiceConsent = defaults.string(forKey: Key.voiceConsent) == WatchVoice.voiceConsentVersion
+        reviewsBeforeSending = defaults.bool(forKey: Key.review)
+        stopsAfterPause = defaults.object(forKey: Key.stopsAfterPause) as? Bool ?? true
 
         client.onEvent = { [weak self] event in
             Task { @MainActor in self?.handle(event) }
         }
         client.start()
+        noteLink()
         #if DEBUG
         runSmokeTestIfRequested()
         #endif
@@ -150,6 +186,9 @@ final class WatchVoiceModel {
         guard CommandLine.arguments.contains("-AIReplyWatchSmokeTest") else { return }
         defaults.set(WatchVoice.voiceConsentVersion, forKey: Key.voiceConsent)
         hasVoiceConsent = true
+        // `-AIReplyWatchReview`: the text is read and sent by a tap, as the
+        // setting does. Without it a dictation goes by itself.
+        reviewsBeforeSending = CommandLine.arguments.contains("-AIReplyWatchReview")
         // Slower with `-AIReplyWatchDemo`, for screenshots of each stage.
         let pause: TimeInterval = CommandLine.arguments.contains("-AIReplyWatchDemo") ? 6 : 3
         // `-AIReplyWatchListen 20`: a longer recording, sent in several parts.
@@ -185,15 +224,21 @@ final class WatchVoiceModel {
                 try? await Task.sleep(for: .seconds(pause))
             }
             if let quick {
+                NSLog("[WatchVoice] smoke: quick %@, session %@", quick.rawValue, phone?.keyboardSessionID ?? "none")
                 useQuickReply(quick)
+                guard reviewsBeforeSending else { return }
                 try? await Task.sleep(for: .seconds(pause))
-                NSLog("[WatchVoice] smoke: quick %@, send, session %@", quick.rawValue, phone?.keyboardSessionID ?? "none")
                 send()
                 return
             }
             startListening()
             try? await Task.sleep(for: .seconds(listen))
+            NSLog("[WatchVoice] smoke: stop, session %@", phone?.keyboardSessionID ?? "none")
             stopListening()
+            // By itself from here, unless the text is to be read first. A
+            // simulator's microphone hears a room with nobody speaking.
+            reviewsDictation = reviewsBeforeSending
+            guard reviewsBeforeSending else { return }
             for _ in 0..<40 where stage != .review {
                 try? await Task.sleep(for: .milliseconds(500))
             }
@@ -217,10 +262,14 @@ final class WatchVoiceModel {
 
     // MARK: What the screen offers
 
+    /// The phone can be messaged, or the link is still coming up: only a
+    /// phone known to be out of reach is said to be.
+    var isPhoneAvailable: Bool { isReachable || !isLinkKnown }
+
     /// The microphone: the server path, unless the phone said it has none
-    /// or cannot be reached right now.
+    /// or is known to be out of reach.
     var canUseMicrophone: Bool {
-        isReachable && phone?.transcriptionAvailable != false
+        isPhoneAvailable && phone?.transcriptionAvailable != false
     }
 
     /// The personas on the keyboard's row, in its order, or the four the
@@ -248,8 +297,20 @@ final class WatchVoiceModel {
         page == .newMessage ? .newMessage : .reply
     }
 
+    /// nil on the home screen: the persona the keyboard last used.
     private var templateID: String? {
         if case .persona(let choice) = page { return choice.id }
+        return nil
+    }
+
+    private var currentOptions: WatchVoiceOptions {
+        WatchVoiceOptions(mode: mode, templateID: templateID, responseLanguage: responseLanguage, length: length)
+    }
+
+    /// The message a persona's screen shows is the one to answer, named by
+    /// the ask that fetched it.
+    private var shownPreviewID: String? {
+        if case .ready = preview, mode == .reply { return previewID }
         return nil
     }
 
@@ -346,7 +407,7 @@ final class WatchVoiceModel {
 
     // MARK: Quick replies
 
-    /// A ready-made instruction, reviewed and sent like a dictated one.
+    /// A ready-made instruction: one tap, sent like a dictated one.
     func useQuickReply(_ quick: WatchQuickReply) {
         guard stage == .ready else { return }
         didProduceInstruction(quick.instruction(in: language))
@@ -362,12 +423,13 @@ final class WatchVoiceModel {
             previewTask?.cancel()
             previewTask = nil
             // Lowering the wrist is `.inactive` and keeps recording. Only
-            // really leaving the app ends it, keeping what was said: it is
-            // still reviewed before anything is sent.
+            // really leaving the app ends it, keeping what was said: it goes
+            // on as a tap on Done would have sent it.
             if phase == .background, stage == .listening { stopListening() }
             return
         }
-        isReachable = client.isReachable
+        noteLink()
+        // Also wakes the phone's app, so a recording finds it running.
         Task { await refreshStatus() }
         resumePollingIfNeeded()
         // Back on a persona's screen: what is copied may have changed.
@@ -379,20 +441,51 @@ final class WatchVoiceModel {
     private func handle(_ event: WatchConnectivityClient.Event) {
         switch event {
         case .activated, .reachabilityChanged:
-            isReachable = client.isReachable
+            noteLink()
             if phone == nil, let snapshot = client.lastPhoneSnapshot { apply(snapshot) }
-            if isReachable { Task { await refreshStatus() } }
+            if client.isReachable { Task { await refreshStatus() } }
         case .envelope(let envelope):
             receive(envelope)
         }
+    }
+
+    /// Reads the link. "Reachable" is believed at once; "not reachable" only
+    /// after it has stayed so for a moment, because the link drops for an
+    /// instant whenever the app opens or the wrist comes up, and an error
+    /// about that would be about nothing.
+    private func noteLink() {
+        reachabilityTask?.cancel()
+        reachabilityTask = nil
+        if client.isReachable {
+            isReachable = true
+            isLinkKnown = true
+            return
+        }
+        reachabilityTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(1500))
+            guard !Task.isCancelled, let self else { return }
+            self.reachabilityTask = nil
+            self.isReachable = self.client.isReachable
+            self.isLinkKnown = self.isReachable || self.client.isActivated
+        }
+    }
+
+    /// The link to the phone, given a few seconds to come up.
+    private func waitForPhone() async -> Bool {
+        var waited: TimeInterval = 0
+        while !client.isReachable, waited < WatchVoiceDelivery.reachabilityGrace {
+            try? await Task.sleep(for: .milliseconds(250))
+            waited += 0.25
+        }
+        return client.isReachable
     }
 
     /// Asks the phone what is going on, which wakes its app if need be: the
     /// only way to learn about a keyboard on screen. Bounded by its callers.
     func refreshStatus() async {
         guard client.isReachable else { return }
-        let request = WatchVoiceEnvelope.request(.statusRequest, requestID: currentRequestID ?? WatchVoiceIdentifier.make())
-        if let reply = try? await client.request(request) { receive(reply) }
+        let id = currentRequestID ?? pendingCommandID ?? WatchVoiceIdentifier.make()
+        if let reply = try? await client.request(.request(.statusRequest, requestID: id)) { receive(reply) }
     }
 
     private func apply(_ snapshot: WatchPhoneSnapshot) {
@@ -430,27 +523,36 @@ final class WatchVoiceModel {
     /// Nothing recorded before this may leave the watch afterwards.
     func withdrawVoiceConsent() {
         if stage == .listening { cancelListening() }
-        if stage == .processing {
-            transcriptionTimeout?.cancel()
-            reset()
-        }
+        // Also takes back a dictation the phone is still turning into text.
+        if stage == .processing { cancel() }
         discardRecording()
         defaults.removeObject(forKey: Key.voiceConsent)
         hasVoiceConsent = false
     }
 
     /// The user's tap on the microphone. Nothing listens before or after.
+    ///
+    /// It does not wait for the phone: the recording starts at once, and the
+    /// link has until the last word to come up. Only a phone already known
+    /// to be out of reach stops it here, before anything is said in vain.
     func startListening() {
         guard stage == .ready || isFailed, !isStartingListening else { return }
-        guard client.isReachable else {
+        guard isPhoneAvailable else {
             fail(.phoneUnreachable)
             return
         }
         // A new recording: whatever the last request was, it is over here.
         discardRecording()
+        dismissTask?.cancel()
+        draft = ""
+        isDraftDictated = false
         currentRequestID = nil
+        pendingCommandID = nil
         statusRank = -1
         isStartingListening = true
+        // Wakes the phone's app while the user is still speaking, so that
+        // the recording finds it running.
+        Task { await refreshStatus() }
         Task {
             defer { isStartingListening = false }
             guard await recorder.requestPermission() else {
@@ -464,34 +566,67 @@ final class WatchVoiceModel {
                 return
             }
             listeningSeconds = 0
+            listeningLevel = 0
             stage = .listening
             WKInterfaceDevice.current().play(.start)
             listenTask?.cancel()
-            listenTask = Task { [weak self] in
-                while let self, self.stage == .listening, !Task.isCancelled {
-                    try? await Task.sleep(for: .milliseconds(250))
-                    guard !Task.isCancelled else { return }
-                    self.listeningSeconds = Int(self.recorder.elapsed)
-                    if !self.recorder.isRecording {
-                        // The 40-second limit: the recorder stopped by itself.
-                        self.stopListening()
-                        return
-                    }
-                }
+            listenTask = Task { await followRecording() }
+        }
+    }
+
+    /// While recording: the clock and the meter on screen, the 40-second
+    /// limit, and the pause that ends a dictation by itself.
+    private func followRecording() async {
+        silence = WatchVoiceSilenceDetector()
+        while stage == .listening, !Task.isCancelled {
+            try? await Task.sleep(for: .milliseconds(100))
+            guard !Task.isCancelled, stage == .listening else { return }
+            let elapsed = recorder.elapsed
+            let seconds = Int(elapsed)
+            if seconds != listeningSeconds { listeningSeconds = seconds }
+            guard recorder.isRecording else {
+                // The 40-second limit: the recorder stopped by itself.
+                stopListening()
+                return
+            }
+            guard let level = recorder.level else { continue }
+            #if DEBUG
+            // Every reading, for tuning the pause on a real wrist.
+            if CommandLine.arguments.contains("-AIReplyWatchLevels") {
+                NSLog("[WatchVoice] level %.1f dB at %.2f s", level, elapsed)
+            }
+            #endif
+            let meter = (WatchVoiceSilenceDetector.meter(level) * 10).rounded() / 10
+            if meter != listeningLevel { listeningLevel = meter }
+            if silence.add(level: level, at: elapsed), stopsAfterPause {
+                stopListening(byItself: true)
+                return
             }
         }
     }
 
+    /// Done, the 40-second limit, or the pause after the last word.
     func stopListening() {
+        stopListening(byItself: false)
+    }
+
+    private func stopListening(byItself: Bool) {
         guard stage == .listening else { return }
         listenTask?.cancel()
         listenTask = nil
+        #if DEBUG
+        // What the microphone heard, for tuning the pause on a real wrist.
+        NSLog("[WatchVoice] recording ends at %.1f s %@: %.1f s of speech, background %.0f dB, loudest %.0f dB",
+              recorder.elapsed, byItself ? "after a pause" : "by Done or the limit", silence.spoken,
+              silence.background ?? -160, silence.loudest ?? -160)
+        #endif
         guard let recording = recorder.stop() else {
             fail(.nothingHeard)
             return
         }
         WKInterfaceDevice.current().play(.stop)
         currentRecording = recording
+        reviewsDictation = reviewsBeforeSending || silence.heardOnlyNoise
         stage = .processing
         Task { await upload(recording) }
     }
@@ -506,22 +641,43 @@ final class WatchVoiceModel {
     /// Sends the recording in parts on the channel that wakes the phone app.
     /// Every await is followed by a check that this recording is still the
     /// one on screen: Cancel or a new recording ends it.
+    ///
+    /// Unless the text is to be read first, the recording names the command
+    /// it becomes (`pendingCommandID`): the phone hands the text to the
+    /// keyboard itself, and from the last part on nothing depends on this
+    /// app being awake - the wrist is usually on its way down by then.
     private func upload(_ recording: WatchRecording) async {
         func isCurrent() -> Bool { currentRecording?.requestID == recording.requestID && stage == .processing }
-        guard client.isReachable else {
-            fail(.phoneUnreachable)
+        // Time to hand the recording over even if the wrist goes down now.
+        let time = WatchBackgroundTime(reason: "kz.ai-reply.watch.voice-upload")
+        defer { time.end() }
+
+        guard await waitForPhone() else {
+            if isCurrent() { fail(.phoneUnreachable) }
             return
         }
+        guard isCurrent() else { return }
         guard let audio = try? Data(contentsOf: recording.file) else {
             discardRecording()
             fail(.nothingHeard)
             return
         }
+        // The same identifier on a retry, so the phone queues it once.
+        let commandID = reviewsDictation ? nil : (pendingCommandID ?? WatchVoiceIdentifier.make())
+        pendingCommandID = commandID
+        let options = currentOptions
+        let shown = shownPreviewID
+
         let parts = WatchVoiceAudioAssembly.split(audio)
         for (index, part) in parts.enumerated() {
-            let envelope = WatchVoiceEnvelope(requestID: recording.requestID, type: .transcribe, createdAt: Date(), source: .watch,
+            var envelope = WatchVoiceEnvelope(requestID: recording.requestID, type: .transcribe, createdAt: Date(), source: .watch,
                                               language: language, audioMilliseconds: recording.milliseconds,
                                               audioPart: index, audioParts: parts.count)
+            if let commandID {
+                envelope.commandID = commandID
+                envelope.options = options
+                envelope.previewID = shown
+            }
             var attempt = 1
             while true {
                 do {
@@ -556,9 +712,18 @@ final class WatchVoiceModel {
                   self.stage == .processing else { return }
             self.fail(.transcriptionFailed)
         }
+        // The phone's word about the text can be lost while the wrist is
+        // down. The state of the command it became says the same thing.
+        if commandID != nil { startPolling() }
     }
 
     private func receiveTranscript(_ envelope: WatchVoiceEnvelope) {
+        // Followed already, from the command's state: the words are still
+        // worth showing.
+        if let commandID = envelope.commandID, commandID == currentRequestID, draft.isEmpty,
+           let text = envelope.instruction {
+            draft = text
+        }
         guard envelope.requestID == currentRecording?.requestID, stage == .processing else { return }
         transcriptionTimeout?.cancel()
         if let failure = envelope.failure {
@@ -572,8 +737,33 @@ final class WatchVoiceModel {
             fail(.nothingHeard)
             return
         }
+        if let commandID = envelope.commandID, commandID == pendingCommandID, let status = envelope.deliveryStatus {
+            // Already with the keyboard: nothing to send, only to follow.
+            follow(commandID, text: text)
+            applyStatus(.status(requestID: commandID, status: status))
+            return
+        }
+        // An older phone, or one that could not queue it: the text is here,
+        // and goes the way typed text does.
         discardRecording()
-        didProduceInstruction(text)
+        pendingCommandID = nil
+        didProduceInstruction(text, dictated: true)
+    }
+
+    /// The phone queued the dictation for the keyboard: from here it is a
+    /// sent command like any other.
+    private func follow(_ commandID: String, text: String?) {
+        transcriptionTimeout?.cancel()
+        discardRecording()
+        if let text { draft = text }
+        isDraftDictated = true
+        currentRequestID = commandID
+        pendingCommandID = nil
+        wasAcknowledged = true
+        statusRank = -1
+        stage = .sending
+        WKInterfaceDevice.current().play(.success)
+        startPolling()
     }
 
     private func discardRecording() {
@@ -584,24 +774,36 @@ final class WatchVoiceModel {
         currentRecording = nil
     }
 
-    /// Text from the server, or from typing or Apple's dictation.
-    func didProduceInstruction(_ text: String) {
+    /// Text from the server, from typing or Apple's dictation, or a quick
+    /// reply. It goes to the keyboard at once. It is shown to be read first
+    /// only when the user asked for that, when the microphone heard no voice
+    /// in the recording it came from, or when it cannot go as it is.
+    func didProduceInstruction(_ text: String, dictated: Bool = false) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
+        dismissTask?.cancel()
         draft = trimmed
+        isDraftDictated = dictated
         currentRequestID = nil
         wasAcknowledged = false
         statusRank = -1
+        guard (dictated ? reviewsDictation : reviewsBeforeSending) || isDraftTooLong else {
+            send()
+            return
+        }
         stage = .review
-        // So the command names the keyboard on screen now.
+        // So the screen knows the limits in force now.
         Task { await refreshStatus() }
     }
 
     // MARK: Sending
 
-    /// The longest instruction this request can carry, when known. "Long"
-    /// adds a sentence of up to 41 characters on the iPhone.
+    /// The longest instruction this request can carry, when known. A
+    /// dictated one has a dictated turn's room, with the watch's notes
+    /// already taken off by the phone. For a typed one "Long" adds a
+    /// sentence of up to 41 characters on the iPhone.
     var instructionLimit: Int? {
+        if isDraftDictated, let limit = phone?.voiceInstructionLimit { return limit }
         guard mode == .reply, let limit = phone?.replyInstructionLimit else { return nil }
         return length == .long ? max(40, limit - 42) : limit
     }
@@ -620,16 +822,17 @@ final class WatchVoiceModel {
         currentRequestID = id
         wasAcknowledged = false
         stage = .sending
-        let options = WatchVoiceOptions(mode: mode, templateID: templateID, responseLanguage: responseLanguage, length: length)
-        // The message on screen is the one to answer, by the ask that got it.
-        var shown: String?
-        if case .ready = preview, mode == .reply { shown = previewID }
-        let envelope = WatchVoiceEnvelope.command(requestID: id, instruction: text, language: language, options: options,
-                                                  keyboardSessionID: phone?.keyboardSessionID, previewID: shown)
+        let envelope = WatchVoiceEnvelope.command(requestID: id, instruction: text, language: language, options: currentOptions,
+                                                  keyboardSessionID: phone?.keyboardSessionID, previewID: shownPreviewID,
+                                                  dictated: isDraftDictated ? true : nil)
         Task { await deliver(envelope) }
     }
 
     private func deliver(_ envelope: WatchVoiceEnvelope) async {
+        // The link may be an instant away, as when the app has just opened.
+        // A phone known to be out of reach is not waited for.
+        if !client.isReachable, !isLinkKnown { _ = await waitForPhone() }
+        guard currentRequestID == envelope.requestID else { return }
         var attempt = 1
         while client.isReachable {
             do {
@@ -663,14 +866,25 @@ final class WatchVoiceModel {
             receiveTranscript(envelope)
             return
         }
-        guard envelope.type == .statusUpdate, envelope.requestID == currentRequestID,
-              let status = envelope.deliveryStatus else { return }
+        guard envelope.type == .statusUpdate, envelope.deliveryStatus != nil else { return }
+        if stage == .processing, let pending = pendingCommandID, envelope.requestID == pending {
+            // The phone has the dictation in its queue, and its word about
+            // the text never arrived (the wrist was down): follow the command.
+            follow(pending, text: nil)
+        }
+        guard envelope.requestID == currentRequestID else { return }
         // A new instruction is being recorded or reviewed: the old one's news
         // must not take its screen away.
         switch stage {
         case .voiceConsent, .listening, .processing, .review: return
         default: break
         }
+        applyStatus(envelope)
+    }
+
+    /// Moves the screen to where the request has got to. Only ever forward.
+    private func applyStatus(_ envelope: WatchVoiceEnvelope) {
+        guard let status = envelope.deliveryStatus else { return }
         let rank = Self.rank(status)
         guard rank >= statusRank else { return }
         statusRank = rank
@@ -716,6 +930,21 @@ final class WatchVoiceModel {
         recent = RecentResult(requestID: requestID, inserted: inserted, text: nil)
         stage = .completed(inserted: inserted)
         WKInterfaceDevice.current().play(.success)
+        // Ready for the next instruction without a tap. A reply that waits
+        // for Insert on the phone stays up twice as long.
+        let delay = WatchVoiceDelivery.completedDismissDelay * (inserted ? 1 : 2)
+        dismissTask?.cancel()
+        dismissTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(delay))
+            guard !Task.isCancelled, let self, case .completed = self.stage else { return }
+            self.done()
+        }
+    }
+
+    /// The user is reading the result: it stays until they leave it.
+    func keepResultOnScreen() {
+        dismissTask?.cancel()
+        dismissTask = nil
     }
 
     private var isFailed: Bool {
@@ -732,7 +961,7 @@ final class WatchVoiceModel {
 
     // MARK: Status while waiting
 
-    /// A suspended phone app cannot push, so the watch asks - every three
+    /// A suspended phone app cannot push, so the watch asks - every two
     /// seconds, and for 45 without any news, only on screen. News starts the
     /// count again. Running out of patience invents no failure: the phone
     /// still has the request, and a Retry would pay for it twice.
@@ -773,33 +1002,42 @@ final class WatchVoiceModel {
     private var isAwaitingPhone: Bool {
         switch stage {
         case .sentToPhone, .generating, .waitingForKeyboard: return true
+        // A dictation the phone hands to the keyboard itself.
+        case .processing: return pendingCommandID != nil
         default: return false
         }
     }
 
     // MARK: The user's other buttons
 
-    /// Stops what is going on. An instruction not yet taken is taken back.
+    /// Stops what is going on. An instruction not yet taken is taken back,
+    /// and so is a dictation the phone is still turning into text: it would
+    /// otherwise reach the keyboard by itself.
     func cancel() {
-        if let id = currentRequestID, stage != .review {
-            client.cancelQueued(requestID: id)
-            let envelope = WatchVoiceEnvelope.request(.cancel, requestID: id)
-            let client = self.client
-            if client.isReachable {
-                // Not answered: queued, so the phone still hears it.
-                Task {
-                    do { _ = try await client.request(envelope) } catch { try? client.enqueue(envelope) }
-                }
-            } else {
-                try? client.enqueue(envelope)
-            }
-        }
+        var ids: [String] = []
+        if let id = currentRequestID, stage != .review { ids.append(id) }
+        if let id = pendingCommandID, !ids.contains(id) { ids.append(id) }
+        for id in ids { takeBack(id) }
         if stage == .processing {
             transcriptionTimeout?.cancel()
             discardRecording()
         }
         pollTask?.cancel()
         reset()
+    }
+
+    private func takeBack(_ id: String) {
+        client.cancelQueued(requestID: id)
+        let envelope = WatchVoiceEnvelope.request(.cancel, requestID: id)
+        let client = self.client
+        if client.isReachable {
+            // Not answered: queued, so the phone still hears it.
+            Task {
+                do { _ = try await client.request(envelope) } catch { try? client.enqueue(envelope) }
+            }
+        } else {
+            try? client.enqueue(envelope)
+        }
     }
 
     func clear() {
@@ -829,8 +1067,12 @@ final class WatchVoiceModel {
     }
 
     private func reset() {
+        dismissTask?.cancel()
+        dismissTask = nil
         draft = ""
+        isDraftDictated = false
         currentRequestID = nil
+        pendingCommandID = nil
         wasAcknowledged = false
         statusRank = -1
         stage = .ready

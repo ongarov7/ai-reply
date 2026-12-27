@@ -8,8 +8,9 @@ final class WatchVoiceRoutingTests: XCTestCase {
     private let copied = ReplyContext(text: "Можем встретиться завтра?", source: .clipboard)
 
     private func command(_ instruction: String = "Скажи, что занят", spoken: WatchVoiceLanguage = .russian,
-                         options: WatchVoiceOptions = WatchVoiceOptions()) -> WatchVoiceCommand {
-        WatchVoiceCommand(envelope: .command(instruction: instruction, language: spoken, options: options, keyboardSessionID: nil),
+                         options: WatchVoiceOptions = WatchVoiceOptions(), dictated: Bool? = nil) -> WatchVoiceCommand {
+        WatchVoiceCommand(envelope: .command(instruction: instruction, language: spoken, options: options,
+                                             keyboardSessionID: nil, dictated: dictated),
                           targetSessionID: nil)!
     }
 
@@ -56,6 +57,63 @@ final class WatchVoiceRoutingTests: XCTestCase {
         guard case .compose = plan(command(fine, options: options)) else { return XCTFail("a new message takes 400") }
         let tooLong = String(repeating: "а", count: 401)
         XCTAssertEqual(plan(command(tooLong, options: options)), .refused(.instructionTooLong, limit: 400))
+    }
+
+    // MARK: Spoken into the microphone
+
+    private let withVoice = WatchVoiceRouter.Limits(replyInstruction: 280, composeInstruction: 400,
+                                                    dictatedReplyInstruction: 900, dictatedComposeInstruction: 1000)
+
+    func testADictatedReplyHasADictatedTurnsRoom() {
+        let long = String(repeating: "а", count: 600)
+        let plan = WatchVoiceRouter.plan(for: command(long, dictated: true), copied: .success(copied), existingText: nil,
+                                         limits: withVoice)
+        guard case .reply(let reply) = plan else { return XCTFail("not a reply") }
+        XCTAssertEqual(reply.instruction, long)
+        XCTAssertTrue(reply.isVoice)
+
+        XCTAssertEqual(WatchVoiceRouter.plan(for: command(long), copied: .success(copied), existingText: nil, limits: withVoice),
+                       .refused(.instructionTooLong, limit: 280), "the same words typed are a typed note")
+        let tooLong = String(repeating: "а", count: 901)
+        XCTAssertEqual(WatchVoiceRouter.plan(for: command(tooLong, dictated: true), copied: .success(copied), existingText: nil,
+                                             limits: withVoice),
+                       .refused(.instructionTooLong, limit: 900))
+    }
+
+    func testADictatedNewMessageHasItsOwnRoom() {
+        let long = String(repeating: "а", count: 950)
+        let options = WatchVoiceOptions(mode: .newMessage)
+        let plan = WatchVoiceRouter.plan(for: command(long, options: options, dictated: true), copied: nil, existingText: nil,
+                                         limits: withVoice)
+        guard case .compose(let compose) = plan else { return XCTFail("not a new message") }
+        XCTAssertTrue(compose.isVoice)
+        XCTAssertEqual(WatchVoiceRouter.plan(for: command(long + String(repeating: "а", count: 51), options: options, dictated: true),
+                                             copied: nil, existingText: nil, limits: withVoice),
+                       .refused(.instructionTooLong, limit: 1000))
+    }
+
+    /// A reply with nothing copied becomes a new message, dictated all the same.
+    func testADictatedReplyWithNothingCopiedIsADictatedNewMessage() {
+        let plan = WatchVoiceRouter.plan(for: command(dictated: true), copied: .failure(.noSourceMessage), existingText: nil,
+                                         limits: withVoice)
+        guard case .compose(let compose) = plan else { return XCTFail("not a new message") }
+        XCTAssertTrue(compose.isVoice)
+    }
+
+    func testWithoutVoiceLimitsADictationIsAsLongAsATypedNote() {
+        let long = String(repeating: "а", count: 281)
+        XCTAssertEqual(plan(command(long, dictated: true), copied: .success(copied)), .refused(.instructionTooLong, limit: 280))
+        guard case .reply(let reply) = plan(command(dictated: true), copied: .success(copied)) else { return XCTFail("not a reply") }
+        XCTAssertTrue(reply.isVoice)
+    }
+
+    func testATypedInstructionIsNotVoice() {
+        guard case .reply(let reply) = plan(command(), copied: .success(copied)) else { return XCTFail("not a reply") }
+        XCTAssertFalse(reply.isVoice)
+        guard case .compose(let compose) = plan(command(dictated: false), copied: .failure(.noSourceMessage)) else {
+            return XCTFail("not a new message")
+        }
+        XCTAssertFalse(compose.isVoice)
     }
 
     // MARK: Options

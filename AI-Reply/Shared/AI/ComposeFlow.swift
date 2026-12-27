@@ -162,11 +162,13 @@ final class ComposeFlowCoordinator {
 
     /// A confirmed instruction from the watch: the panel opens on it and
     /// the request starts. The user's Send on the watch was the tap.
-    func startFromWatch(instruction: String, inputLanguage: KeyboardLanguage?, actionID: String) {
+    func startFromWatch(instruction: String, inputLanguage: KeyboardLanguage?, actionID: String, isVoice: Bool = false) {
         cancelTask()
         ComposeSessionParking.discard()
         var next = ComposeSession()
         next.instruction = instruction
+        // Spoken into the watch: a dictated turn's room, as from AI Reply Voice.
+        next.isVoice = isVoice
         next.watchActionID = actionID
         session = next
         self.inputLanguage = inputLanguage

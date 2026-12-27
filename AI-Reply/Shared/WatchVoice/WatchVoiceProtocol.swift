@@ -55,9 +55,11 @@ enum WatchVoice {
     static let minimumAudioMilliseconds = 300
 
     /// How soon after the user confirmed a command it may still start by
-    /// itself. One delivered later, from the system's queue, was not asked
-    /// for in whatever field is open by then.
-    static let liveCommandWindow: TimeInterval = 30
+    /// itself: in the keyboard on screen, or in the first one to open - the
+    /// phone is often picked up and unlocked first. One delivered later,
+    /// from the system's queue, was not asked for in whatever field is open
+    /// by then.
+    static let liveCommandWindow: TimeInterval = 60
 
     /// How long the copied message, read for a persona's screen on the
     /// watch, may wait in the App Group for the app to relay it. The app
@@ -347,8 +349,8 @@ struct WatchSourcePreview: Codable, Equatable, Sendable {
 // MARK: - Quick replies
 
 /// One-tap instructions on a persona's screen, for when there is nothing to
-/// add by voice. Each is an instruction like a dictated one, in the language
-/// the user speaks, and goes through the same review and Send.
+/// add by voice. Each is an instruction like a typed one, in the language
+/// the user speaks, and goes to the keyboard the same way.
 enum WatchQuickReply: String, CaseIterable, Identifiable, Sendable {
     case polite
     case short
@@ -402,6 +404,9 @@ struct WatchPhoneSnapshot: Codable, Equatable, Sendable {
     /// The server turns speech into text (`features.voice_transcription`),
     /// the same OpenAI path as the Android keyboard's microphone.
     var transcriptionAvailable = false
+    /// The longest instruction a reply takes when it was spoken: a dictated
+    /// turn has more room than a typed note. nil from an older phone.
+    var voiceInstructionLimit: Int?
 }
 
 // MARK: - Envelope
@@ -441,6 +446,14 @@ struct WatchVoiceEnvelope: Codable, Equatable, Sendable {
     var previewID: String?
     /// The answer to `.previewRequest`.
     var preview: WatchSourcePreview?
+    /// With `.transcribe`: once the recording is text, the phone hands it to
+    /// the keyboard as the command with this identifier (`options` and
+    /// `previewID` say how), so nothing waits for the watch to send it. With
+    /// `.transcript`: the phone did, and this is the command to follow.
+    var commandID: String?
+    /// With `.command`: the instruction was spoken into the microphone, so
+    /// it has a dictated turn's room.
+    var dictated: Bool?
 }
 
 extension WatchVoiceEnvelope {
@@ -452,11 +465,12 @@ extension WatchVoiceEnvelope {
         options: WatchVoiceOptions,
         keyboardSessionID: String?,
         previewID: String? = nil,
+        dictated: Bool? = nil,
         createdAt: Date = Date()
     ) -> WatchVoiceEnvelope {
         WatchVoiceEnvelope(requestID: requestID, type: .command, createdAt: createdAt, source: .watch,
                            keyboardSessionID: keyboardSessionID, language: language, instruction: instruction,
-                           options: options, previewID: previewID)
+                           options: options, previewID: previewID, dictated: dictated)
     }
 
     static func preview(requestID: String, preview: WatchSourcePreview, phone: WatchPhoneSnapshot? = nil,
@@ -499,6 +513,7 @@ enum WatchVoiceValidator {
         guard WatchVoiceIdentifier.isValid(envelope.requestID) else { return .invalidRequest }
         if let session = envelope.keyboardSessionID, !WatchVoiceIdentifier.isValid(session) { return .invalidRequest }
         if let preview = envelope.previewID, !WatchVoiceIdentifier.isValid(preview) { return .invalidRequest }
+        if let command = envelope.commandID, !WatchVoiceIdentifier.isValid(command) { return .invalidRequest }
         if let template = envelope.options?.templateID, template.isEmpty || template.utf8.count > 128 {
             return .invalidRequest
         }
@@ -704,12 +719,146 @@ enum WatchVoiceDelivery {
     }
 
     /// Asked for while a request is in flight, because a suspended phone app
-    /// cannot push: every three seconds and for 45 at most, in the foreground.
-    static let statusPollInterval: TimeInterval = 3
+    /// cannot push: every two seconds and for 45 at most, in the foreground.
+    static let statusPollInterval: TimeInterval = 2
     static let statusPollLimit: TimeInterval = 45
+
+    /// How long a finished recording waits for the link to the phone to come
+    /// up before it is called unreachable. The link is not there in the first
+    /// moments after the watch app opens, and the microphone does not wait
+    /// for it.
+    static let reachabilityGrace: TimeInterval = 5
+
+    /// How long "inserted on iPhone" stays up before the watch is ready for
+    /// the next instruction by itself.
+    static let completedDismissDelay: TimeInterval = 3
 
     /// The copied message is asked for every second while a persona's
     /// screen is open and the keyboard has not answered, for 30 at most.
     static let previewPollInterval: TimeInterval = 1
     static let previewPollLimit: TimeInterval = 30
+}
+
+// MARK: - End of speech
+
+/// Hears when the speaker has finished, from the recorder's level meter, so
+/// a dictation ends by itself and nothing has to be tapped to send it.
+///
+/// Сөйлеп болғанын деңгей өлшегіштен естиді: «Дайын» баспай-ақ жіберіледі.
+///
+/// Levels are decibels relative to full scale, as `AVAudioRecorder` reports
+/// them: 0 is the loudest and about -160 is no signal at all. Nothing is
+/// assumed about the room. The quietest level of the last few seconds is the
+/// background, the loudest is the voice, and the line between speech and a
+/// pause is drawn between the two. Those few seconds are judged again with
+/// every new level: someone who starts speaking at once gives no background
+/// to compare with until the first pause, and what was said before it must
+/// still count as speech.
+///
+/// It errs on the side of listening. With no clear speech it never ends a
+/// recording: the Done button and the 40-second limit still do.
+struct WatchVoiceSilenceDetector: Sendable {
+
+    /// The pause that ends a dictation.
+    static let pause: TimeInterval = 1.8
+    /// After only a word or two the speaker is often still finding the
+    /// words, so that pause has to be longer to be the end.
+    static let pauseAfterFewWords: TimeInterval = 2.6
+    /// Less speech than this is "a word or two".
+    static let fewWords: TimeInterval = 1.5
+    /// The start of a recording is not judged: the tap and its haptic are in
+    /// it, and the recorder has no audio yet.
+    static let settling: TimeInterval = 0.5
+    /// Speech heard for less than this is a click or a cough.
+    static let minimumSpeech: TimeInterval = 0.4
+    /// A voice stands at least this far above the background.
+    static let minimumRange: Float = 15
+    /// Nothing quieter than this is a voice at the wrist.
+    static let quietestSpeech: Float = -55
+    /// Anything quieter than this is the same silence. It keeps a recorder
+    /// that reports no signal at all in a quiet moment from making an
+    /// ordinary room look loud.
+    static let silence: Float = -80
+    /// How far back the background and the voice are looked for.
+    static let window: TimeInterval = 5
+
+    private struct Sample: Sendable {
+        let at: TimeInterval
+        /// The time this level stands for: since the one before it.
+        let length: TimeInterval
+        let level: Float
+    }
+
+    private var samples: [Sample] = []
+    private var last: TimeInterval?
+    /// The recorder has delivered audio: before that there is nothing to judge.
+    private var hasSignal = false
+    /// When a voice was last heard.
+    private var voiceEnded: TimeInterval?
+    /// Seconds of clear speech heard so far.
+    private(set) var spoken: TimeInterval = 0
+    /// The background and the loudest level of the last few seconds, for
+    /// the debug log: what a recording that did not end by itself looked like.
+    private(set) var background: Float?
+    private(set) var loudest: Float?
+
+    /// Whether this recording has a voice in it yet.
+    var hasHeardSpeech: Bool { spoken >= Self.minimumSpeech }
+
+    /// The microphone was heard and nothing in it rose like a voice. What a
+    /// speech model makes of such a recording is a guess, so it is shown to
+    /// the user instead of writing a reply by itself.
+    var heardOnlyNoise: Bool { hasSignal && !hasHeardSpeech }
+
+    /// Takes the level `elapsed` seconds into the recording. True when the
+    /// speaker has finished: a voice was heard, then a pause.
+    mutating func add(level raw: Float, at elapsed: TimeInterval) -> Bool {
+        guard elapsed >= Self.settling, !raw.isNaN else { return false }
+        if !hasSignal {
+            guard raw > Self.silence else { return false }
+            hasSignal = true
+        }
+        let level = min(0, max(raw, Self.silence))
+        let length = last.map { max(0, min(elapsed - $0, 0.3)) } ?? 0
+        last = elapsed
+        samples.append(Sample(at: elapsed, length: length, level: level))
+        samples.removeAll { elapsed - $0.at > Self.window }
+
+        var floor = level
+        var peak = level
+        for sample in samples {
+            floor = min(floor, sample.level)
+            peak = max(peak, sample.level)
+        }
+        background = floor
+        loudest = peak
+        let range = peak - floor
+        // One even level is a room or a steady noise, never a voice and a pause.
+        guard range >= Self.minimumRange else { return false }
+        // Nearer the background than the voice, so that the quiet end of a
+        // word is still the word, and clear of the background's own flutter
+        // (at least 6 dB above it, the range being 15 or more).
+        let line = floor + range * 0.4
+
+        var heard: TimeInterval = 0
+        var ended: TimeInterval?
+        for sample in samples where sample.level >= Self.quietestSpeech && sample.level > line {
+            heard += sample.length
+            ended = sample.at
+        }
+        if ended == elapsed { spoken += length }
+        // What these seconds hold, now that their background is known.
+        spoken = max(spoken, heard)
+        if let ended { voiceEnded = ended }
+
+        guard hasHeardSpeech, let voiceEnded else { return false }
+        let pause = spoken < Self.fewWords ? Self.pauseAfterFewWords : Self.pause
+        return elapsed - voiceEnded >= pause
+    }
+
+    /// The level as a share of a meter, for the listening screen.
+    static func meter(_ level: Float) -> Double {
+        guard level.isFinite else { return 0 }
+        return Double(min(1, max(0, (level + 55) / 40)))
+    }
 }

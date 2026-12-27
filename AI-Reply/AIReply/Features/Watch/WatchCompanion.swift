@@ -40,6 +40,14 @@ final class WatchCompanion: NSObject, WCSessionDelegate, @unchecked Sendable {
     private var pushed: [String: WatchVoiceDeliveryStatus] = [:]
     /// Recordings arriving in parts. Touched on `queue` only.
     private var assembly = WatchVoiceAudioAssembly()
+    /// Recordings on their way to text, and the answers to the last few. A
+    /// recording that arrives again - its acknowledgement was lost, or the
+    /// watch tried again - is answered from here instead of going to the
+    /// server, and counting against the day's voice limit, twice. Touched on
+    /// `queue` only.
+    private var transcribing: Set<String> = []
+    private var transcripts: [(id: String, at: Date, answer: WatchVoiceEnvelope)] = []
+    private static let transcriptMemory: TimeInterval = 120
 
     private var backgroundTask = UIBackgroundTaskIdentifier.invalid
     private var backgroundRelease: DispatchWorkItem?
@@ -175,11 +183,35 @@ final class WatchCompanion: NSObject, WCSessionDelegate, @unchecked Sendable {
             sendTranscript(requestID: envelope.requestID, result: .failure(.audioRejected))
             return
         }
+        transcripts.removeAll { Date().timeIntervalSince($0.at) > Self.transcriptMemory }
+        if let known = transcripts.first(where: { $0.id == envelope.requestID }) {
+            deliver(known.answer, queueIfUnreachable: true)
+            return
+        }
+        guard transcribing.insert(envelope.requestID).inserted else { return }
         let transcriber = self.transcriber
         Task.detached(priority: .userInitiated) { [weak self] in
             let result = await transcriber.transcribe(audio: audio, milliseconds: milliseconds,
                                                       requestID: envelope.requestID, language: language)
-            self?.queue.async { self?.sendTranscript(requestID: envelope.requestID, result: result) }
+            self?.queue.async { self?.finishTranscription(of: envelope, result: result) }
+        }
+    }
+
+    /// The server's answer for a recording. The text goes to the keyboard at
+    /// once when the watch asked for that (`WatchCompanionCore.transcribed`),
+    /// and to the watch either way.
+    private func finishTranscription(of request: WatchVoiceEnvelope, result: Result<String, WatchVoiceFailure>) {
+        transcribing.remove(request.requestID)
+        switch result {
+        case .failure(let failure):
+            sendTranscript(requestID: request.requestID, result: .failure(failure))
+        case .success(let text):
+            let answer = core.transcribed(text, for: request)
+            transcripts.append((request.requestID, Date(), answer))
+            if transcripts.count > 8 { transcripts.removeFirst(transcripts.count - 8) }
+            // From here the keyboard's progress is relayed for a while.
+            holdBackgroundTime(Self.relayWindow)
+            deliver(answer, queueIfUnreachable: true)
         }
     }
 

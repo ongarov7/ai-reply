@@ -20,6 +20,8 @@ struct AIReplyWatchApp: App {
 
 /// One screen per stage: this is an app for a glance at the wrist. While
 /// nothing is being recorded or sent, the page: home, a persona, a new message.
+/// Home starts with the microphone: a tap, the words, and the reply is on its
+/// way to the keyboard on the iPhone.
 struct WatchRootView: View {
 
     @Environment(WatchVoiceModel.self) private var model
@@ -36,6 +38,15 @@ struct WatchRootView: View {
                                 Image(systemName: "chevron.backward")
                             }
                             .accessibilityLabel(Text("watch.back"))
+                        }
+                    }
+                    if model.stage == .listening {
+                        // In the corner, so the screen is the meter and Done.
+                        ToolbarItem(placement: .topBarLeading) {
+                            Button(action: model.cancelListening) {
+                                Image(systemName: "xmark")
+                            }
+                            .accessibilityLabel(Text("watch.cancel"))
                         }
                     }
                 }
@@ -88,7 +99,8 @@ struct WatchRootView: View {
 
 // MARK: - Home
 
-/// The personas, as on the keyboard's row, then a new message and settings.
+/// The microphone, then the personas as on the keyboard's row, a new message
+/// and settings.
 private struct HomeScreen: View {
 
     @Environment(WatchVoiceModel.self) private var model
@@ -96,7 +108,9 @@ private struct HomeScreen: View {
     var body: some View {
         List {
             Section {
-                StatusRow()
+                HomeMicrophone()
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
             }
 
             Section {
@@ -139,6 +153,46 @@ private struct HomeScreen: View {
     }
 }
 
+/// The first thing on the wrist: Speak. What is said there answers the
+/// copied message as the persona the keyboard last used, or writes a new
+/// message when nothing is copied, and goes to the keyboard by itself.
+private struct HomeMicrophone: View {
+
+    @Environment(WatchVoiceModel.self) private var model
+
+    var body: some View {
+        VStack(spacing: 6) {
+            Button(action: model.speakTapped) {
+                VStack(spacing: 2) {
+                    Image(systemName: "mic.fill")
+                        .font(.title2)
+                    Text("watch.speak")
+                        .font(.headline)
+                }
+                .frame(maxWidth: .infinity, minHeight: 64)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(.accentColor)
+            .disabled(!model.canUseMicrophone)
+            .accessibilityHint(Text("watch.home.hint"))
+
+            StatusRow()
+
+            if !model.canUseMicrophone, model.isPhoneAvailable {
+                // No speech recognition on the server: typing still works.
+                TextFieldLink(prompt: Text("watch.review.placeholder")) {
+                    Label(model.language.hasSystemDictation ? "watch.typeOrDictate" : "watch.type", systemImage: "keyboard")
+                        .font(.footnote)
+                        .frame(maxWidth: .infinity)
+                } onSubmit: { text in
+                    model.didProduceInstruction(text)
+                }
+            }
+        }
+    }
+}
+
+/// Where the reply will appear: the keyboard on the iPhone, when it is open.
 private struct StatusRow: View {
 
     @Environment(WatchVoiceModel.self) private var model
@@ -146,22 +200,34 @@ private struct StatusRow: View {
     var body: some View {
         Label {
             Text(text)
-                .font(.footnote)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .lineLimit(2)
+                .minimumScaleFactor(0.8)
         } icon: {
             Image(systemName: symbol)
-                .foregroundStyle(model.isReachable ? Color.green : Color.orange)
+                .font(.caption2)
+                .foregroundStyle(color)
         }
+        .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
     }
 
+    private var hasKeyboard: Bool { model.phone?.keyboardSessionID != nil }
+
     private var text: LocalizedStringKey {
-        guard model.isReachable else { return "watch.connection.unavailable" }
-        return model.phone?.keyboardSessionID != nil ? "watch.status.keyboard" : "watch.connection.connected"
+        guard model.isPhoneAvailable else { return "watch.connection.unavailable" }
+        return hasKeyboard ? "watch.status.keyboard" : "watch.status.openKeyboard"
     }
 
     private var symbol: String {
-        guard model.isReachable else { return "iphone.slash" }
-        return model.phone?.keyboardSessionID != nil ? "keyboard" : "iphone"
+        guard model.isPhoneAvailable else { return "iphone.slash" }
+        return hasKeyboard ? "keyboard" : "iphone"
+    }
+
+    private var color: Color {
+        guard model.isPhoneAvailable else { return .orange }
+        return hasKeyboard ? .green : .secondary
     }
 }
 
@@ -318,7 +384,7 @@ private struct SpeakControls: View {
     }
 
     private var microphoneUnavailable: LocalizedStringKey {
-        if !model.isReachable { return "watch.connection.unavailable" }
+        if !model.isPhoneAvailable { return "watch.connection.unavailable" }
         return model.language.hasSystemDictation ? "watch.failure.transcriptionUnavailable" : "watch.kazakhNeedsServer"
     }
 
@@ -387,6 +453,12 @@ private struct SettingsScreen: View {
                 Text("watch.length.auto").tag(WatchVoiceLength?.none)
                 ForEach(WatchVoiceLength.allCases) { Text($0.titleKey).tag(WatchVoiceLength?.some($0)) }
             }
+            Section {
+                Toggle("watch.settings.autoStop", isOn: $model.stopsAfterPause)
+                Toggle("watch.settings.review", isOn: $model.reviewsBeforeSending)
+            } footer: {
+                Text("watch.settings.review.footer")
+            }
             if model.hasVoiceConsent {
                 Section {
                     Button("watch.consent.withdraw", role: .destructive, action: model.withdrawVoiceConsent)
@@ -423,26 +495,52 @@ private struct VoiceConsentScreen: View {
 
 // MARK: - Listening
 
+/// The meter shows the watch hears; a pause ends the recording by itself,
+/// and Done ends it at once. Cancel is the X in the corner.
 private struct ListeningScreen: View {
 
     @Environment(WatchVoiceModel.self) private var model
 
     var body: some View {
-        VStack(spacing: 8) {
-            Image(systemName: "waveform")
-                .font(.title2)
-                .foregroundStyle(.red)
-                .accessibilityHidden(true)
-            Text("watch.listening")
-                .font(.headline)
-            Text(verbatim: "\(model.listeningSeconds) / \(WatchVoice.maximumAudioSeconds)")
-                .font(.footnote.monospacedDigit())
-                .foregroundStyle(.secondary)
-                .accessibilityLabel("watch.listening.seconds \(model.listeningSeconds)")
-            Button("watch.stop", action: model.stopListening)
-                .buttonStyle(.borderedProminent)
-                .tint(.red)
-            Button("watch.cancel", role: .cancel, action: model.cancelListening)
+        VStack(spacing: 5) {
+            ZStack {
+                Circle()
+                    .fill(Color.red.opacity(0.28))
+                    .frame(width: 38, height: 38)
+                    .scaleEffect(1 + model.listeningLevel * 0.55)
+                    .animation(.easeOut(duration: 0.15), value: model.listeningLevel)
+                Image(systemName: "mic.fill")
+                    .font(.title3)
+                    .foregroundStyle(.red)
+            }
+            .frame(height: 60)
+            .accessibilityHidden(true)
+
+            HStack(spacing: 6) {
+                Text("watch.listening")
+                    .font(.headline)
+                Text(verbatim: "\(model.listeningSeconds) / \(WatchVoice.maximumAudioSeconds)")
+                    .font(.footnote.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .accessibilityLabel("watch.listening.seconds \(model.listeningSeconds)")
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+
+            if model.stopsAfterPause {
+                Text("watch.listening.autoStop")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+
+            Button(action: model.stopListening) {
+                Label("watch.done", systemImage: "checkmark")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(.accentColor)
         }
     }
 }
@@ -496,14 +594,35 @@ private struct ProgressScreen: View {
     let cancels: Bool
 
     var body: some View {
-        VStack(spacing: 10) {
-            ProgressView()
-            Text(title)
-                .font(.footnote)
-                .multilineTextAlignment(.center)
-            if cancels {
-                Button("watch.cancel", role: .cancel, action: model.cancel)
+        ScrollView {
+            VStack(spacing: 8) {
+                ProgressView()
+                Text(title)
+                    .font(.footnote)
+                    .multilineTextAlignment(.center)
+                HeardText()
+                if cancels {
+                    Button("watch.cancel", role: .cancel, action: model.cancel)
+                }
             }
+            .frame(maxWidth: .infinity)
+        }
+    }
+}
+
+/// The words on their way to the keyboard, so a wrong one is seen while
+/// Cancel can still take them back.
+private struct HeardText: View {
+
+    @Environment(WatchVoiceModel.self) private var model
+
+    var body: some View {
+        if !model.draft.isEmpty {
+            Text(verbatim: model.draft)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .lineLimit(4)
+                .multilineTextAlignment(.center)
         }
     }
 }
@@ -526,6 +645,7 @@ private struct MessageScreen: View {
                 Text(title)
                     .font(.footnote)
                     .multilineTextAlignment(.center)
+                HeardText()
                 if offersCancel {
                     Button("watch.cancel", role: .cancel, action: model.cancel)
                 }
@@ -575,6 +695,8 @@ private struct RecentResultScreen: View {
             }
         }
         .navigationTitle("watch.recent")
+        // Being read: "ready" does not leave the screen by itself.
+        .onAppear { model.keepResultOnScreen() }
         .task { await model.loadRecentResult() }
     }
 }

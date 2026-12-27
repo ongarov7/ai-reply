@@ -11,6 +11,9 @@ struct WatchCompanionCore: Sendable {
     let notifyKeyboard: @Sendable () -> Void
     /// Tells the keyboard on screen the watch asks for the copied message.
     var notifyPreview: @Sendable () -> Void = {}
+    /// The longest instruction a dictated command may carry right now, with
+    /// room left for what the watch's options add to it.
+    var dictationLimit: @Sendable () -> Int = { WatchCompanionCore.currentDictationLimit() }
 
     /// Handles one envelope and returns the answer to it. The answer is
     /// ready as soon as the store is, so the watch is never kept waiting
@@ -43,14 +46,79 @@ struct WatchCompanionCore: Sendable {
         }
     }
 
+    /// The recording is text. When the watch asked for it (`commandID`), the
+    /// text goes to the keyboard at once, as the command the watch would
+    /// have sent after reading it: one trip between the devices less, and
+    /// nothing depends on the watch app still being awake - the wrist is
+    /// usually down by now. The answer is the `.transcript` for the watch; it
+    /// names the command only when it is in the queue, so the watch knows
+    /// whether to follow it or to send the text itself.
+    func transcribed(_ text: String, for request: WatchVoiceEnvelope, now: Date = Date()) -> WatchVoiceEnvelope {
+        var transcript = WatchVoiceEnvelope(requestID: Self.correlation(request.requestID), type: .transcript,
+                                            createdAt: now, source: .phone)
+        let heard = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        transcript.instruction = heard
+        transcript.phone = snapshot(now)
+        guard !heard.isEmpty, let commandID = request.commandID, let options = request.options,
+              let language = request.language else { return transcript }
+
+        // A dictated turn over the limit is cut at a word, as on the iPhone:
+        // it must not end in "too long" on a wrist with nothing to edit on.
+        let instruction = Self.fitted(heard, limit: dictationLimit())
+        let command = WatchVoiceEnvelope.command(requestID: commandID, instruction: instruction, language: language,
+                                                 options: options, keyboardSessionID: nil, previewID: request.previewID,
+                                                 dictated: true, createdAt: now)
+        let answer = handle(command, now: now)
+        guard answer.type == .statusUpdate, let status = answer.deliveryStatus, answer.failure == nil else {
+            // Not queued (no room, or refused): the watch has the text and
+            // decides, as before.
+            return transcript
+        }
+        transcript.instruction = instruction
+        transcript.commandID = commandID
+        transcript.deliveryStatus = status
+        transcript.phone = answer.phone ?? transcript.phone
+        return transcript
+    }
+
+    /// The start of `text` within `limit` Unicode scalars, ending at a word.
+    static func fitted(_ text: String, limit: Int) -> String {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard limit > 0, trimmed.unicodeScalars.count > limit else { return trimmed }
+        let head = String(String.UnicodeScalarView(trimmed.unicodeScalars.prefix(limit)))
+        if let space = head.lastIndex(where: \.isWhitespace),
+           head.distance(from: head.startIndex, to: space) > head.count / 2 {
+            return String(head[..<space]).trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        return head.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// What the watch's choices can add to the words: a length note and a
+    /// language note (`WatchVoiceInstruction`), with a space before each.
+    static let dictationNotesReserve = 80
+
+    /// A reply and a new message have their own limits, and a reply with
+    /// nothing copied becomes a new message, so the smaller one holds.
+    static func currentDictationLimit() -> Int {
+        let dictated = AILimits.voiceInstructionCharacters()
+        let reply = ReplyInstruction.maximumCharacters(serverLimit: dictated,
+                                                       reservesLanguageRule: ReplyInstruction.appendsLanguageRule,
+                                                       voice: true)
+        return max(40, min(reply, dictated) - dictationNotesReserve)
+    }
+
     private func receive(_ envelope: WatchVoiceEnvelope, now: Date) -> WatchVoiceEnvelope {
         let live = store.readSession().flatMap { $0.isLive(now: now) ? $0 : nil }
-        // Which keyboard this is for: the one the watch saw when the user
-        // confirmed; when it saw none, the one on screen right now. Only for
-        // a command that arrives as it is sent: one delivered later from the
-        // system's queue is for no field in particular.
+        // Which keyboard this is for: the one on screen as it arrives. What
+        // the watch last saw is not asked: a keyboard gets a new session
+        // every time it appears, and a suspended app cannot tell the watch,
+        // so that view is often a session that is gone. This one can be
+        // gone too (a keyboard killed with its app says no goodbye), so a
+        // keyboard does not wait for a match to start a fresh command: it
+        // only offers its own waiting command first. One delivered later
+        // from the system's queue is for no field in particular.
         let isLive = now.timeIntervalSince(envelope.createdAt) <= WatchVoice.liveCommandWindow
-        let target = isLive ? (envelope.keyboardSessionID ?? live?.id) : nil
+        let target = isLive ? live?.id : nil
         guard let command = WatchVoiceCommand(envelope: envelope, targetSessionID: target) else {
             return .refusal(requestID: envelope.requestID, failure: .invalidRequest, createdAt: now)
         }
@@ -125,7 +193,8 @@ extension WatchPhoneSnapshot {
             currentTemplateID: settings.lastTemplateID,
             appLanguage: language.rawValue,
             replyInstructionLimit: ReplyInstruction.maximumCharacters,
-            transcriptionAvailable: WatchTranscriber.isAvailable
+            transcriptionAvailable: WatchTranscriber.isAvailable,
+            voiceInstructionLimit: WatchCompanionCore.currentDictationLimit()
         )
     }
 }
