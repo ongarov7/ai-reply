@@ -70,7 +70,7 @@ object DebugSamples {
         "debug.base.monthly" to "990 ₸",
         "debug.pro.monthly" to "990 ₸",
         "debug.pro.yearly" to "11 880 ₸",
-        "debug.pack30" to "130 ₸"
+        "debug.pack30" to "300 ₸"
     )
 
     fun purchaseApi(): PurchaseApi = object : PurchaseApi {

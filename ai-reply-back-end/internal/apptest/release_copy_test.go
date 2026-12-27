@@ -112,7 +112,7 @@ func TestPublicPagesDescribeOneTimeWebsitePacks(t *testing.T) {
 		support := releaseCopyPage(t, pages, "/support?lang="+locale)
 		note := bundle.T(locale, "pricing.catalog_note")
 		for _, text := range []string{want.bundle, bundle.T(locale, "pricing.pack_description"), bundle.T(locale, "admin.billing.once"),
-			"990 KZT", "130 KZT", "3 990 KZT", "39 990 KZT"} {
+			"990 KZT", "300 KZT", "3 990 KZT", "39 990 KZT"} {
 			if !strings.Contains(landing, text) {
 				t.Errorf("%s landing is missing %q", locale, text)
 			}

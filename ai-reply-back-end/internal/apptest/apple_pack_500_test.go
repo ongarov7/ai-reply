@@ -65,7 +65,7 @@ func TestAppleCatalogRetiresBaseAnd500ReplyPackOnlyOnIOS(t *testing.T) {
 		if code == "pack500" || product["store_product_id"] == domain.ApplePack500ProductID {
 			t.Fatalf("retired Apple pack offered: %s", res.raw)
 		}
-		if code == "pack30" && (product["units"] != float64(30) || product["price"] != float64(13000) ||
+		if code == "pack30" && (product["units"] != float64(30) || product["price"] != float64(30000) ||
 			product["currency"] != "KZT" || product["credits_never_expire"] != true || product["kind"] != "pack") {
 			t.Fatalf("the remaining pack contract changed: %s", res.raw)
 		}

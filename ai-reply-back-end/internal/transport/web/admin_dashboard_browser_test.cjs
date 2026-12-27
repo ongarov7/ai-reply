@@ -55,7 +55,8 @@ const summary = (key = '30d', count = 8) => ({
   range: { key, from: '2026-10-17', to: '2026-11-15' }, stats: { purchases_range: count }, series: {},
   purchase_breakdown: [
     { product_code: 'pack30', name: '30 replies', kind: 'pack', purchases: 5, buyers: 4, units: 150,
-      catalog_price_minor: 13000, catalog_currency: 'KZT', unknown_price_purchases: 0,
+      catalog_price_minor: 30000, catalog_currency: 'KZT', unknown_price_purchases: 0,
+      // The five receipts predate the change from 130 to 300 KZT.
       amounts: [{ currency: 'KZT', amount_milliunits: 650000, priced_purchases: 5 }] },
     { product_code: 'pack500', name: '500 replies', kind: 'pack', purchases: 2, buyers: 2, units: 1000,
       catalog_price_minor: 99000, catalog_currency: 'KZT', unknown_price_purchases: 1,
@@ -90,7 +91,9 @@ test('dashboard refresh keeps known data, one timer and separate receipt currenc
   await next;
   assert.equal(h.model.data.stats.purchases_range, 9);
   assert.equal([...h.timers.values()].filter(timer => timer.delay === 30000).length, 1);
-  assert(h.model.amount(130000, 'KZT', 1000).includes('130'));
+  const pack = h.model.data.purchase_breakdown.find(row => row.product_code === 'pack30');
+  assert(h.model.amount(pack.catalog_price_minor, pack.catalog_currency, 100).includes('300'));
+  assert(h.model.amount(pack.amounts[0].amount_milliunits, 'KZT', 1000).includes('650'));
 });
 
 test('lifetime revenue stays above the range filters, including when the period is empty', async () => {

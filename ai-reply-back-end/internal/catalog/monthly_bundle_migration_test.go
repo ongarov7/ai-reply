@@ -19,6 +19,7 @@ func legacyDailyProducts() []Product {
 	p[1].PriceMinor, p[1].DailyLimit, p[1].MonthlyLimit = 79000, 40, 0
 	p[2].Active, p[2].AvailableIOS, p[2].AvailableWeb = true, true, true
 	p[3].PriceMinor, p[4].PriceMinor = 345000, 3490000
+	p[5].PriceMinor = 13000
 	return p
 }
 
@@ -82,6 +83,7 @@ func TestMonthlyBundleMigrationPreservesBalancesHistoryAndDraft(t *testing.T) {
 		t.Fatalf("new publication: %+v %v", current, err)
 	}
 	want := InitialProducts()
+	want[5].PriceMinor = old[5].PriceMinor
 	for i := 1; i < len(old); i++ {
 		want[i].AppleProductID = old[i].AppleProductID
 	}

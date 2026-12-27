@@ -1,4 +1,4 @@
-{$CAMPAIGN_ADDRESS:target.ai-reply.kz} {
+{$CAMPAIGN_ADDRESS:get.ai-reply.kz, target.ai-reply.kz} {
 	log {
 		output file {$CAMPAIGN_LOG:/var/log/caddy/ai-reply-target.json} {
 			roll_size 10MiB

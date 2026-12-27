@@ -1,0 +1,36 @@
+# Separate project. The API and its volume are managed by docker-compose.yml.
+name: ai-reply-backup
+services:
+  backup:
+    build:
+      context: .
+      dockerfile: Dockerfile.backup
+    environment:
+      SQLITE_PATH: /data/aireply.db
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:?Set TELEGRAM_BOT_TOKEN}
+      TELEGRAM_BACKUP_CHAT_ID: ${TELEGRAM_BACKUP_CHAT_ID:?Set TELEGRAM_BACKUP_CHAT_ID}
+      # Only used to reject accidentally sending data to the alerts chat.
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+    volumes:
+      - type: volume
+        source: database
+        target: /data
+        read_only: true
+        volume:
+          nocopy: true
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,noexec,mode=1777,size=${BACKUP_TMPFS_SIZE:-256m}
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    stop_grace_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"
+volumes:
+  database:
+    external: true
+    name: ${AIREPLY_DATA_VOLUME:?Specify the existing backend data volume}

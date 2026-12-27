@@ -8,7 +8,7 @@ import sys
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 
-CAMPAIGN_URL = "https://target.ai-reply.kz/"
+CAMPAIGN_URL = "https://get.ai-reply.kz/"
 APP_STORE = "https://apps.apple.com/kz/app/ai-reply/id6818570150"
 GOOGLE_PLAY = "https://play.google.com/store/apps/details?id=kz.yerek.aireply"
 WEBSITE = "https://ai-reply.kz/"
@@ -86,6 +86,8 @@ CASES = (
 def check_response(connection, host, path, case):
     headers = dict(case.headers)
     headers["Host"] = host
+    # The campaign log excludes prefetch requests from click counts.
+    headers["Purpose"] = "prefetch"
     if case.agent:
         headers["User-Agent"] = case.agent
     query = f"?{case.query}" if case.query else ""

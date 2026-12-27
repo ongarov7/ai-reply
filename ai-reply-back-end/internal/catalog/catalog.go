@@ -58,6 +58,8 @@ type Service struct{ db *database.DB }
 
 func New(db *database.DB) *Service { return &Service{db: db} }
 
+const initialPack30PriceMinor = 30000
+
 func InitialProducts() []Product {
 	names := func(ru, en, kk string) map[string]string {
 		return map[string]string{"ru": ru, "en": en, "kk": kk, "uz": en}
@@ -68,7 +70,7 @@ func InitialProducts() []Product {
 		{Code: "base_yearly", Kind: "subscription", Name: names("Base · год", "Base · yearly", "Base · жыл сайын"), Currency: "KZT", PriceMinor: 790000, BillingPeriod: "year", DailyLimit: 40},
 		{Code: "pro_monthly", Kind: "subscription", Name: names("Pro · месяц", "Pro · monthly", "Pro · ай сайын"), Currency: "KZT", PriceMinor: 399000, BillingPeriod: "month", Unlimited: true, Active: true, AvailableIOS: true, AvailableWeb: true},
 		{Code: "pro_yearly", Kind: "subscription", Name: names("Pro · год", "Pro · yearly", "Pro · жыл сайын"), Currency: "KZT", PriceMinor: 3999000, BillingPeriod: "year", Unlimited: true, Active: true, AvailableIOS: true, AvailableWeb: true},
-		{Code: "pack30", Kind: "pack", Name: names("30 ответов", "30 replies", "30 жауап"), Currency: "KZT", PriceMinor: 13000, Units: 30, Active: true, AvailableIOS: true, AvailableWeb: true},
+		{Code: "pack30", Kind: "pack", Name: names("30 ответов", "30 replies", "30 жауап"), Currency: "KZT", PriceMinor: initialPack30PriceMinor, Units: 30, Active: true, AvailableIOS: true, AvailableWeb: true},
 		{Code: "pack500", Kind: "pack", Name: names("500 ответов", "500 replies", "500 жауап"), Currency: "KZT", PriceMinor: 99000, Units: 500, AppleProductID: "kz.aireply.pack500", Active: true, AvailableIOS: true, AvailableWeb: true},
 	}
 	products[6].Name["uz"] = "500 javob"
@@ -87,6 +89,14 @@ func (s *Service) EnsureInitial(ctx context.Context) error {
 			return nil
 		}
 		now := time.Now().UnixMilli()
+		// Migration 0029 seeded the original 130 KZT pack. Only align the
+		// unmapped seed on first startup. Existing catalogues use Publish.
+		if _, err := tx.ExecContext(ctx, `UPDATE iap_products SET price_minor=?,updated_at=?
+			WHERE code='pack30' AND kind='pack' AND units=30 AND currency='KZT' AND price_minor=13000
+			AND archived_at IS NULL AND COALESCE(apple_product_id,'')='' AND COALESCE(google_product_id,'')=''`,
+			initialPack30PriceMinor, now); err != nil {
+			return err
+		}
 		_, err := tx.ExecContext(ctx, `INSERT INTO billing_catalog_versions(state,products_json,created_by,updated_by,published_by,created_at,updated_at,published_at) VALUES('published',?,'migration','migration','migration',?,?,?)`, string(raw), now, now, now)
 		return err
 	})

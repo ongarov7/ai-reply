@@ -35,14 +35,14 @@ func TestDraftReviewPublishIsAtomicAndVersioned(t *testing.T) {
 	ctx := context.Background()
 	initial, _ := s.Published(ctx)
 	p := InitialProducts()
-	p[5].PriceMinor = 20000
+	p[5].PriceMinor = 25000
 	p[5].AppleProductID = "test.pack30"
 	draft, err := s.SaveDraft(ctx, "owner@example.test", 0, p)
 	if err != nil {
 		t.Fatal(err)
 	}
 	before, _ := s.Published(ctx)
-	if before.ID != initial.ID || before.Products[5].PriceMinor != 13000 {
+	if before.ID != initial.ID || before.Products[5].PriceMinor != 30000 {
 		t.Fatal("draft leaked into published prices")
 	}
 	if _, err = s.SaveDraft(ctx, "stale@example.test", 0, p); !errors.Is(err, ErrConflict) {
@@ -55,20 +55,23 @@ func TestDraftReviewPublishIsAtomicAndVersioned(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if published.ID == initial.ID || published.Products[5].PriceMinor != 20000 {
+	if published.ID == initial.ID || published.Products[5].PriceMinor != 25000 {
 		t.Fatal("new snapshot not published")
+	}
+	if err = s.EnsureInitial(ctx); err != nil {
+		t.Fatal(err)
 	}
 	var price, units int
 	var id string
-	if err = db.Reader().QueryRow(`SELECT price_minor,units,apple_product_id FROM iap_products WHERE code='pack30'`).Scan(&price, &units, &id); err != nil || price != 20000 || units != 30 || id != "test.pack30" {
+	if err = db.Reader().QueryRow(`SELECT price_minor,units,apple_product_id FROM iap_products WHERE code='pack30'`).Scan(&price, &units, &id); err != nil || price != 25000 || units != 30 || id != "test.pack30" {
 		t.Fatalf("store mapping %d %d %q %v", price, units, id, err)
 	}
 	history, _ := s.History(ctx)
-	if len(history) != 2 || history[1].State != "superseded" || history[1].Products[5].PriceMinor != 13000 {
+	if len(history) != 2 || history[0].Products[5].PriceMinor != 25000 || history[1].State != "superseded" || history[1].Products[5].PriceMinor != 30000 {
 		t.Fatal("published history rewritten")
 	}
 	audit, _ := s.AuditHistory(ctx)
-	if len(audit) != 2 || audit[0].Actor != "owner@example.test" || audit[0].Before[5].PriceMinor != 13000 {
+	if len(audit) != 2 || audit[0].Actor != "owner@example.test" || audit[0].Before[5].PriceMinor != 30000 {
 		t.Fatal("publication audit missing")
 	}
 	// A mapped store product may be pending outside our server. Even with no

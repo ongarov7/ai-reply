@@ -91,7 +91,7 @@ func TestAuthenticatedFinalNotificationGrantsSnapshotOnce(t *testing.T) {
 	}
 	fields := originalFields(t, s, o.ID)
 	p := catalog.InitialProducts()
-	p[5].PriceMinor = 20000
+	p[5].PriceMinor += 5000
 	p[5].Units = 40
 	draft, err := prices.SaveDraft(ctx, "admin", 0, p)
 	if err != nil {

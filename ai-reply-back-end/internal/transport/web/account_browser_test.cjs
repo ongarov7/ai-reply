@@ -23,7 +23,7 @@ const flush = () => new Promise(resolve => setImmediate(resolve));
 const response = (payload, status = 200, retryAfter = '') => Promise.resolve({
   ok: status < 400, status, headers: { get: () => retryAfter }, json: () => Promise.resolve(structuredClone(payload))
 });
-function session(user = 'fixture-user-A', price = 13000, version = 1) {
+function session(user = 'fixture-user-A', price = 30000, version = 1) {
   return { user: { id: user, email: user + '@example.test' }, usage: { remaining_total: 10, purchased_credits: 0, welcome: { remaining: 10 } },
     bank: { enabled: true, environment: 'sandbox', catalog_version: version, terms_version: '2026-10-30-web-purchase-v1',
       products: [{ code: 'pack30', kind: 'pack', units: 30, price_minor: price, currency: 'KZT', active: true, available_web: true, name: { en: 'Reply pack' } }] } };
@@ -90,9 +90,9 @@ test('purchase requires separate unchecked terms and sends the exact account and
   assert.equal(request.opts.credentials, 'same-origin');
   assert.equal(request.opts.headers['X-Requested-With'], 'AIReplyAccount');
   assert.deepEqual(JSON.parse(request.opts.body), { product_code: 'pack30', expected_user_id: 'fixture-user-A',
-    expected_catalog_version: 1, expected_price_minor: 13000, expected_units: 30, terms_version: '2026-10-30-web-purchase-v1', accept_terms: true, locale: 'en' });
+    expected_catalog_version: 1, expected_price_minor: 30000, expected_units: 30, terms_version: '2026-10-30-web-purchase-v1', accept_terms: true, locale: 'en' });
   assert.equal(f.redirects.length, 1);
-  assert.match(f.nodes.get('account-products').children[0].children[1].textContent, /130/);
+  assert.match(f.nodes.get('account-products').children[0].children[1].textContent, /\b300\b/);
   assert.match(f.nodes.get('account-products').children[0].children[2].textContent, /30/);
 });
 
@@ -281,12 +281,13 @@ test('changing card expiry clears renewal consent without starting payment', asy
 });
 
 test('an unresolved request survives reload and preserves its original approved quote', async () => {
-  const first = fixture(url => url.endsWith('/checkout') ? Promise.reject(new Error('lost')) : response(session()));
+  const first = fixture(url => url.endsWith('/checkout') ? Promise.reject(new Error('lost')) : response(session('fixture-user-A', 13000)));
   await first.app.init(); first.accept(); await first.app.checkout('pack30');
   const previous = first.requests.find(x => x.url.endsWith('/checkout'));
-  const resumed = fixture(url => url.endsWith('/checkout') ? response(created()) : response(session('fixture-user-A', 20000, 2)), { stored: first.stored });
+  const resumed = fixture(url => url.endsWith('/checkout') ? response(created()) : response(session('fixture-user-A', 30000, 2)), { stored: first.stored });
   await resumed.app.init(); await resumed.app.retryCheckout();
   const replay = resumed.requests.find(x => x.url.endsWith('/checkout'));
+  assert.equal(JSON.parse(replay.opts.body).expected_price_minor, 13000);
   assert.equal(replay.opts.body, previous.opts.body);
   assert.equal(replay.opts.headers['Idempotency-Key'], previous.opts.headers['Idempotency-Key']);
 });
@@ -308,20 +309,20 @@ test('changed account between preflight and checkout never redirects and resets 
 
 test('changed price during preflight is displayed and requires a new manual consent', async () => {
   let sessions = 0;
-  const f = fixture(url => url.endsWith('/checkout') ? response(created()) : response(++sessions === 1 ? session() : session('fixture-user-A', 20000, 2)));
+  const f = fixture(url => url.endsWith('/checkout') ? response(created()) : response(++sessions === 1 ? session('fixture-user-A', 13000) : session('fixture-user-A', 30000, 2)));
   await f.app.init(); f.accept(); await f.app.checkout('pack30');
   assert.equal(f.requests.some(x => x.url.endsWith('/checkout')), false);
   assert.equal(f.nodes.get('account-purchase-terms').checked, false);
-  assert.match(f.nodes.get('account-products').children[0].children[1].textContent, /200/);
+  assert.match(f.nodes.get('account-products').children[0].children[1].textContent, /\b300\b/);
   f.accept(); await f.app.checkout('pack30');
-  assert.equal(JSON.parse(f.requests.find(x => x.url.endsWith('/checkout')).opts.body).expected_price_minor, 20000);
+  assert.equal(JSON.parse(f.requests.find(x => x.url.endsWith('/checkout')).opts.body).expected_price_minor, 30000);
 });
 
 test('definitive quote conflict refreshes the offer without automatically starting a replacement order', async () => {
   let declined = false;
   const f = fixture(url => {
     if (url.endsWith('/checkout')) { declined = true; return response({ error: { code: 'WEB_QUOTE_CHANGED' } }, 409); }
-    return response(declined ? session('fixture-user-A', 20000, 2) : session());
+    return response(declined ? session('fixture-user-A', 30000, 2) : session('fixture-user-A', 13000));
   });
   await f.app.init(); f.accept(); await f.app.checkout('pack30');
   assert.equal(f.app.state.pending, null);
@@ -410,7 +411,7 @@ test('a timed-out checkout remains recoverable with its original approved reques
   assert.equal(f.app.state.busy, false);
   assert.equal(f.nodes.get('account-retry-checkout').hidden, false);
   assert.equal(f.nodes.get('account-retry-checkout').disabled, false);
-  assert.equal(f.app.state.pending.quote.expected_price_minor, 13000);
+  assert.equal(f.app.state.pending.quote.expected_price_minor, 30000);
   assert.equal(f.redirects.length, 0);
 });
 

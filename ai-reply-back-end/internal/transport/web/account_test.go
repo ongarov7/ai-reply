@@ -67,7 +67,7 @@ func TestPublicPaymentPageShowsPublishedPackBeforeSignIn(t *testing.T) {
 					t.Fatalf("status = %d: %s", w.Code, w.Body.String())
 				}
 				body := w.Body.String()
-				for _, want := range []string{`data-public-offer="pack30"`, `<strong data-offer-units>30</strong>`, traits.FormatMoney(13000, "KZT"),
+				for _, want := range []string{`data-public-offer="pack30"`, `<strong data-offer-units>30</strong>`, traits.FormatMoney(30000, "KZT"),
 					`href="` + prefix + `/static/account.css?v=`, `src="` + prefix + `/static/account.js?v=`, `"base_path":"` + prefix + `"`,
 					`id="account-purchase-terms" type="checkbox"`, `id="account-login" class="account-card account-login" hidden`} {
 					if !strings.Contains(body, want) {
@@ -86,7 +86,7 @@ func TestPublicPaymentPageShowsPublishedPackBeforeSignIn(t *testing.T) {
 		products := catalog.InitialProducts()
 		for i := range products {
 			if products[i].Code == "pack30" {
-				products[i].PriceMinor = 20000
+				products[i].PriceMinor = 25000
 			}
 		}
 		draft, err := prices.SaveDraft(context.Background(), "fixture-admin", 0, products)
@@ -98,7 +98,7 @@ func TestPublicPaymentPageShowsPublishedPackBeforeSignIn(t *testing.T) {
 		}
 		w := httptest.NewRecorder()
 		handler.ServeHTTP(w, httptest.NewRequest(http.MethodGet, prefix+"/payment?lang=en", nil))
-		if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), traits.FormatMoney(20000, "KZT")) {
+		if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), traits.FormatMoney(25000, "KZT")) {
 			t.Fatal("published price was not reflected in the public payment offer")
 		}
 	}

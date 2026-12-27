@@ -344,6 +344,61 @@ func TestGoogleRefundOfABaseOrderTakesOnlyItsRemainder(t *testing.T) {
 	}
 }
 
+// The catalogue quotes KZT, but Play verifies the same monthly product for
+// buyers in other regions. The Android client submits only the SKU and token.
+func TestGoogleProMonthlyRegionalPurchases(t *testing.T) {
+	for _, region := range []string{"KZ", "KG", "UZ", "US"} {
+		t.Run(region, func(t *testing.T) {
+			h := googleHarness(t, scopedStoreDevices(), withEnv("IAP_GOOGLE_PRO_MONTHLY_KZT_PRICE_MINOR", "99900"))
+			s, _ := h.signInProDevice("regional-pro@example.com", "regional-android", "android", "")
+			catalog := h.products(s.access, "android")
+			mustStatus(t, catalog, http.StatusOK, "")
+			found := false
+			for _, entry := range catalog.body["products"].([]any) {
+				p := entry.(map[string]any)
+				if p["store_product_id"] == googlePro {
+					found = p["currency"] == "KZT" && p["price"] == float64(99900)
+				}
+			}
+			if !found {
+				t.Fatal("missing monthly Pro offer with the configured KZT price")
+			}
+
+			token := playToken(305)
+			end := h.clock.Now().AddDate(0, 1, 0)
+			h.playSubscription(s.userID, googlePro, token, end, func(p *googleplay.Subscription) {
+				p.RegionCode = region
+				p.LineItems[0].LatestSuccessfulOrderID = p.LatestOrderID
+			})
+			for _, want := range []string{"granted", "already_granted"} {
+				res := h.postGoogle(s.access, googlePro, token)
+				mustStatus(t, res, http.StatusOK, "")
+				if res.str("status") != want || res.body["usage"].(map[string]any)["unlimited"] != true {
+					t.Fatalf("expected %s with unlimited access: %s", want, res.raw)
+				}
+			}
+			if h.play.AcknowledgeCalls.Load() != 1 || !h.play.Subscription(token).Acknowledged() {
+				t.Fatal("expected exactly one acknowledgement")
+			}
+
+			renewed := end.AddDate(0, 1, 0)
+			h.play.UpdateSubscription(token, func(p *googleplay.Subscription) {
+				p.LatestOrderID += "..0"
+				p.LineItems[0].LatestSuccessfulOrderID = p.LatestOrderID
+				p.LineItems[0].ExpiryTime = renewed.Format(time.RFC3339)
+			})
+			h.clock.Advance(end.Sub(h.clock.Now()) + time.Minute)
+			if n, err := h.iap.RefreshSubscriptions(context.Background()); err != nil || n != 1 {
+				t.Fatalf("renewal: refreshed %d subscriptions, err=%v", n, err)
+			}
+			if !h.entitlement(s.userID).Unlimited || h.scalar(`SELECT COUNT(*) FROM iap_purchases
+				WHERE user_id=? AND provider='google_play' AND product_code='pro_monthly' AND status='granted'`, s.userID) != 2 {
+				t.Fatal("expected uninterrupted Pro access and one order per paid month")
+			}
+		})
+	}
+}
+
 func TestGoogleProIsUnlimitedAndLeavesBaseRepliesAlone(t *testing.T) {
 	h := googleHarness(t)
 	s := h.signIn("gbase-pro@example.com")

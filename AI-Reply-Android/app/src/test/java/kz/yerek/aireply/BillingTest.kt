@@ -60,6 +60,7 @@ class BillingTest {
         val prices = mutableMapOf("play.pack_20" to "990 ₸", "play.pass_24h" to "590 ₸")
         val periods = mutableMapOf<String, String>()
         val micros = mutableMapOf<String, Long>()
+        val currencies = mutableMapOf<String, String>()
         var replaced: String? = null
         val held = mutableListOf<StorePurchase>()
         val launched = mutableListOf<Pair<String, String>>()
@@ -75,7 +76,11 @@ class BillingTest {
         }
 
         override suspend fun products(oneTime: List<String>, subscriptions: List<String>) =
-            (oneTime + subscriptions).mapNotNull { id -> prices[id]?.let { StoreProduct(id, it, periods[id], micros[id], "KZT".takeIf { _ -> id in micros }) } }
+            (oneTime + subscriptions).mapNotNull { id ->
+                prices[id]?.let { price ->
+                    StoreProduct(id, price, periods[id], micros[id], micros[id]?.let { currencies[id] ?: "KZT" })
+                }
+            }
 
         var answersPurchases = true
         var onPurchases: () -> Unit = {}
@@ -515,11 +520,11 @@ class BillingTest {
         val available = "kz.aireply.pack30"
         sells(
             IapProductDto("pack500", "pack", 500, 0, retired, "500 ответов"),
-            IapProductDto("pack30", "pack", 30, 0, available, "30 ответов", price = 13_000, currency = "KZT")
+            IapProductDto("pack30", "pack", 30, 0, available, "30 ответов", price = 30_000, currency = "KZT")
         )
         store.prices[retired] = "990 ₸"
-        store.prices[available] = "130 ₸"
-        store.micros[available] = 130_000_000L
+        store.prices[available] = "300 ₸"
+        store.micros[available] = 300_000_000L
         store.held += StorePurchase(listOf(retired), "paid-before-retirement", StorePurchaseState.PURCHASED, TOKEN)
 
         billing.load()
@@ -527,7 +532,7 @@ class BillingTest {
         val offer = state.packs.single()
         assertEquals(available, offer.storeProductId)
         assertEquals(30, offer.units)
-        assertEquals("130 ₸", offer.price)
+        assertEquals("300 ₸", offer.price)
         assertEquals(listOf(retired to "paid-before-retirement"), api.verified)
         assertEquals(listOf(USAGE), usages)
 
@@ -535,6 +540,36 @@ class BillingTest {
         assertTrue(store.launched.isEmpty())
         billing.buy(activity, offer)
         assertEquals(listOf(available to TOKEN), store.launched)
+    }
+
+    @Test
+    fun `thirty reply pack blocks the previous tenge price but accepts local Play prices`() = runBlocking {
+        val id = "kz.aireply.pack30"
+        sells(IapProductDto("pack30", "pack", 30, 0, id, "30 ответов", price = 30_000, currency = "KZT"))
+        store.prices[id] = "130 ₸"
+        store.micros[id] = 130_000_000L
+        billing.load()
+        val old = state.packs.single()
+        assertTrue(old.hasPriceMismatch)
+        billing.buy(activity, old)
+        assertTrue(store.launched.isEmpty())
+
+        for ((currency, price, micros) in listOf(
+            Triple("UZS", "11 957,00 UZS", 11_957_000_000L),
+            Triple("USD", "\$0.99", 990_000L)
+        )) {
+            store.currencies[id] = currency
+            store.prices[id] = price
+            store.micros[id] = micros
+            billing.load()
+            val local = state.packs.single()
+            assertEquals(price, local.price)
+            assertFalse(local.hasPriceMismatch)
+            billing.buy(activity, local)
+            assertEquals(listOf(id to TOKEN), store.launched)
+            store.answers(StoreUpdate.Cancelled)
+            store.launched.clear()
+        }
     }
 
     @Test

@@ -134,7 +134,7 @@ func webTestSignIn(t *testing.T, handler http.Handler, prefix, email string) (*h
 
 func webTestQuote(snapshot webTestSnapshot) map[string]any {
 	return map[string]any{"product_code": "pack30", "expected_user_id": snapshot.User.ID,
-		"expected_catalog_version": snapshot.Bank.Version, "expected_price_minor": int64(13000), "expected_units": 30,
+		"expected_catalog_version": snapshot.Bank.Version, "expected_price_minor": int64(30000), "expected_units": 30,
 		"terms_version": snapshot.Bank.Terms, "accept_terms": true}
 }
 
@@ -277,11 +277,11 @@ func TestWebCheckoutBindsAccountAndTermsAndGrantsOnlyAfterBankNotify(t *testing.
 		t.Fatal("checkout accepted missing purchase consent")
 	}
 	body["accept_terms"] = true
-	body["expected_price_minor"] = int64(20000)
+	body["expected_price_minor"] = int64(13000)
 	if w := webTestRequest(app.handler, http.MethodPost, "/account/api/checkout", body, cookie, "https://billing.example.invalid", "stale-price-attempt"); w.Code != http.StatusConflict {
 		t.Fatal("checkout accepted a changed price")
 	}
-	body["expected_price_minor"] = int64(13000)
+	body["expected_price_minor"] = int64(30000)
 	w := webTestRequest(app.handler, http.MethodPost, "/account/api/checkout", body, cookie, "https://billing.example.invalid", "verified-purchase-attempt")
 	if w.Code != http.StatusCreated {
 		t.Fatalf("checkout failed: %d %s", w.Code, w.Body.String())
@@ -290,7 +290,7 @@ func TestWebCheckoutBindsAccountAndTermsAndGrantsOnlyAfterBankNotify(t *testing.
 	if err := json.Unmarshal(w.Body.Bytes(), &order); err != nil {
 		t.Fatal(err)
 	}
-	if order.AmountMinor != 13000 || order.Units != 30 {
+	if order.AmountMinor != 30000 || order.Units != 30 {
 		t.Fatal("order did not use the confirmed quote")
 	}
 	if w = webTestRequest(app.handler, http.MethodGet, "/account/api/orders/"+order.ID, nil, other, "", ""); w.Code != http.StatusNotFound {
@@ -303,7 +303,7 @@ func TestWebCheckoutBindsAccountAndTermsAndGrantsOnlyAfterBankNotify(t *testing.
 	}
 	prices := catalog.New(db)
 	products := catalog.InitialProducts()
-	products[5].PriceMinor = 20000
+	products[5].PriceMinor += 5000
 	draft, err := prices.SaveDraft(context.Background(), "operator", 0, products)
 	if err != nil {
 		t.Fatal(err)
@@ -315,7 +315,7 @@ func TestWebCheckoutBindsAccountAndTermsAndGrantsOnlyAfterBankNotify(t *testing.
 	retry := webTestRequest(app.handler, http.MethodPost, "/account/api/checkout", body, cookie, "https://billing.example.invalid", "verified-purchase-attempt")
 	var replay bcc.BankOrder
 	_ = json.Unmarshal(retry.Body.Bytes(), &replay)
-	if retry.Code != http.StatusCreated || replay.ID != order.ID || replay.AmountMinor != 13000 {
+	if retry.Code != http.StatusCreated || replay.ID != order.ID || replay.AmountMinor != 30000 {
 		t.Fatal("retry did not recover the original order")
 	}
 	var raw string
