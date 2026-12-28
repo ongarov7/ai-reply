@@ -148,26 +148,10 @@ func TestMeDisconnectDuringWelcomeCheckDoesNotRaiseServerError(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 
-	// Cancel inside the welcome lookup, after the authenticated user was loaded.
-	reader := h.db.Reader()
-	reader.SetMaxOpenConns(1)
-	conn, err := reader.Conn(t.Context())
-	if err != nil {
-		t.Fatal(err)
-	}
-	err = conn.Raw(func(driverConn any) error {
-		driverConn.(*sqlite3.SQLiteConn).RegisterAuthorizer(func(operation int, table, _, _ string) int {
-			if operation == sqlite3.SQLITE_READ && table == "credit_grants" {
-				cancel()
-			}
-			return sqlite3.SQLITE_OK
-		})
-		return nil
+	h.onTableRead("credit_grants", func() int {
+		cancel()
+		return sqlite3.SQLITE_OK
 	})
-	_ = conn.Close()
-	if err != nil {
-		t.Fatal(err)
-	}
 
 	req := httptest.NewRequestWithContext(ctx, http.MethodGet, "/api/v1/me", nil)
 	req.Header.Set("Authorization", "Bearer "+session.access)

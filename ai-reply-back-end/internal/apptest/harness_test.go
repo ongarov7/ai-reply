@@ -58,6 +58,7 @@ import (
 	"github.com/aireply/ai-reply-back-end/internal/transport/web"
 	"github.com/aireply/ai-reply-back-end/internal/users"
 	"github.com/aireply/ai-reply-back-end/migrations"
+	"github.com/mattn/go-sqlite3"
 )
 
 // fakeProvider — тестте нақты OpenAI орнына.
@@ -849,6 +850,31 @@ func (a adminSession) headers(cookieName string) map[string]string {
 	return map[string]string{
 		"Cookie":       cookieName + "=" + a.cookie,
 		"X-CSRF-Token": a.csrf,
+	}
+}
+
+// onTableRead runs during SQLite statement preparation, so a test can interrupt
+// a specific lookup after authentication without racing the HTTP handler.
+func (h *harness) onTableRead(tableName string, authorize func() int) {
+	h.t.Helper()
+	reader := h.db.Reader()
+	reader.SetMaxOpenConns(1)
+	conn, err := reader.Conn(h.t.Context())
+	if err != nil {
+		h.t.Fatal(err)
+	}
+	defer conn.Close()
+	err = conn.Raw(func(driverConn any) error {
+		driverConn.(*sqlite3.SQLiteConn).RegisterAuthorizer(func(operation int, table, _, _ string) int {
+			if operation == sqlite3.SQLITE_READ && table == tableName {
+				return authorize()
+			}
+			return sqlite3.SQLITE_OK
+		})
+		return nil
+	})
+	if err != nil {
+		h.t.Fatal(err)
 	}
 }
 

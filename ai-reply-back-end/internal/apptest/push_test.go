@@ -7,6 +7,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"sync"
 	"testing"
@@ -19,6 +20,7 @@ import (
 	"github.com/aireply/ai-reply-back-end/internal/push"
 	"github.com/aireply/ai-reply-back-end/internal/repository"
 	"github.com/aireply/ai-reply-back-end/internal/traits"
+	"github.com/mattn/go-sqlite3"
 )
 
 // ---------------------------------------------------------------- helpers
@@ -675,6 +677,52 @@ func TestConcurrentWorkersNeverSendTheSameDeliveryTwice(t *testing.T) {
 	}
 	if got := h.text(`SELECT status FROM notification_campaigns WHERE id = ?`, res.str("id")); got != domain.CampaignCompleted {
 		t.Fatalf("campaign status = %s", got)
+	}
+}
+
+func TestNotificationPreferencesDisconnectDuringRead(t *testing.T) {
+	const path = "/api/v1/me/notification-preferences"
+	for _, tc := range []struct {
+		name   string
+		action int
+		status int
+	}{
+		{"canceled read", sqlite3.SQLITE_OK, 499},
+		{"database failure despite cancellation", sqlite3.SQLITE_DENY, http.StatusInternalServerError},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			h := newHarness(t)
+			session := h.signIn("preferences-disconnect@example.com")
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			h.onTableRead("notification_preferences", func() int {
+				cancel()
+				return tc.action
+			})
+
+			req := httptest.NewRequestWithContext(ctx, http.MethodGet, path, nil)
+			req.Header.Set("Authorization", "Bearer "+session.access)
+			req.Header.Set("X-Request-ID", "preferences-disconnect")
+			rec := httptest.NewRecorder()
+			h.server.Config.Handler.ServeHTTP(rec, req)
+			if ctx.Err() != context.Canceled || rec.Code != tc.status {
+				t.Fatalf("context %v, status %d, want %d, body %q", ctx.Err(), rec.Code, tc.status, rec.Body)
+			}
+			logs := h.logs.String()
+			const diagnostic = `"msg":"notification preferences read failed","request_id":"preferences-disconnect","error_type":`
+			if tc.status == http.StatusInternalServerError {
+				if !strings.Contains(rec.Body.String(), "INTERNAL_ERROR") || !strings.Contains(logs, diagnostic) ||
+					!strings.Contains(logs, "api request failed") {
+					t.Fatalf("missing database failure: %s, logs %s", rec.Body, logs)
+				}
+				return
+			}
+			if rec.Body.Len() != 0 || strings.Contains(logs, diagnostic) ||
+				strings.Contains(logs, "api request failed") || !strings.Contains(logs, `"status":499`) {
+				t.Fatalf("unexpected cancellation response %q, logs %s", rec.Body, logs)
+			}
+			mustStatus(t, h.do(http.MethodGet, path, nil, h.auth(session.access)), http.StatusOK, "")
+		})
 	}
 }
 

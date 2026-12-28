@@ -1,6 +1,7 @@
 package api
 
 import (
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -8,6 +9,7 @@ import (
 
 	"github.com/aireply/ai-reply-back-end/internal/domain"
 	"github.com/aireply/ai-reply-back-end/internal/installations"
+	"github.com/aireply/ai-reply-back-end/internal/logging"
 	"github.com/aireply/ai-reply-back-end/internal/middleware"
 	"github.com/aireply/ai-reply-back-end/internal/notifications"
 	"github.com/aireply/ai-reply-back-end/internal/transport/httpx"
@@ -205,6 +207,10 @@ func (s *Server) handleNotificationPreferences(w http.ResponseWriter, r *http.Re
 	user, _ := UserFrom(r.Context())
 	prefs, err := s.notifications.Preferences(r.Context(), user.ID)
 	if err != nil {
+		if writeClientClosed(w, r, err) {
+			return
+		}
+		logging.FromContext(r.Context(), s.log).Warn("notification preferences read failed", "error_type", fmt.Sprintf("%T", err))
 		httpx.Fail(w, err)
 		return
 	}
