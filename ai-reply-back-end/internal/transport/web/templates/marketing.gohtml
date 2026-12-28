@@ -100,7 +100,7 @@
             </label>
             <p class="sub">«Открыть» и «Подробнее» используют выбранную ссылку. Кнопки Pro и «Условия акции» подставляют нужный адрес.</p>
             <label>Тема рассылки<select v-model="giveaway" :disabled="requiresGiveaway" @change="form.image=false"><option :value="false">Пакеты ответов</option><option :value="true">Розыгрыш Reply AI Pro</option></select></label>
-            <p v-if="requiresGiveaway" class="sub">В рассылке есть упоминание акции. Нужны согласие на уведомления о розыгрыше и опубликованная страница.</p>
+            <p v-if="requiresGiveaway" class="sub">Ссылка на страницу акции автоматически выбирает тему «Розыгрыш Reply AI Pro».</p>
             <label class="check" v-if="giveaway && platform!=='ios'"><input type="checkbox" v-model="form.image">Добавить баннер розыгрыша для Android</label>
             <p v-if="form.image && platform!=='ios'" class="sub">Картинка может появиться в развёрнутом уведомлении, когда приложение в фоне. Проверьте согласие на такую рекламу перед отправкой.</p>
           </section>

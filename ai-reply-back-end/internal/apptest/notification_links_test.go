@@ -83,22 +83,31 @@ func TestAdminTestOnlyTargetsSelfAndCannotDowngradeGiveaway(t *testing.T) {
 	}
 	h.setGiveawayPublication(admin, true)
 	h.setGiveawayPushConsent(self.userID, true)
-	for i, c := range []map[string]any{
-		{"link": "https://ai-reply.kz/giveaway?lang=kk"},
-		{"image": true},
-		{"title": map[string]string{"ru": "Новости", "kk": "Ұтыс ойыны", "en": "News"}},
-		{"body": map[string]string{"kk": "A", "ru": "РоЗы-грыш", "en": "B"}},
+	for i, tc := range []struct {
+		fields   map[string]any
+		giveaway bool
+	}{
+		{map[string]any{"link": "https://ai-reply.kz/giveaway?lang=kk"}, true},
+		{map[string]any{"image": true}, true},
+		{map[string]any{"title": map[string]string{"ru": "Новости", "kk": "Ұтыс ойыны", "en": "News"}}, false},
+		{map[string]any{"body": map[string]string{"kk": "A", "ru": "РоЗы-грыш", "en": "B"}}, false},
 	} {
+		c := tc.fields
 		c["send"] = true
 		c["audience"] = map[string]any{"giveaway": false}
 		res := h.do(http.MethodPost, path+"campaigns", campaignBody(c), withKey(admin, "promotion-"+string(rune('a'+i))))
 		mustStatus(t, res, 201, "")
-		if res.num("device_count") != 1 || res.body["audience"].(map[string]any)["giveaway"] != true {
-			t.Fatal("legacy audience shortcut")
+		wantDevices := 2
+		if tc.giveaway {
+			wantDevices = 1
+		}
+		giveaway := res.body["audience"].(map[string]any)["giveaway"] == true
+		if res.num("device_count") != float64(wantDevices) || giveaway != tc.giveaway {
+			t.Fatalf("unexpected audience for case %d: %s", i, res.raw)
 		}
 		h.tick()
 	}
-	if got := sentTokens(h.push); len(got) != 1 || got[fcmToken(7740)] != 5 {
+	if got := sentTokens(h.push); len(got) != 2 || got[fcmToken(7740)] != 5 || got[fcmToken(7741)] != 2 {
 		t.Fatal("incorrect promotion receipts")
 	}
 }
@@ -131,8 +140,9 @@ func TestCampaignButtonsRequireMatchingLinksAndPreserveOptIn(t *testing.T) {
 		body := campaignBody(map[string]any{"link": tc.link, "button": tc.button, "title": map[string]string{"ru": tc.label, "kk": "Жаңалық", "en": "News"}})
 		res := h.do(http.MethodPost, path, body, key)
 		mustStatus(t, res, 201, "")
-		if res.str("data", "button") != tc.button || res.body["audience"].(map[string]any)["giveaway"] != true {
-			t.Fatal("button or mandatory giveaway audience lost")
+		giveaway := res.body["audience"].(map[string]any)["giveaway"] == true
+		if res.str("data", "button") != tc.button || giveaway != (tc.button == "rules") {
+			t.Fatalf("unexpected button or audience for %s: %s", tc.button, res.raw)
 		}
 		body["button"] = "open"
 		mustStatus(t, h.do(http.MethodPost, path, body, key), 409, "CONFLICT")

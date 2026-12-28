@@ -234,32 +234,47 @@ func TestPreferredLanguageNormalisation(t *testing.T) {
 	}
 }
 
-func TestGiveawayContentRecognizesPrizeCopyWithoutCampaignMetadata(t *testing.T) {
+func TestCampaignCopyDoesNotSelectGiveawayAudience(t *testing.T) {
 	s := testService()
-	for _, tc := range []struct{ name, title, body string }{
-		{"million", "Дарим 1 000 000 ₸ 🎁", "Оформи подписку Pro и получи шанс выиграть 100 000 ₸. Первые итоги 3 января."},
-		{"weekly", "100 000 ₸ каждую неделю 💙", "Подключи Reply AI Pro и получи шанс стать обладателем денежного подарка."},
-		{"new-year", "Начни 2027 год с подарка 🎄", "100 000 ₸ могут стать твоими! Оформи подписку Pro и участвуй."},
+	const title = "Дарим 1 000 000 ₸ 🎁"
+	const body = "Оформи подписку Pro и получи шанс выиграть 100 000 ₸. Первые итоги 3 января."
+	c := domain.Campaign{
+		Category: domain.CategoryMarketing, NotificationType: domain.TypeCampaign,
+		Name: title, Title: title, Body: body,
+		Content: map[string]domain.LocalizedText{
+			"ru": {Title: title, Body: body},
+			"kk": {Title: "Ұтыс ойыны", Body: "Ақшалай сыйлық"},
+			"en": {Title: "Giveaway", Body: "Prize draw"},
+		},
+	}
+	if giveawayContent(c) {
+		t.Fatal("campaign copy changed the audience")
+	}
+	if err := s.checkStoredCampaign(c); err != nil {
+		t.Fatal(err)
+	}
+	c.Category = domain.CategorySystem
+	if field := fieldOf(t, s.checkStoredCampaign(c)); field != "category" {
+		t.Fatalf("custom campaign must require marketing opt-in, got %q", field)
+	}
+}
+
+func TestGiveawayLinkButtonAndBannerRequireConsent(t *testing.T) {
+	s := testService()
+	for _, tc := range []struct{ name, link, button, image string }{
+		{"link", "https://ai-reply.kz/giveaway?lang=kk", "", ""},
+		{"rules", "https://ai-reply.kz/giveaway", "rules", ""},
+		{"banner", "", "", "https://ai-reply.kz/static/giveaway.jpg"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			c := domain.Campaign{Category: domain.CategoryMarketing, NotificationType: domain.TypeCampaign,
-				Title: tc.title, Body: tc.body}
-			if !giveawayContent(c) {
-				t.Fatal("unmarked campaign escaped giveaway consent")
-			}
+				Link: tc.link, Data: map[string]string{"button": tc.button, "marketing_image": tc.image}}
 			if field := fieldOf(t, s.checkStoredCampaign(c)); field != "audience.giveaway" {
 				t.Fatalf("wrong field %q", field)
 			}
-			// A copy may replace the title and keep the original promotion
-			// only in a non-fallback translation.
-			c.Content = map[string]domain.LocalizedText{"ru": {Title: "Reply AI Pro", Body: tc.body}}
-			c.Title, c.Body = "Reply AI", "News"
-			if !giveawayContent(c) {
-				t.Fatal("copied promotion escaped giveaway consent")
-			}
 			c.Audience.Giveaway = true
 			if err := s.checkStoredCampaign(c); err != nil {
-				t.Fatalf("marked campaign: %v", err)
+				t.Fatal(err)
 			}
 		})
 	}

@@ -16,13 +16,6 @@ function replyPushButtonName(code, locale) {
 // segments, encoded host names, default ports or empty fragments.
 function replyPushPolicy(base, policy) {
   const enabled = !!policy?.web;
-  const giveawayWords = new RegExp(policy.giveaway, 'u');
-  function mentions(name, titles, bodies) {
-    // See notifications.giveawayContent. A missing translation uses the
-    // campaign fallback. Never let a secondary translation bypass consent.
-    const text = [name, ...Object.keys(titles).map(key => (titles[key] || '') + (bodies[key] || ''))];
-    return text.some(value => giveawayWords.test((value || '').replace(/[^\p{L}\p{Nd}]/gu, '').toLowerCase()));
-  }
   const prefix = 'https://ai-reply.kz' + (base === '/sandbox' ? '/sandbox' : '');
   const paths = ['app', 'offer', 'terms', 'privacy', 'support', 'account/delete', 'giveaway'];
   const pages = paths.map(path => prefix + '/' + path);
@@ -46,7 +39,7 @@ function replyPushPolicy(base, policy) {
     return buttonTarget(code, checkedLink) === checkedLink;
   }
   return {
-    enabled, prefix, paths, pages, mentions, web, giveaway,
+    enabled, prefix, paths, pages, web, giveaway,
     buttons: Object.keys(replyPushButtons.ru),
     buttonAllowed, buttonTarget,
     canChoose: (code, checkedLink) => !code || purchase(code) || (code === 'rules' ? enabled : !!checkedLink),

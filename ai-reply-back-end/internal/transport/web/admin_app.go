@@ -10,7 +10,6 @@ import (
 
 	"github.com/aireply/ai-reply-back-end/internal/domain"
 	"github.com/aireply/ai-reply-back-end/internal/localization"
-	"github.com/aireply/ai-reply-back-end/internal/notifications"
 )
 
 // appView — Vue қосымшасының қабығы.
@@ -100,5 +99,5 @@ func (s *Server) pushPolicy() map[string]any {
 			break
 		}
 	}
-	return map[string]any{"web": enabled, "giveaway": notifications.GiveawayPattern()}
+	return map[string]any{"web": enabled}
 }

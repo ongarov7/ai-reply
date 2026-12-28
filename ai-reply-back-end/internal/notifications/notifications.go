@@ -573,7 +573,7 @@ func (s *Service) CreateCampaign(ctx context.Context, adminID string, in Campaig
 	if in.NotificationType != "" {
 		requested.NotificationType = in.NotificationType
 	}
-	// A link, artwork or giveaway copy cannot be downgraded by clearing a checkbox.
+	// Keep the selected audience independent of the campaign name and translations.
 	if giveawayContent(requested) {
 		requested.Audience.Giveaway = true
 	}

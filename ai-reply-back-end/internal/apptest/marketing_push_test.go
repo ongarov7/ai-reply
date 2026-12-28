@@ -129,6 +129,41 @@ func TestMarketingPreviewDraftAndOptedInSend(t *testing.T) {
 	}
 }
 
+func TestMarketingPlainTextKeepsPreviewAudienceWithoutPublishedGiveaway(t *testing.T) {
+	h := newHarness(t)
+	h.createMarketer(h.signInAdmin().headers(h.cfg.Admin.CookieName))
+	operator := h.signInMarketer(marketerPassword)
+	optedIn, silent := h.signIn("offers@example.com"), h.signIn("silent@example.com")
+	h.optInMarketing(optedIn.access)
+	h.mustRegister(installation(installID(710), "ios", fcmToken(710)), optedIn.access)
+	h.mustRegister(installation(installID(711), "android", fcmToken(711)), silent.access)
+
+	filter := map[string]any{"giveaway": false}
+	preview := h.do(http.MethodPost, marketingAPI+"/preview", filter, operator)
+	mustStatus(t, preview, http.StatusOK, "")
+	if preview.num("users") != 1 || preview.num("devices") != 1 {
+		t.Fatalf("unexpected preview: %s", preview.raw)
+	}
+	const title = "Дарим 1 000 000 ₸ 🎁"
+	const text = "Оформи подписку Pro и получи шанс выиграть 100 000 ₸. Первые итоги 3 января."
+	body := map[string]any{
+		"name": title, "title": map[string]string{"ru": title}, "body": map[string]string{"ru": text},
+		"fallback": "ru", "audience": filter, "link": "",
+	}
+	draft := h.do(http.MethodPost, marketingCampaigns, body, withKey(operator, "marketing-text-only"))
+	mustStatus(t, draft, http.StatusOK, "")
+	send := marketingCampaigns + "/" + draft.str("id") + "/send"
+	res := h.do(http.MethodPost, send, map[string]bool{"confirm": true}, operator)
+	mustStatus(t, res, http.StatusOK, "")
+	if res.num("recipients") != preview.num("users") || res.body["audience"].(map[string]any)["giveaway"] != false {
+		t.Fatalf("text changed the selected audience: %s", res.raw)
+	}
+	h.tick()
+	if got := h.push.messages(); len(got) != 1 || got[0].token != fcmToken(710) || got[0].msg.Title != title || got[0].msg.Body != text {
+		t.Fatal("plain text should reach only the opted-in account, unchanged")
+	}
+}
+
 func TestMarketingGiveawayRequiresBothConsentsAtPreviewAndDispatch(t *testing.T) {
 	h := newHarness(t)
 	h.pushClock.T = time.Date(2026, 12, 26, 9, 0, 0, 0, time.UTC)

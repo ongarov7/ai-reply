@@ -1492,8 +1492,9 @@ credits, admin, packs, pass { expires_at, remaining } | null, remaining_total }`
   с `link` даёт 400. В ответе администратора код хранится в `data.button`,
   в ответе маркетолога — в `button`. Передавать свой `data.button`,
   `data.marketing_image` или `data.conversation_id` в кампании нельзя.
-- `image: true`, ссылка на правила и признаки розыгрыша в тексте включают
-  `audience.giveaway`. Требуются опубликованная акция и два согласия.
+- `audience.giveaway: true` требует публикации акции и двух согласий.
+  Ссылка на `/giveaway`, кнопка `rules` и `image: true` автоматически включают
+  этот фильтр. Название и тексты на всех языках не влияют на выбор аудитории.
   При копировании и тесте действуют те же проверки.
 - `data` — до 10 строк, ключ `^[a-z][a-z0-9_]{0,31}$`. Служебные ключи (`nid`, `did`, `type`,
   `category`, `link`, `from`, `message_type`, …) и всё, что начинается с `google` или `gcm`

@@ -6,7 +6,7 @@ const vm = require('node:vm');
 const { webcrypto } = require('node:crypto');
 
 const staticFile = file => fs.readFileSync(path.join(__dirname, 'static', file), 'utf8');
-const policy = { web: true, giveaway: 'розыгр|giveaway|ұтыс|sovrin' };
+const policy = { web: true };
 
 function adminEditor(prefix = '', initial) {
   const context = vm.createContext({ console, URLSearchParams, Intl, setTimeout() {} });
@@ -115,10 +115,29 @@ test('admin: unsafe links, missing language pairs and reserved fields never reac
   form.form.body.kk = 'Мәтін';
   assert.equal(form.localProblem().field, 'title.kk');
   form.form.title.kk = 'Ұ-Т-Ы-С';
-  assert.equal(form.audienceJSON.giveaway, true);
+  assert.equal(form.audienceJSON.giveaway, undefined);
   form.form.data = [{ key: 'conversation_id', value: '123' }];
   assert.equal(form.localProblem().field, 'data.conversation_id');
   assert.equal(form.payload.link, '');
+});
+
+test('admin: prize text and translations preserve the chosen audience when editing and copying', () => {
+  const { form, detail } = adminEditor();
+  form.form.name = 'Розыгрыш';
+  form.form.title.ru = 'Дарим 1 000 000 ₸ 🎁';
+  form.form.body.ru = 'Оформи подписку Pro и получи шанс выиграть 100 000 ₸. Первые итоги 3 января.';
+  form.form.title.en = 'Giveaway';
+  form.form.body.en = 'Prize draw';
+  assert.equal(form.requiresGiveaway, false);
+  for (const giveaway of [false, true]) {
+    form.form.giveaway = giveaway;
+    const data = form.payload;
+    assert.equal(!!data.audience.giveaway, giveaway);
+    assert.equal(detail.computed.safeDraft.call({ data, web: form.web, m: form.m }), true);
+    const copy = adminEditor('', data).form;
+    assert.equal(copy.requiresGiveaway, false);
+    assert.equal(!!copy.payload.audience.giveaway, giveaway);
+  }
 });
 
 test('admin: a legacy draft cannot skip the fresh consent check or lose recipient constraints when copied', () => {

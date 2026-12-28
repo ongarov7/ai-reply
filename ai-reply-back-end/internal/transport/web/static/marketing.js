@@ -205,7 +205,7 @@
         return this.linkInvalid ? '' : this.form.link;
       },
       requiresGiveaway() {
-        return this.form.button === 'rules' || web.giveaway(this.form.link) || web.mentions(this.form.name, this.form.title, this.form.body);
+        return this.form.button === 'rules' || web.giveaway(this.form.link);
       },
       audience() {
         return {

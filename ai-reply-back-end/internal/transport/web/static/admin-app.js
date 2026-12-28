@@ -2419,7 +2419,7 @@
         }
         form.button = c.data?.button || "";
         form.image = !!(c.data && c.data.marketing_image);
-        form.giveaway = !!a.giveaway || form.image || web.giveaway(link) || web.mentions(form.name, title, body);
+        form.giveaway = !!a.giveaway || form.image || form.button === "rules" || web.giveaway(link);
         Object.entries(c.data || {}).forEach(function ([key, value]) {
           if (key !== "marketing_image" && key !== "button") form.data.push({ id: ++dataRowSeq, key: key, value: value });
         });
@@ -2443,7 +2443,7 @@
       limits: function () { return this.m.limits; },
       locales: function () { return this.m.content_locales; },
       requiresGiveaway: function () {
-        return this.form.button === "rules" || this.web.giveaway(this.link) || this.web.mentions(this.form.name, this.form.title, this.form.body);
+        return this.form.button === "rules" || this.web.giveaway(this.link);
       },
       giveaway: function () { return this.requiresGiveaway || this.form.giveaway; },
       supportsBanner: function () {
@@ -2926,8 +2926,7 @@
         if (c.link && !this.web.web(c.link) && !this.m.screens.some(function (screen) {
           return c.link === "aireply://" + screen;
         })) return false;
-        return !!(c.audience && c.audience.giveaway) || !(this.web.giveaway(c.link) ||
-          (c.data && c.data.marketing_image) || this.web.mentions(c.name, c.title, c.body));
+        return !!c.audience?.giveaway || !(this.web.giveaway(c.link) || c.data?.marketing_image);
       },
       canCopy: function () {
         // Never omit a recipient constraint the form cannot represent.

@@ -10,7 +10,7 @@ function editor(admin = false) {
   const requests = [], location = { hash: '#team' };
   const context = vm.createContext({
     location, crypto: webcrypto, AbortController, File: class {}, setTimeout() {}, clearTimeout() {},
-    document: { getElementById() { return { textContent: JSON.stringify({ admin, base: '/sandbox', csrf: 'nonce', push_policy: { web: true, giveaway: 'розыгр|giveaway|жеңімпаз|sovrin' } }) }; } },
+    document: { getElementById() { return { textContent: JSON.stringify({ admin, base: '/sandbox', csrf: 'nonce', push_policy: { web: true } }) }; } },
     Vue: { createApp(app) { root = app; return { config: { compilerOptions: {} }, component() {}, mount() {} }; } },
     async fetch(url, options) {
       requests.push({ url, body: JSON.parse(options.body), headers: options.headers });
@@ -121,17 +121,33 @@ test('marketing: an allowed URL survives self-test, copy and Almaty schedule wit
   assert.equal(ui.payload.link, '');
 });
 
-test('marketing: a legacy draft cannot send a giveaway to its original, wider audience', async () => {
+test('marketing: editing prize text preserves the selected audience in preview and draft', async () => {
+  const { ui, requests } = editor();
+  ui.form.name = ui.form.title.ru = 'Дарим 1 000 000 ₸ 🎁';
+  ui.form.body.ru = 'Оформи подписку Pro и получи шанс выиграть 100 000 ₸. Первые итоги 3 января.';
+  ui.form.title.kk = 'ЖЕҢІМПАЗ';
+  ui.form.body.kk = '№ 1';
+  ui.review();
+  await new Promise(setImmediate);
+  assert.equal(ui.requiresGiveaway, false);
+  assert.equal(ui.modal, 'send');
+  assert.deepEqual(requests[0].body, { giveaway: false, pro: '', platforms: [], languages: [] });
+  for (const giveaway of [false, true]) {
+    ui.compose('', { name: 'Розыгрыш', text: { en: { title: 'Giveaway', body: 'Prize draw' } },
+      id: 'old', fallback: 'en', image: false, audience: { giveaway } }, true);
+    assert.equal(ui.requiresGiveaway, false);
+    assert.equal(ui.payload.audience.giveaway, giveaway);
+    assert.equal(ui.draft.text, ui.fingerprint);
+  }
+});
+
+test('marketing: a legacy draft with a giveaway link or banner cannot use its original, wider audience', async () => {
   for (const sample of [
     { link: 'https://ai-reply.kz/sandbox/giveaway' },
     { image: true },
-    { name: 'РозЫГРыш' },
-    { text: { en: { title: 'GIVE', body: 'A-W-A-Y!' } } },
-    { text: { kk: { title: 'ЖЕҢІМПАЗ', body: '№ 1' } } },
-    { text: { uz: { title: 'Sovrin', body: '№ 2' } } },
   ]) {
     const { ui, requests } = editor();
-    const text = { ru: { title: 'Новости', body: 'Подробнее' }, ...(sample.text || {}) };
+    const text = { ru: { title: 'Новости', body: 'Подробнее' } };
     ui.compose('', { name: '', link: '', image: false, ...sample, text, id: 'old', fallback: 'ru',
       audience: { giveaway: false } }, true);
     assert.equal(ui.payload.audience.giveaway, true);
