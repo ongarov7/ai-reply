@@ -27,6 +27,7 @@ import (
 	"github.com/aireply/ai-reply-back-end/internal/catalog"
 	"github.com/aireply/ai-reply-back-end/internal/credits"
 	"github.com/aireply/ai-reply-back-end/internal/database"
+	"github.com/aireply/ai-reply-back-end/internal/downloads"
 	"github.com/aireply/ai-reply-back-end/internal/email"
 	"github.com/aireply/ai-reply-back-end/internal/iap"
 	"github.com/aireply/ai-reply-back-end/internal/installations"
@@ -383,6 +384,7 @@ func buildApplication(ctx context.Context, cfg config.Config, log *slog.Logger, 
 	limiter := middleware.NewLimiter()
 
 	marketingSvc := marketing.New(db)
+	downloadSvc := downloads.New(db, cfg.StoreReports, log)
 	mux := http.NewServeMux()
 	catalogSvc.RegisterPublic(mux)
 	bccNotify, err := registerBCCSandboxNotify(mux, cfg)
@@ -406,6 +408,7 @@ func buildApplication(ctx context.Context, cfg config.Config, log *slog.Logger, 
 	apiServer.RegisterWebAccount(mux, bccCheckout, catalogSvc)
 
 	adminapi.New(adminapi.Deps{
+		Downloads: downloadSvc,
 		Marketing: marketingSvc,
 		Catalog:   catalogSvc,
 		Bank:      bccCheckout,
@@ -439,6 +442,7 @@ func buildApplication(ctx context.Context, cfg config.Config, log *slog.Logger, 
 	)
 
 	backgroundWorkers := []func(context.Context){
+		downloadSvc.Run,
 		func(ctx context.Context) { bccCheckout.Run(ctx, log) },
 		func(ctx context.Context) { expireSubscriptions(ctx, subSvc, notifyEvents, creditSvc, log) },
 		func(ctx context.Context) { sweepReminders(ctx, notifyEvents) },

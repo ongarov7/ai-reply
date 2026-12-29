@@ -39,12 +39,14 @@ func (s *Server) registerMarketing(mux *http.ServeMux) {
 
 func (s *Server) handleMarketing(w http.ResponseWriter, r *http.Request) {
 	a := adminFrom(r.Context())
+	downloads := s.admin.CanViewDownloads(a)
 	raw, err := json.Marshal(map[string]any{"name": a.Name, "email": a.Email, "admin": a.Role == admin.AdminRole,
 		"push_policy": s.pushPolicy(),
+		"downloads":   downloads,
 		"base":        s.basePath(), "csrf": sessionFrom(r.Context()).CSRFToken, "sandbox": !s.cfg.App.IsProduction() || s.basePath() != ""})
 	if err != nil {
 		s.fail(w, r, err)
 		return
 	}
-	s.render(w, "marketing", "marketing", appView{BasePath: s.basePath(), Version: s.adminVersion, Boot: template.JS(raw)})
+	s.render(w, "marketing", "marketing", appView{Downloads: downloads, BasePath: s.basePath(), Version: s.adminVersion, Boot: template.JS(raw)})
 }

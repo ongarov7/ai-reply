@@ -27,6 +27,7 @@ import (
 	"github.com/aireply/ai-reply-back-end/internal/credits"
 	"github.com/aireply/ai-reply-back-end/internal/database"
 	"github.com/aireply/ai-reply-back-end/internal/domain"
+	"github.com/aireply/ai-reply-back-end/internal/downloads"
 	"github.com/aireply/ai-reply-back-end/internal/email"
 	"github.com/aireply/ai-reply-back-end/internal/iap"
 	"github.com/aireply/ai-reply-back-end/internal/iap/appstore"
@@ -612,6 +613,7 @@ func newHarnessWithPhoneSender(t *testing.T, sender auth.Sender, opts ...harness
 		Credits: creditSvc, IAP: iapSvc, ProDevices: proDeviceSvc, AIContext: aiContextSvc,
 		Screenshots: screenshotSvc}).Register(mux)
 	adminapi.New(adminapi.Deps{
+		Downloads: downloads.New(db, config.StoreReports{}, log),
 		Marketing: marketingSvc, Config: cfg, Admin: adminSvc, Limits: limitSvc, Notifications: notifySvc,
 		Payments: paymentSvc, Reports: reportSvc, Credits: creditSvc, Support: supportSvc, IAP: iapSvc,
 		AIContext: aiContextSvc, Screenshots: screenshotSvc, Limiter: limiter, Log: log}).Register(mux)

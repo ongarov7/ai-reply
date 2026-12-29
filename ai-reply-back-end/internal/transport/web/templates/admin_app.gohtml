@@ -7,15 +7,18 @@
 <title>Reply AI — {{call .T "admin.title"}}</title>
 <link rel="stylesheet" href="{{.BasePath}}/static/admin.css?v={{.Version}}">
 <link rel="stylesheet" href="{{.BasePath}}/static/push-editor.css?v={{.Version}}">
+<link rel="stylesheet" href="{{.BasePath}}/static/downloads.css?v={{.Version}}">
 <link rel="icon" href="{{.BasePath}}/static/reply-ai-icon.png" type="image/png">
 <script id="boot" type="application/json">{{.Boot}}</script>
 <script src="{{.BasePath}}/static/vendor/vue.global.prod.js"></script>
 <script src="{{.BasePath}}/static/push-editor.js?v={{.Version}}" defer></script>
+<script src="{{.BasePath}}/static/downloads.js?v={{.Version}}" defer></script>
 <script src="{{.BasePath}}/static/admin-app.js?v={{.Version}}" defer></script>
 </head>
 <body>
 <div id="app" class="app-loading">
   <div class="boot-spinner"><span></span></div>
 </div>
+{{template "downloads" .}}
 </body>
 </html>{{end}}

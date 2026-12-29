@@ -541,6 +541,47 @@ a.link:hover { text-decoration: underline; }
   .store-accounts dd + dt { margin-top: 12px; }
 }
 
+/* The separate downloads view shares its chart with marketing. Keep the
+   surrounding panel styles here so marketing's global styles stay isolated. */
+.dashboard-downloads {
+  display: flex; align-items: center; gap: 12px; padding: 13px 18px; margin-bottom: 18px;
+  background: var(--brand-soft); border: 1px solid #dce3ff; border-radius: var(--radius);
+  font-weight: 620; color: var(--brand-ink);
+}
+.dashboard-downloads:hover { border-color: var(--brand); }
+.dashboard-downloads small { color: var(--muted); font-weight: 500; }
+.dashboard-downloads svg, .dl-icon {
+  flex: none; width: 19px; height: 19px; fill: none; stroke: currentColor;
+  stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+}
+.dashboard-downloads svg:last-child { margin-left: auto; }
+@media (max-width: 480px) {
+  .dashboard-downloads { display: grid; grid-template-columns: auto 1fr auto; gap: 0 12px; padding: 10px 14px; }
+  .dashboard-downloads svg { grid-row: 1 / 3; }
+  .dashboard-downloads svg:last-child { grid-column: 3; }
+}
+:where(.dl) section {
+  min-width: 0; background: var(--panel); border: 1px solid var(--line);
+  border-radius: var(--radius); box-shadow: var(--shadow-sm);
+}
+.dl .line, .dl .error { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 10px; }
+.dl h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 17px; font-weight: 650; }
+.dl h2 svg { color: var(--brand); }
+:where(.dl) p { margin: 12px 0 0; color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+.dl .error { margin-bottom: 16px; background: var(--danger-soft); color: #aa2237; padding: 11px 15px; border-radius: 10px; }
+.dl .dl-plot svg { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+:where(.dl) button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
+  background: white; border: 1px solid var(--line); border-radius: 9px; padding: 7px 13px;
+  font: inherit; font-size: 14px; font-weight: 560; color: var(--ink);
+}
+.dl .flat, .dl .text { color: var(--brand); border: 0; padding: 7px; background: transparent; }
+.dl .tabs { align-items: center; gap: 3px; padding: 4px; margin: 0; border: 0; background: var(--bg); border-radius: 10px; }
+.dl .tabs button { color: var(--muted); border: 0; border-radius: 7px; min-height: 32px; }
+.dl .tabs button.on { background: white; box-shadow: var(--shadow-sm); color: var(--brand-ink); }
+.dl button:hover:enabled { background: var(--brand-soft); color: var(--brand-ink); }
+.dl :focus-visible, .dashboard-downloads:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
+
 /* Dashboard: a stable grid and readable purchase reporting on every width. */
 .dashboard-revenue { margin-bottom: 18px; overflow: hidden; font-variant-numeric: tabular-nums; }
 .dashboard-revenue.skeleton { height: 156px; }

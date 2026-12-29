@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-function dashboardHarness(prefix = '') {
+function dashboardHarness(prefix = '', initialPath = '/admin') {
   const requests = [], timers = new Map(), listeners = new Map(), components = new Map();
   let timerID = 0, root;
   const context = vm.createContext({ console, URL, URLSearchParams, Intl, AbortController,
@@ -28,7 +28,7 @@ function dashboardHarness(prefix = '') {
       config: { globalProperties: {} }, component(name, value) { components.set(name, value); }, mount() {}
     }; } },
       addEventListener() {}, scrollTo() {} },
-    location: { pathname: prefix + '/admin', search: '' }, history: { pushState() {} },
+    location: { pathname: prefix + initialPath, search: '' }, history: { pushState() {} },
     fetch(url, options) {
       return new Promise((resolve, reject) => {
         const request = { url, options, resolve(value, status = 200) { resolve({ status, ok: status < 400, json: async () => value }); } };
@@ -41,15 +41,40 @@ function dashboardHarness(prefix = '') {
       });
     }
   });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, 'static/downloads.js'), 'utf8'), context);
   vm.runInContext(fs.readFileSync(path.join(__dirname, 'static/admin-app.js'), 'utf8'), context);
   const component = root.components.Dashboard;
   const model = component.data();
   for (const [key, fn] of Object.entries(component.methods)) model[key] = fn.bind(model);
   for (const [key, fn] of Object.entries(component.computed)) Object.defineProperty(model, key, { get: () => fn.call(model) });
-  const compile = template => runtime.compile(template, { decodeEntities: value => value, onError(error) { throw error; } });
+  const compile = (template, options) => runtime.compile(template, { ...options, decodeEntities: value => value, onError(error) { throw error; } });
   compile(component.template);
-  return { model, component, requests, timers, listeners, document, components, compile };
+  return { model, component, requests, timers, listeners, document, components, compile, root };
 }
+
+test('downloads: admin sidebar and dashboard open a dedicated panel in the same environment', async () => {
+  for (const prefix of ['', '/sandbox']) {
+    const { root, component, compile, requests } = dashboardHarness(prefix, '/admin/downloads');
+    assert.equal(root.data().state.route.name, 'downloads');
+    assert(root.template.includes("appPath('/admin/downloads')"));
+    assert(component.template.includes("appPath('/admin/downloads')"));
+    root.methods.go('/admin');
+    assert(root.methods.isActive('dashboard'));
+    root.methods.go('/admin/downloads');
+    assert(root.methods.isActive('downloads'));
+    const panel = root.components.DownloadPanel;
+    const source = fs.readFileSync(path.join(__dirname, 'templates/downloads.gohtml'), 'utf8');
+    const template = source.match(/<template id="downloads-template">([\s\S]*)<\/template>/)[1];
+    assert.deepEqual(Array.from(panel.compilerOptions.delimiters), ['[[', ']]']);
+    compile(template, panel.compilerOptions);
+    assert.equal(requests.length, 0);
+    const model = panel.data();
+    const result = panel.methods.refresh.call(model);
+    assert.equal(requests[0].url, prefix + '/api/v1/admin/marketing/downloads');
+    requests[0].resolve({ days: [{ date: '2026-12-29', android: 4, ios: 1 }] });
+    assert.equal(await result, true);
+  }
+});
 
 const summary = (key = '30d', count = 8) => ({
   range: { key, from: '2026-10-17', to: '2026-11-15' }, stats: { purchases_range: count }, series: {},

@@ -41,6 +41,7 @@ func billingSandboxConfig(primary config.Config) (config.Config, error) {
 		return config.Config{}, fmt.Errorf("billing sandbox requires a separate persistent database")
 	}
 	sandbox := primary
+	sandbox.StoreReports = config.StoreReports{}
 	ext := filepath.Ext(primary.Database.Path)
 	sandbox.Database.Path = strings.TrimSuffix(primary.Database.Path, ext) + "-sandbox" + ext
 	mainFile, mainErr := os.Stat(primary.Database.Path)

@@ -22,6 +22,9 @@ func (s *Server) registerMarketing(mux *http.ServeMux) {
 	route := func(method, path string, h http.HandlerFunc) {
 		mux.Handle(method+" /api/v1/admin/marketing"+path, s.marketingGuard(h))
 	}
+	if s.downloads != nil {
+		route("GET", "/downloads", s.marketingDownloads)
+	}
 	route("GET", "/campaigns", s.marketingCampaigns)
 	route("POST", "/preview", s.marketingPreview)
 	route("POST", "/campaigns", s.marketingCreate)
@@ -36,6 +39,23 @@ func (s *Server) registerMarketing(mux *http.ServeMux) {
 		route("GET", "/participants", s.marketingParticipants)
 		route("POST", "/winner", s.marketingWinner)
 	}
+}
+
+func (s *Server) marketingDownloads(w http.ResponseWriter, r *http.Request) {
+	actor := adminFrom(r.Context())
+	if !s.admin.CanViewDownloads(actor) {
+		httpx.Error(w, http.StatusForbidden, "FORBIDDEN", "Download statistics access required.", nil)
+		return
+	}
+	if !s.allow(w, "marketing_downloads:"+actor.ID, 30, time.Minute, "Too many requests.") {
+		return
+	}
+	data, err := s.downloads.Dashboard(r.Context(), s.admin.Now())
+	if err != nil {
+		httpx.Fail(w, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, data)
 }
 
 // Only the non-identifying selectors can enter preview and send.

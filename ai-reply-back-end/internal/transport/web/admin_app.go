@@ -14,11 +14,12 @@ import (
 
 // appView — Vue қосымшасының қабығы.
 type appView struct {
-	T        func(string) string
-	Locale   string
-	Boot     template.JS
-	Version  string
-	BasePath string
+	Downloads bool
+	T         func(string) string
+	Locale    string
+	Boot      template.JS
+	Version   string
+	BasePath  string
 }
 
 // handleAdminApp — SPA қабығын береді; аудармалар мен CSRF бірден кіріктіріледі.

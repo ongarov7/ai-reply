@@ -225,7 +225,10 @@ func TestAdminShellVersionsItsAssets(t *testing.T) {
 		t.Fatalf("shell status %d", res.StatusCode)
 	}
 	page := string(body)
-	for _, asset := range []string{"admin-app.js", "admin.css"} {
+	if !strings.Contains(page, `<template id="downloads-template">`) {
+		t.Fatal("admin shell is missing the shared downloads view")
+	}
+	for _, asset := range []string{"admin-app.js", "admin.css", "downloads.js", "downloads.css"} {
 		if !regexp.MustCompile(regexp.QuoteMeta("/static/"+asset) + `\?v=[0-9a-f]{12}"`).MatchString(page) {
 			t.Errorf("shell does not version %s", asset)
 		}

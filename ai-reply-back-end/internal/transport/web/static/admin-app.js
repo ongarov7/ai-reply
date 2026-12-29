@@ -46,6 +46,7 @@
     var clean = path.split("?")[0].split("#")[0].replace(/\/+$/, "") || "/admin";
     var parts = clean.split("/").filter(Boolean); // ["admin", ...]
     if (parts.length <= 1) return { name: "dashboard" };
+    if (parts[1] === "downloads") return { name: "downloads" };
     if (parts[1] === "users") return parts[2] ? { name: "user", id: parts[2] } : { name: "users" };
     if (parts[1] === "billing") return { name: "billing" };
     if (parts[1] === "plans") return { name: "plans" };
@@ -714,6 +715,12 @@
           </details>
         </section>
         <div v-else-if="loading" class="card dashboard-revenue skeleton" aria-hidden="true"></div>
+        <a class="dashboard-downloads" :href="appPath('/admin/downloads')" @click.prevent="$root.go('/admin/downloads')">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
+          <span>{{ t('admin.nav.downloads') }}</span>
+          <small>App Store · Google Play</small>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+        </a>
         <div class="toolbar">
           <div class="segmented">
             <button v-for="key in ['today','7d','30d','month','prev_month']" :key="key"
@@ -4318,15 +4325,40 @@
       </div>`
   };
 
+  // Only this embedded marketing view uses [[ ... ]] delimiters and <ico>.
+  // Keep its compiler options and icon names local to the panel.
+  function downloadsPanel() {
+    if (!window.ReplyDownloads) {
+      return { template: `<a class="btn" :href="appPath('/admin/marketing#downloads')">{{ t('admin.nav.downloads') }} ↗</a>` };
+    }
+    var panel = window.ReplyDownloads(function (path) { return api("/" + path); }, { base: basePath, admin: true });
+    var icons = {
+      flag: "M5 21V4c5-4 9 4 15 0v10c-6 4-10-4-15 0",
+      forecast: "M3 17l6-6 4 4 8-10m-7 0h7v7",
+      next: "M9 5l7 7-7 7",
+      refresh: "M20 9a8.5 8.5 0 1 0 0 6M20 4v5h-5"
+    };
+    panel.compilerOptions = { delimiters: ["[[", "]]"] };
+    panel.components = { ico: {
+      props: ["name"],
+      render: function () {
+        return Vue.h("svg", { class: "dl-icon", viewBox: "0 0 24 24", "aria-hidden": "true" },
+          [Vue.h("path", { d: icons[this.name] })]);
+      }
+    } };
+    return panel;
+  }
+
   var App = {
     components: { BillingCatalog: BillingCatalog, Dashboard: Dashboard, Users: Users, UserDetail: UserDetail, Plans: Plans,
                   Audit: Audit, Reports: Reports, Settings: Settings, Notifications: Notifications,
-                  Support: Support, Purchases: Purchases },
+                  Support: Support, Purchases: Purchases, DownloadPanel: downloadsPanel() },
     data: function () { return { state: state }; },
     computed: {
       title: function () {
         return {
           billing: t("admin.billing.title"), dashboard: t("admin.nav.dashboard"), users: t("admin.users.title"), user: t("admin.user.detail"),
+          downloads: t("admin.nav.downloads"),
           plans: t("admin.plans.title"), audit: t("admin.audit.title"), reports: t("admin.reports.title"),
           settings: t("admin.settings.title"), notifications: t("admin.notifications.title"),
           diagnostics: t("admin.diag.title"),
@@ -4382,6 +4414,10 @@
              :aria-current="isActive('dashboard') ? 'page' : null" @click.prevent="go('/admin')">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
             {{ t('admin.nav.dashboard') }}</a>
+          <a class="item" :href="appPath('/admin/downloads')" :class="{ 'is-active': isActive('downloads') }"
+             :aria-current="isActive('downloads') ? 'page' : null" @click.prevent="go('/admin/downloads')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
+            {{ t('admin.nav.downloads') }}</a>
           <a class="item" :href="appPath('/admin/users')" :class="{ 'is-active': isActive('users') }"
              :aria-current="isActive('users') ? 'page' : null" @click.prevent="go('/admin/users')">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20a5.5 5.5 0 0 1 11 0M16 11a3 3 0 1 0 0-6M17.5 20a5.5 5.5 0 0 0-2.2-4.4"/></svg>
@@ -4454,6 +4490,7 @@
           </header>
           <main class="content">
             <dashboard v-if="state.route.name === 'dashboard'" ref="dashboard"/>
+            <download-panel v-else-if="state.route.name === 'downloads'" lang="ru"/>
             <users v-else-if="state.route.name === 'users'"/>
             <user-detail v-else-if="state.route.name === 'user'" :id="state.route.id" :key="state.route.id"/>
             <billing-catalog v-else-if="state.route.name === 'billing'"/>

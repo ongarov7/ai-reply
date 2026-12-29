@@ -10,6 +10,13 @@ import (
 	"github.com/aireply/ai-reply-back-end/internal/domain"
 )
 
+// CanViewDownloads shares aggregate metrics with one marketing account.
+// A matching address never substitutes for an active staff session and role.
+func (s *Service) CanViewDownloads(actor domain.AdminUser) bool {
+	return actor.IsActive && (actor.Role == AdminRole ||
+		(actor.Role == MarketerRole && actor.Email != "" && strings.EqualFold(actor.Email, s.cfg.Admin.DownloadsEmail)))
+}
+
 func marketerPassword(password string) (string, error) {
 	size := utf8.RuneCountInString(password)
 	if size < 16 || size > 128 || strings.TrimSpace(password) == "" || strings.IndexFunc(password, unicode.IsControl) >= 0 {

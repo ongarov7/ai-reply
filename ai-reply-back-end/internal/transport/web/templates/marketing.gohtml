@@ -11,6 +11,10 @@
 <script id="marketing-data" type="application/json">{{.Boot}}</script>
 <script src="{{.BasePath}}/static/vendor/vue.global.prod.js" defer></script>
 <script src="{{.BasePath}}/static/push-editor.js?v={{.Version}}" defer></script>
+{{if .Downloads}}
+<link rel="stylesheet" href="{{.BasePath}}/static/downloads.css?v={{.Version}}">
+<script src="{{.BasePath}}/static/downloads.js?v={{.Version}}" defer></script>
+{{end}}
 <script src="{{.BasePath}}/static/marketing.js?v={{.Version}}" defer></script>
 </head>
 <body>
@@ -51,6 +55,7 @@
       <div class="notice" v-if="!loading && !ready && ['new','campaigns','calendar'].includes(view)"><ico name="info"></ico>Отправка отключена на сервере. Можно готовить и сохранять черновики.</div>
       <div class="notice" v-if="!loading && ready && !worker && ['new','campaigns','calendar'].includes(view)"><ico name="info"></ico>На этом сервере обработчик очереди отключён. Для доставки потребуется работающий обработчик.</div>
       <div class="error" v-if="error && !modal" role="alert">[[error]]<button class="flat" aria-label="Закрыть" @click="error=''"><ico name="close"></ico></button></div>
+      {{if .Downloads}}<download-panel v-if="view==='downloads'"></download-panel>{{end}}
       <div v-if="view==='new'" class="grid composer">
         <div class="stack">
           <section>
@@ -293,5 +298,6 @@
   </dialog>
   <div v-if="notice" class="toast" role="status">[[notice]]</div>
 </div>
+{{if .Downloads}}{{template "downloads" .}}{{end}}
 <noscript>Для работы с рассылками включите JavaScript.</noscript>
 </body></html>{{end}}

@@ -18,6 +18,7 @@ import (
 
 // Config — қолданбаның толық баптауы.
 type Config struct {
+	StoreReports                       StoreReports
 	App                                App
 	Database                           Database
 	Auth                               Auth
@@ -208,6 +209,7 @@ type Analytics struct {
 }
 
 type Admin struct {
+	DownloadsEmail    string
 	BootstrapEmail    string
 	BootstrapPassword string
 	SessionTTL        time.Duration
@@ -435,6 +437,7 @@ func Load(envFile string) (Config, error) {
 	publicBaseURL := strings.TrimRight(str("PUBLIC_BASE_URL", "https://ai-reply.kz"), "/")
 	appEnv := strings.ToLower(str("APP_ENV", "development"))
 	cfg := Config{
+		StoreReports: storeReportsFromEnv(),
 		App: App{
 			Env:           appEnv,
 			Port:          num("APP_PORT", 0), // әдепкі жоқ: Docker порт картасы мен healthcheck те осы мәнді қолданады
@@ -505,6 +508,7 @@ func Load(envFile string) (Config, error) {
 		},
 		Analytics: Analytics{ProductEventsEnabled: boolean("PRODUCT_EVENTS_ENABLED", true)},
 		Admin: Admin{
+			DownloadsEmail:    strings.ToLower(str("MARKETING_DOWNLOADS_EMAIL", "")),
 			BootstrapEmail:    strings.ToLower(strings.TrimSpace(str("ADMIN_EMAIL", ""))),
 			BootstrapPassword: str("ADMIN_PASSWORD", ""),
 			SessionTTL:        dur("ADMIN_SESSION_TTL", 8*time.Hour),

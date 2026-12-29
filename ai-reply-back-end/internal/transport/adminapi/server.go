@@ -17,6 +17,7 @@ import (
 	"github.com/aireply/ai-reply-back-end/internal/catalog"
 	"github.com/aireply/ai-reply-back-end/internal/credits"
 	"github.com/aireply/ai-reply-back-end/internal/domain"
+	"github.com/aireply/ai-reply-back-end/internal/downloads"
 	"github.com/aireply/ai-reply-back-end/internal/iap"
 	"github.com/aireply/ai-reply-back-end/internal/limits"
 	"github.com/aireply/ai-reply-back-end/internal/logging"
@@ -42,6 +43,7 @@ const (
 
 // Server — әкімші API.
 type Server struct {
+	downloads *downloads.Service
 	marketing *marketing.Service
 	cfg       config.Config
 	admin     *admin.Service
@@ -62,6 +64,7 @@ type Server struct {
 
 // Deps — тәуелділіктер.
 type Deps struct {
+	Downloads     *downloads.Service
 	Marketing     *marketing.Service
 	Config        config.Config
 	Admin         *admin.Service
@@ -94,7 +97,7 @@ func New(d Deps) *Server {
 	if limiter == nil {
 		limiter = middleware.NewLimiter()
 	}
-	return &Server{marketing: d.Marketing, cfg: d.Config, admin: d.Admin, limits: d.Limits, notify: d.Notifications, payments: d.Payments,
+	return &Server{downloads: d.Downloads, marketing: d.Marketing, cfg: d.Config, admin: d.Admin, limits: d.Limits, notify: d.Notifications, payments: d.Payments,
 		reports: d.Reports, credits: d.Credits, support: d.Support, iap: d.IAP, catalog: d.Catalog, bank: d.Bank,
 		context: d.AIContext, shots: d.Screenshots, limiter: limiter, log: d.Log}
 }

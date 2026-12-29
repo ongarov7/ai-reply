@@ -1,0 +1,131 @@
+{{define "downloads"}}
+<template id="downloads-template">
+  <div class="dl">
+    <div class="error" role="alert" v-if="failed">
+      <span>Не удалось обновить данные. [[dataSet ? 'Показаны последние полученные значения.' : 'Проверьте подключение.']]</span>
+      <button @click="refresh" :disabled="loading">Повторить</button>
+    </div>
+    <section v-if="!dataSet && loading" role="status">Загружаем статистику…</section>
+    <template v-if="dataSet">
+      <div class="line dl-toolbar">
+        <div class="tabs" aria-label="Источник">
+          <button :class="{on:!storeMode}" :aria-pressed="!storeMode" @click="switchMode(false)">В приложении</button>
+          <button :class="{on:storeMode}" :aria-pressed="storeMode" @click="switchMode(true)">Отчёты магазинов</button>
+        </div>
+        <div class="dl-sync">
+          <i :class="{paused:failed}"></i>
+          <span>[[failed?'Данные на':'Обновлено в']] [[time]] · Алматы</span>
+          <button class="flat" aria-label="Обновить данные" title="Автообновление каждые 30 секунд" @click="refresh" :disabled="loading"><ico name="refresh"></ico></button>
+        </div>
+      </div>
+      <p class="dl-note" v-if="!storeMode">Установка попадает в статистику при первой связи приложения с сервером. Скачивания без запуска здесь не видны.</p>
+      <p class="dl-note" v-else>Даты указаны по тихоокеанскому времени (PT). Прочерк означает, что за этот день нет отчёта.</p>
+
+      <div class="dl-cards" v-if="!storeMode || rows.length">
+        <section class="dl-primary">
+          <div class="dl-label">[[storeMode ? 'Оба магазина' : 'Всего установок в базе']]</div>
+          <strong class="dl-value">[[number(combined)]]</strong>
+          <div class="dl-split" v-if="combined"><i :style="{width:counts.ios*100/combined+'%'}"></i></div>
+          <div class="dl-caption" v-if="storeMode">[[combined == null ? 'Нет полных данных за период' : range(rows)]]</div>
+          <div class="dl-caption" v-else><b>[[plus(total(today))]] сегодня</b> · вчера к [[time]] было [[number(total(dataSet.yesterday))]]</div>
+        </section>
+        <section v-for="p in platforms" :key="p" :class="'dl-'+p">
+          <div class="line">
+            <div class="dl-label"><i class="dl-dot"></i>[[storeMode ? stores[p] : names[p] ]]</div>
+            <span class="dl-share" v-if="combined">[[Math.round(counts[p]*100/combined)]]%</span>
+          </div>
+          <strong class="dl-value">[[number(counts[p])]]</strong>
+          <div class="dl-caption" v-if="storeMode">Дней с данными · [[observed[p] ]] из [[period]]</div>
+          <div class="dl-caption" v-else><b>[[plus(today[p])]] сегодня</b> · вчера к [[time]] было [[number(dataSet.yesterday[p])]]</div>
+        </section>
+      </div>
+
+      <div v-if="!storeMode" class="dl-mark line">
+        <div>
+          <ico name="flag"></ico>
+          <span v-if="!start">Перед запуском рекламы отметьте старт, чтобы видеть прирост в этой вкладке.</span>
+          <span v-else-if="growth != null">Прирост с [[date(start.at.slice(0,10))]], [[start.at.slice(11,16)]] · <b>[[plus(growth)]]</b> по всем каналам</span>
+          <span v-else>С отметки прошло больше 30 дней. Начните новый замер.</span>
+        </div>
+        <button @click="mark" :disabled="loading">[[start ? 'Сбросить отметку' : 'Отметить старт']]</button>
+      </div>
+
+      <div class="dl-analysis" v-if="rows.length">
+        <section class="dl-chart">
+          <div class="line">
+            <h2>[[storeMode ? 'По отчётам магазинов' : 'Первые подключения']]</h2>
+            <div class="tabs" aria-label="Период">
+              <button v-for="n in (storeMode ? [7,14,30] : [1,7,14,30])" :key="n"
+                :class="{on:period===n}" :aria-pressed="period===n" @click="selectPeriod(n)">[[n===1 ? 'Сегодня' : n+' дней']]</button>
+            </div>
+          </div>
+          <div class="dl-legend">
+            <span v-for="p in platforms" :class="'dl-'+p"><i class="dl-dot"></i>[[names[p] ]] <b>[[number(periodCounts[p])]]</b></span>
+            <span>[[period===1 ? date(today.date)+' · по часам' : range(rows)]]</span>
+          </div>
+          <div class="dl-plot" tabindex="0" role="group" aria-label="График. Для перехода по точкам используйте стрелки влево и вправо."
+            @pointermove="inspect" @pointerdown="inspect" @pointerleave="cursor=null" @focus="move(0)" @blur="cursor=null"
+            @keydown.left.prevent="move(-1)" @keydown.right.prevent="move(1)" @keydown.esc="cursor=null">
+            <div class="dl-rule" v-for="(n,i) in chart.ticks" :style="{top:i*25+'%'}"><span>[[number(n)]]</span></div>
+            <template v-for="s in chart.series" :key="s.key">
+              <svg viewBox="0 0 100 100" preserveAspectRatio="none" :class="'dl-'+s.key" aria-hidden="true">
+                <defs>
+                  <linearGradient :id="'wash-'+s.key" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="currentColor" stop-opacity=".18"></stop>
+                    <stop offset="100%" stop-color="currentColor" stop-opacity=".01"></stop>
+                  </linearGradient>
+                </defs>
+                <path :d="s.area" :fill="'url(#wash-'+s.key+')'" stroke="none"></path>
+                <path :d="s.line" stroke="currentColor" stroke-width="2.5" vector-effect="non-scaling-stroke"></path>
+              </svg>
+              <i v-for="dot in s.dots" :class="['dl-point','dl-'+s.key]" :style="{left:dot.x+'%',top:dot.y+'%'}"></i>
+            </template>
+            <span v-for="(i,k) in labels" class="dl-tick" :class="{minor:k%2 && k!==labels.length-1}" :style="{left:x(i)+'%'}">[[label(rows[i])]]</span>
+            <div v-if="hovered" class="dl-pointer" :class="{flip:x(cursor)>50}" :style="{left:x(cursor)+'%'}">
+              <div role="status">
+                <b>[[label(hovered)]]</b>
+                <span v-for="p in platforms" :class="'dl-'+p"><i class="dl-dot"></i>[[names[p] ]] <b>[[number(hovered[p])]]</b></span>
+              </div>
+            </div>
+          </div>
+          <details>
+            <summary>Данные таблицей</summary>
+            <table>
+              <thead><tr><th>[[period===1?'Час':'Дата']]</th><th>iOS</th><th>Android</th><th>Всего</th></tr></thead>
+              <tbody><tr v-for="row in rows" :key="row.date"><th>[[label(row)]]</th><td>[[number(row.ios)]]</td><td>[[number(row.android)]]</td><td>[[number(total(row))]]</td></tr></tbody>
+            </table>
+          </details>
+        </section>
+        <section class="dl-forecast">
+          <h2><ico name="forecast"></ico>Прогноз на завтра</h2>
+          <div class="dl-estimate">[[total(forecast) == null ? '—' : '≈ '+number(total(forecast))]]</div>
+          <div class="dl-caption">[[storeMode?'по отчётам магазинов':'первых подключений']]</div>
+          <div class="line dl-breakdown" v-for="p in platforms" :class="'dl-'+p">
+            <span><i class="dl-dot"></i>[[names[p] ]]</span><b>[[number(forecast[p])]]</b>
+          </div>
+          <p v-if="total(forecast)==null">Для прогноза по каждой платформе нужны свежие данные за 7 полных дней подряд.</p>
+          <p v-else>Среднее за 7 последних полных дней по каждой платформе. Влияние новой рекламы не учитывается.</p>
+        </section>
+      </div>
+
+      <section class="dl-sources">
+        <div class="line">
+          <h2>[[storeMode ? 'Источники данных' : 'Отчёты магазинов']]</h2>
+          <button class="text" v-if="!storeMode" @click="switchMode(true)">Открыть отчёты <ico name="next"></ico></button>
+        </div>
+        <div class="dl-pair">
+          <div v-for="p in platforms" :class="'dl-'+p">
+            <div class="line">
+              <strong><i class="dl-dot"></i>[[stores[p] ]] · [[names[p] ]]</strong>
+              <small :class="['dl-status',dataSet.stores[p].state]">[[status(p)]]</small>
+            </div>
+            <p v-if="p==='ios'">Первые загрузки на iPhone и iPad. Отчёт обычно выходит на следующий день.</p>
+            <p v-else>Установки по пользователям, возможны повторные. Отчёт поступает с задержкой в 3–7 дней.</p>
+          </div>
+        </div>
+        <p v-if="storeMode && !rows.length">[[platforms.every(p => dataSet.stores[p].state==='off') ? 'Для загрузки отчётов администратору нужно подключить App Store Connect и Google Play Console.' : 'Пока нет доступных отчётов. График появится после первой загрузки.']]</p>
+      </section>
+    </template>
+  </div>
+</template>
+{{end}}

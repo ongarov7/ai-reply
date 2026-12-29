@@ -69,7 +69,7 @@ func New(d Deps) (*Server, error) {
 	}
 	pages := map[string][]string{
 		"giveaway":     {"templates/giveaway.gohtml"},
-		"marketing":    {"templates/marketing.gohtml"},
+		"marketing":    {"templates/marketing.gohtml", "templates/downloads.gohtml"},
 		"landing":      {"templates/public_layout.gohtml", "templates/landing.gohtml"},
 		"app_info":     {"templates/public_layout.gohtml", "templates/app_info.gohtml"},
 		"mac_info":     {"templates/public_layout.gohtml", "templates/mac_info.gohtml"},
@@ -80,7 +80,7 @@ func New(d Deps) (*Server, error) {
 		"account_delete": {"templates/public_layout.gohtml", "templates/account_delete.gohtml"},
 		"account":        {"templates/public_layout.gohtml", "templates/account.gohtml"},
 		"admin_login":    {"templates/admin_login.gohtml"},
-		"admin_app":      {"templates/admin_app.gohtml"},
+		"admin_app":      {"templates/admin_app.gohtml", "templates/downloads.gohtml"},
 		// Интерактивті өнім симуляторы — бөлек қабық, әкімші панелін қозғамайды.
 		"simulator_login": {"templates/simulator_login.gohtml"},
 		"simulator_app":   {"templates/simulator_app.gohtml"},
@@ -93,7 +93,7 @@ func New(d Deps) (*Server, error) {
 		s.templates[name] = tpl
 	}
 	version, err := assetVersion("static/admin-app.js", "static/admin.css", "static/marketing.js", "static/marketing.css",
-		"static/push-editor.js", "static/push-editor.css")
+		"static/push-editor.js", "static/push-editor.css", "static/downloads.js", "static/downloads.css")
 	if err != nil {
 		return nil, err
 	}

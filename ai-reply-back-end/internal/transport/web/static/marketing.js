@@ -2,6 +2,9 @@
   'use strict';
   const me = JSON.parse(document.getElementById('marketing-data').textContent);
   const icons = {
+    chart: 'M3 3v18h18M7 15l5-6 4 3 5-7',
+    flag: 'M5 21V4c5-4 9 4 15 0v10c-6 4-10-4-15 0',
+    forecast: 'M3 17l6-6 4 4 8-10m-7 0h7v7',
     send: 'M21 3 3 10l8 3 3 8z M11 13 21 3',
     calendar:
       'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2 M7 3v4m10-4v4M3 10h18M8 15h1m5 0h1',
@@ -31,6 +34,7 @@
     { id: 'page', label: 'Акция на сайте', icon: 'gift' },
     { id: 'participants', label: 'Участники', icon: 'users' },
   ];
+  if (me.downloads) menu.unshift({ id: 'downloads', label: 'Скачивания', icon: 'chart' });
   if (me.admin) menu.push({ id: 'team', label: 'Доступы', icon: 'team' });
   const statuses = {
     draft: 'Черновик',
@@ -386,6 +390,7 @@
         this.error = '';
         const calendar = this.view === 'calendar';
         try {
+          if (this.view === 'downloads') return;
           if (this.view === 'page') {
             this.page = null;
             this.page = await api('marketing/page');
@@ -710,6 +715,7 @@
     },
   });
   app.config.compilerOptions.delimiters = ['[[', ']]'];
+  if (me.downloads && window.ReplyDownloads) app.component('download-panel', window.ReplyDownloads(api, me));
   app.component('push-preview', ReplyPushPreview);
   app.component('ico', {
     props: ['name'],
