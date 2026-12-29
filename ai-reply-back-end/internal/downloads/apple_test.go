@@ -70,7 +70,7 @@ func TestAppleFetch(t *testing.T) {
 			q.Get("filter[frequency]") != "DAILY" || q.Get("filter[version]") != "1_0" || q.Get("filter[vendorNumber]") != "98765" {
 			t.Fatal("unexpected report request")
 		}
-		checkAppleToken(t, req.Header.Get("Authorization"), &a.key.PublicKey)
+		checkAppleToken(t, req.Header.Get("Authorization"), &a.key.PublicKey, req.URL.RequestURI())
 		status := http.StatusOK
 		var body []byte
 		switch q.Get("filter[reportDate]") {
@@ -111,7 +111,7 @@ func TestAppleFetch(t *testing.T) {
 	}
 }
 
-func checkAppleToken(t *testing.T, auth string, pub *ecdsa.PublicKey) {
+func checkAppleToken(t *testing.T, auth string, pub *ecdsa.PublicKey, uri string) {
 	t.Helper()
 	parts := strings.Split(strings.TrimPrefix(auth, "Bearer "), ".")
 	if len(parts) != 3 || !strings.HasPrefix(auth, "Bearer ") {
@@ -129,7 +129,7 @@ func checkAppleToken(t *testing.T, auth string, pub *ecdsa.PublicKey) {
 	}
 	if json.Unmarshal(header, &h) != nil || h["alg"] != "ES256" || h["kid"] != "key" || h["typ"] != "JWT" ||
 		json.Unmarshal(claims, &c) != nil || c.Iss != "issuer" || c.Aud != "appstoreconnect-v1" ||
-		c.Exp <= time.Now().Unix() || c.Exp-c.Iat > 1200 || len(c.Scope) != 1 || c.Scope[0] != "GET /v1/salesReports" {
+		c.Exp <= time.Now().Unix() || c.Exp-c.Iat > 1200 || len(c.Scope) != 1 || c.Scope[0] != "GET "+uri {
 		t.Fatal("invalid token claims")
 	}
 	sum := sha256.Sum256([]byte(parts[0] + "." + parts[1]))

@@ -58,11 +58,11 @@ func NewApple(issuerID, keyID, privateKey, vendorNumber, appID string) (*Apple, 
 	}, nil
 }
 
-func (a *Apple) token(now time.Time) (string, error) {
+func (a *Apple) token(now time.Time, uri string) (string, error) {
 	header, _ := json.Marshal(map[string]string{"alg": "ES256", "typ": "JWT", "kid": a.keyID})
 	claims, _ := json.Marshal(map[string]any{
 		"iss": a.issuerID, "aud": "appstoreconnect-v1", "iat": now.Unix(),
-		"exp": now.Add(10 * time.Minute).Unix(), "scope": []string{"GET /v1/salesReports"},
+		"exp": now.Add(10 * time.Minute).Unix(), "scope": []string{"GET " + uri},
 	})
 	encode := base64.RawURLEncoding.EncodeToString
 	unsigned := encode(header) + "." + encode(claims)
@@ -85,16 +85,12 @@ func (a *Apple) Fetch(ctx context.Context, from, through time.Time) (map[string]
 	if from.IsZero() || through.Before(from) || through.Sub(from) >= 31*24*time.Hour {
 		return nil, errors.New("app store: expected 1 to 31 daily reports")
 	}
-	token, err := a.token(time.Now())
-	if err != nil {
-		return nil, err
-	}
 	result := make(map[string]int64)
 	for day := through; !day.Before(from); day = day.AddDate(0, 0, -1) {
 		if err := ctx.Err(); err != nil {
 			return result, err
 		}
-		count, available, err := a.daily(ctx, token, day)
+		count, available, err := a.daily(ctx, day)
 		if err != nil {
 			return result, err
 		}
@@ -105,7 +101,7 @@ func (a *Apple) Fetch(ctx context.Context, from, through time.Time) (map[string]
 	return result, nil
 }
 
-func (a *Apple) daily(ctx context.Context, token string, day time.Time) (int64, bool, error) {
+func (a *Apple) daily(ctx context.Context, day time.Time) (int64, bool, error) {
 	query := url.Values{
 		"filter[reportType]": {"SALES"}, "filter[reportSubType]": {"SUMMARY"},
 		"filter[frequency]": {"DAILY"}, "filter[version]": {"1_0"},
@@ -115,6 +111,12 @@ func (a *Apple) daily(ctx context.Context, token string, day time.Time) (int64, 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint+"?"+query.Encode(), nil)
 	if err != nil {
 		return 0, false, errors.New("app store: invalid request")
+	}
+	// Apple checks filter parameters as part of the scope. Each token only
+	// permits the exact vendor, date and report requested here.
+	token, err := a.token(time.Now(), req.URL.RequestURI())
+	if err != nil {
+		return 0, false, err
 	}
 	req.Header.Set("Authorization", "Bearer "+token)
 	req.Header.Set("Accept", "application/a-gzip")
