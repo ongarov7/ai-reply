@@ -384,7 +384,7 @@ func buildApplication(ctx context.Context, cfg config.Config, log *slog.Logger, 
 	limiter := middleware.NewLimiter()
 
 	marketingSvc := marketing.New(db)
-	downloadSvc := downloads.New(db, cfg.StoreReports, log)
+	downloadSvc := downloads.New(db, cfg.StoreReports, log).WithReviewEmail(cfg.Auth.ReviewEmail)
 	mux := http.NewServeMux()
 	catalogSvc.RegisterPublic(mux)
 	bccNotify, err := registerBCCSandboxNotify(mux, cfg)

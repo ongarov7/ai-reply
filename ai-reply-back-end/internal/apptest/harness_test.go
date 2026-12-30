@@ -613,7 +613,7 @@ func newHarnessWithPhoneSender(t *testing.T, sender auth.Sender, opts ...harness
 		Credits: creditSvc, IAP: iapSvc, ProDevices: proDeviceSvc, AIContext: aiContextSvc,
 		Screenshots: screenshotSvc}).Register(mux)
 	adminapi.New(adminapi.Deps{
-		Downloads: downloads.New(db, config.StoreReports{}, log),
+		Downloads: downloads.New(db, config.StoreReports{}, log).WithReviewEmail(cfg.Auth.ReviewEmail),
 		Marketing: marketingSvc, Config: cfg, Admin: adminSvc, Limits: limitSvc, Notifications: notifySvc,
 		Payments: paymentSvc, Reports: reportSvc, Credits: creditSvc, Support: supportSvc, IAP: iapSvc,
 		AIContext: aiContextSvc, Screenshots: screenshotSvc, Limiter: limiter, Log: log}).Register(mux)

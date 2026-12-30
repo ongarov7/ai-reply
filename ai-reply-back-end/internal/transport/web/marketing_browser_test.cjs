@@ -5,27 +5,64 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { webcrypto } = require('node:crypto');
 
-function editor(admin = false) {
-  let root;
-  const requests = [], location = { hash: '#team' };
+function editor(admin = false, downloads = false, hash = '#team') {
+  let root, panel;
+  const requests = [], location = { hash };
   const context = vm.createContext({
     location, crypto: webcrypto, AbortController, File: class {}, setTimeout() {}, clearTimeout() {},
-    document: { getElementById() { return { textContent: JSON.stringify({ admin, base: '/sandbox', csrf: 'nonce', push_policy: { web: true } }) }; } },
-    Vue: { createApp(app) { root = app; return { config: { compilerOptions: {} }, component() {}, mount() {} }; } },
+    window: { scrollTo() {} },
+    document: { getElementById() { return { textContent: JSON.stringify({ admin, downloads, base: '/sandbox', csrf: 'nonce', push_policy: { web: true } }) }; } },
+    Vue: { createApp(app) { root = app; return { config: { compilerOptions: {} },
+      component(name, value) { if (name === 'download-panel') panel = value; }, mount() {} }; } },
     async fetch(url, options) {
-      requests.push({ url, body: JSON.parse(options.body), headers: options.headers });
-      const result = url.endsWith('/preview') ? { users: 2, devices: 3 } : { id: 'draft-id' };
+      requests.push({ url, body: options.body && JSON.parse(options.body), headers: options.headers });
+      const result = url.includes('/campaigns?') ? { campaigns: [], total: 0, ready: true, worker: true } :
+        url.endsWith('/preview') ? { users: 2, devices: 3 } : { id: 'draft-id' };
       return { ok: true, status: 200, json: async () => result };
     }
   });
   vm.runInContext(fs.readFileSync(path.join(__dirname, 'static/push-editor.js'), 'utf8'), context);
+  if (downloads) vm.runInContext(fs.readFileSync(path.join(__dirname, 'static/downloads.js'), 'utf8'), context);
   vm.runInContext(fs.readFileSync(path.join(__dirname, 'static/marketing.js'), 'utf8'), context);
   const ui = Object.assign(root.data(), root.methods, { $refs: {}, $nextTick() {} });
   for (const [key, get] of Object.entries(root.computed)) Object.defineProperty(ui, key, { get });
   ui.form.title.ru = 'Заголовок';
   ui.form.body.ru = 'Сообщение';
-  return { ui, requests, location };
+  return { ui, requests, location, panel };
 }
+
+test('marketing: downloads are the landing page only with permission, and campaign navigation still loads data', async () => {
+  for (const hash of ['', '#downloads']) {
+    const limited = editor(false, false, hash);
+    assert.equal(limited.ui.view, 'new');
+    assert.equal(limited.panel, undefined);
+    assert.equal(editor(false, true, hash).ui.view, 'downloads');
+  }
+  assert.equal(editor(true, true, '#team').ui.view, 'team');
+  assert.equal(editor(false, true, '#new').ui.view, 'new');
+  const { ui, requests, location, panel } = editor(false, true, '');
+  assert.equal(panel.template, '#downloads-template');
+  await ui.load();
+  assert.equal(requests.length, 0, 'the panel loads its own data without fetching campaigns');
+  for (const view of ['calendar', 'new', 'downloads', 'new']) {
+    ui.go(view);
+    assert.equal(location.hash, view);
+    location.hash = '#' + view;
+    ui.route();
+    await new Promise(setImmediate);
+    assert.equal(ui.view, view);
+    assert.equal(ui.loading, false);
+    assert.equal(ui.error, '');
+  }
+  assert.equal(requests.length, 5);
+  assert.match(requests[0].url, /campaigns\?status=scheduled/);
+  for (const i of [1, 3]) {
+    assert.match(requests[i].url, /campaigns\?status=&/);
+    assert.match(requests[i + 1].url, /marketing\/preview$/);
+  }
+  assert.equal(ui.ready, true);
+  assert.equal(ui.reach.users, 2);
+});
 
 test('marketing: access tab is for admins, editing a giveaway preserves audience and platform', () => {
   const { ui } = editor();

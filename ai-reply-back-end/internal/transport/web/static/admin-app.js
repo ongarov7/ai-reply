@@ -513,11 +513,12 @@
   }
 
   /* -------------------------------------------------------------- views */
+  var DownloadPanel = downloadsPanel();
   var Dashboard = {
-    components: { LineChart: LineChart, BarChart: BarChart, DonutChart: DonutChart },
+    components: { LineChart: LineChart, BarChart: BarChart, DonutChart: DonutChart, DownloadPanel: DownloadPanel },
     data: function () {
       return { loading: true, data: null, range: "30d", from: "", to: "", appliedFrom: "", appliedTo: "",
-        dateDraftEdited: false, dateError: "", error: "", refreshing: false, autoRefresh: true,
+        dateDraftEdited: false, dateError: "", error: "", refreshing: false, autoRefresh: true, downloadsRefreshKey: 0,
         lastUpdated: "", refreshTimer: null, batchTimer: null, batchController: null, visibilityHandler: null, stopped: false,
         requestVersion: 0, pendingRefresh: false, product: "", purchasePage: 1, purchaseLimit: 10,
         allTimeBreakdown: null, purchaseRows: [], purchaseTotal: 0, historyLoaded: false };
@@ -591,6 +592,10 @@
         }
       },
       toggleRefresh: function () { this.scheduleRefresh(); },
+      refreshAll() {
+        this.downloadsRefreshKey++;
+        return this.load();
+      },
       async load() {
         this.clearRefreshTimer();
         this.requestVersion++;
@@ -715,13 +720,10 @@
           </details>
         </section>
         <div v-else-if="loading" class="card dashboard-revenue skeleton" aria-hidden="true"></div>
-        <a class="dashboard-downloads" :href="appPath('/admin/downloads')" @click.prevent="$root.go('/admin/downloads')">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
-          <span>{{ t('admin.nav.downloads') }}</span>
-          <small>App Store · Google Play</small>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
-        </a>
-        <div class="toolbar">
+        <download-panel compact lang="ru" :auto-refresh="autoRefresh" :refresh-key="downloadsRefreshKey"
+                        @open="$root.go('/admin/downloads')"/>
+        <h2 id="dashboard-accounts" class="dashboard-accounts">{{ t('admin.dashboard.accounts_sales') }}</h2>
+        <div class="toolbar" role="group" aria-labelledby="dashboard-accounts">
           <div class="segmented">
             <button v-for="key in ['today','7d','30d','month','prev_month']" :key="key"
                     :class="{ 'is-active': range === key }" @click="setRange(key)">{{ t('common.' + key) }}</button>
@@ -736,7 +738,7 @@
         <div class="dashboard-live">
           <label class="checkline"><input type="checkbox" v-model="autoRefresh" @change="toggleRefresh"> {{ t('admin.dashboard.auto_refresh') }}</label>
           <span class="muted small" role="status" aria-live="polite">{{ refreshing ? t('admin.dashboard.refreshing') : (lastUpdated ? tf('admin.dashboard.updated_at', {time: lastUpdated}) : '') }}</span>
-          <button type="button" class="btn btn-sm" :disabled="refreshing" @click="load">{{ t('common.refresh') }}</button>
+          <button type="button" class="btn btn-sm" :disabled="refreshing" @click="refreshAll">{{ t('common.refresh') }}</button>
         </div>
         <p v-if="error" class="dashboard-error" role="alert">{{ error }}</p>
 
@@ -4352,7 +4354,7 @@
   var App = {
     components: { BillingCatalog: BillingCatalog, Dashboard: Dashboard, Users: Users, UserDetail: UserDetail, Plans: Plans,
                   Audit: Audit, Reports: Reports, Settings: Settings, Notifications: Notifications,
-                  Support: Support, Purchases: Purchases, DownloadPanel: downloadsPanel() },
+                  Support: Support, Purchases: Purchases, DownloadPanel: DownloadPanel },
     data: function () { return { state: state }; },
     computed: {
       title: function () {

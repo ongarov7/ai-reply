@@ -28,9 +28,10 @@ type source struct {
 }
 
 type Service struct {
-	db      *database.DB
-	log     *slog.Logger
-	sources []*source
+	db          *database.DB
+	log         *slog.Logger
+	sources     []*source
+	reviewEmail string
 }
 
 func New(db *database.DB, cfg config.StoreReports, log *slog.Logger) *Service {
@@ -53,6 +54,12 @@ func New(db *database.DB, cfg config.StoreReports, log *slog.Logger) *Service {
 		apple, err := NewApple(cfg.AppleIssuer, cfg.AppleKeyID, cfg.AppleKey, cfg.AppleVendor, cfg.AppleAppID)
 		add(domain.PlatformIOS, cfg.AppleAppID, apple, err)
 	}
+	return s
+}
+
+// WithReviewEmail configures the normalized app-review address before startup.
+func (s *Service) WithReviewEmail(email string) *Service {
+	s.reviewEmail = email
 	return s
 }
 

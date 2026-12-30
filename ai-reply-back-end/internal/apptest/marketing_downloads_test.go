@@ -85,6 +85,9 @@ func TestMarketingDownloadsFirstRegistrations(t *testing.T) {
 	if err != nil || at.Format(time.RFC3339) != "2026-12-29T02:37:12+05:00" {
 		t.Fatalf("unexpected update time %q", res.str("updated_at"))
 	}
+	if got := res.str("last_report_day"); got != "2026-12-27" {
+		t.Fatalf("last completed Pacific day when stores are off: %q", got)
+	}
 	for _, platform := range []string{"ios", "android"} {
 		if res.str("stores", platform, "state") != "off" {
 			t.Fatalf("unconfigured store %s: %v", platform, res.body["stores"])
@@ -116,4 +119,67 @@ func TestMarketingDownloadsFirstRegistrations(t *testing.T) {
 
 	mustStatus(t, h.do(http.MethodPost, marketerAccounts+"/"+id+"/status", map[string]bool{"is_active": false}, admin), http.StatusOK, "")
 	mustStatus(t, h.do(http.MethodGet, marketingDownloads, nil, operator), http.StatusUnauthorized, "UNAUTHORIZED")
+}
+
+func TestMarketingDownloadsTestActivity(t *testing.T) {
+	h := newHarness(t, withReviewLogin(withEnv("MARKETING_DOWNLOADS_EMAIL", marketerEmail))...)
+	now := time.Date(2026, 12, 30, 10, 30, 0, 0, time.UTC) // 15:30 Almaty
+	h.clock.T, h.pushClock.T = now, now
+	h.createMarketer(h.signInAdmin().headers(h.cfg.Admin.CookieName))
+	operator := h.signInMarketer(marketerPassword)
+	mustStatus(t, h.requestEmailCode(reviewAddress), http.StatusOK, "")
+	account := h.verifyEmailCode(reviewAddress, reviewCode)
+	mustStatus(t, account, http.StatusOK, "")
+	reviewer := account.str("user", "id")
+	yesterday := now.AddDate(0, 0, -1)
+	for i, row := range []struct {
+		platform, model, user string
+		at                    time.Time
+	}{
+		{"ios", "iPad", reviewer, now.AddDate(0, 0, -31)},
+		{"android", "OnePlus8Pro", reviewer, yesterday},
+		{"android", "sdk_gphone64_arm64", "", yesterday.Add(time.Millisecond)},
+		{"android", "sdk_gphone64_arm64", reviewer, now}, // overlap counts once
+		{"android", "SDK_GPHONE64_x86_64", "", now},
+		{"android", "OnePlus8Pro", "", now},
+		{"android", "sdkXgphone", "", now},
+		{"ios", "sdk_gphone", "", now},
+		{"ios", "iPhone", reviewer, now},
+		{"android", "sdk_gphone", "", now.Add(time.Millisecond)},
+	} {
+		h.exec(`INSERT INTO app_installations
+			(id,installation_id,platform,device_model,user_id,first_seen_at,last_seen_at,created_at,updated_at)
+			VALUES (?1,?1,?2,?3,NULLIF(?4,''),?5,?5,?5,?5)`, installID(i+800), row.platform, row.model, row.user, row.at.UnixMilli())
+	}
+	res := h.do(http.MethodGet, marketingDownloads, nil, operator)
+	mustStatus(t, res, http.StatusOK, "")
+	for _, private := range []string{reviewAddress, reviewer, "OnePlus8Pro", "sdk_gphone", installID(800)} {
+		if strings.Contains(string(res.raw), private) {
+			t.Fatal("test classification disclosed an identifier")
+		}
+	}
+	if res.num("total", "ios") != 3 || res.num("total", "android") != 6 ||
+		res.num("tests", "total", "ios") != 2 || res.num("tests", "total", "android") != 4 ||
+		res.num("tests", "yesterday", "android") != 1 {
+		t.Fatalf("wrong test subset: %s", res.raw)
+	}
+	tests := res.body["tests"].(map[string]any)
+	for _, key := range []string{"days", "hours"} {
+		all, subset := res.body[key].([]any), tests[key].([]any)
+		if len(all) != len(subset) {
+			t.Fatalf("unaligned %s", key)
+		}
+		for i, v := range subset {
+			row := v.(map[string]any)
+			var ios, android float64
+			if i == len(subset)-1 {
+				ios, android = 1, 2
+			} else if key == "days" && i == len(subset)-2 {
+				android = 2
+			}
+			if row["date"] != all[i].(map[string]any)["date"] || row["ios"] != ios || row["android"] != android {
+				t.Errorf("unexpected %s[%d]: %+v", key, i, row)
+			}
+		}
+	}
 }

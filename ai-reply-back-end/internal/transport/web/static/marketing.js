@@ -71,7 +71,7 @@
   const local = (date, options) => new Date(date).toLocaleString('ru-RU', { ...options, timeZone: 'Asia/Almaty' });
   const token = () =>
     Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
-  const current = () => menu.find((item) => item.id === location.hash.slice(1))?.id || 'new';
+  const current = () => menu.find((item) => item.id === location.hash.slice(1))?.id || menu[0].id;
   const len = (text) => [...(text || '')].length;
   async function api(path, body, key) {
     const headers = { 'X-CSRF-Token': me.csrf, Accept: 'application/json' };

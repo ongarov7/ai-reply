@@ -9,14 +9,24 @@ window.ReplyDownloads = (api, me) => {
     day: 'numeric', month: 'short', timeZone: 'UTC',
   });
   const total = row => row.ios == null || row.android == null ? null : row.ios + row.android;
-  const range = rows => rows.length ? date(rows[0].date) + ' – ' + date(rows.at(-1).date) : '';
+  const range = rows => rows.length < 2 ? (rows.length ? date(rows[0].date) : '') :
+    date(rows[0].date) + ' – ' + date(rows.at(-1).date);
+  const presets = [
+    [1, 'Сегодня'], [-1, 'Вчера'], [7, '7 дней'], [14, '14 дней'], [30, '30 дней'], [0, 'Даты'],
+  ];
+  const withoutTests = (row, tests) => ({
+    ...row, ios: row.ios - (tests?.ios || 0), android: row.android - (tests?.android || 0),
+  });
   const sum = (rows, key) => {
     const values = rows.map(row => row[key]).filter(Number.isFinite);
     return values.length ? values.reduce((a, b) => a + b, 0) : null;
   };
+  const counts = rows => ({ ios: sum(rows, 'ios'), android: sum(rows, 'android') });
+  // Carry the selected dates from the admin overview to the full panel in this SPA only.
+  let selection;
   // The snapshot belongs to this browser tab and dashboard role. No account details
   // or client identifiers are persisted in the measurement.
-  const storageKey = 'marketing-start:' + me.base + ':' + (me.admin ? 'admin' : 'marketer');
+  const storageKey = 'marketing-start:filtered:' + me.base + ':' + (me.admin ? 'admin' : 'marketer');
   function readStart() {
     try {
       const saved = JSON.parse(sessionStorage.getItem(storageKey));
@@ -26,33 +36,75 @@ window.ReplyDownloads = (api, me) => {
   }
   return {
     template: '#downloads-template',
+    props: { compact: Boolean, autoRefresh: { type: Boolean, default: true }, refreshKey: Number },
+    emits: ['open'],
+    watch: {
+      refreshKey() { this.refresh(); },
+      autoRefresh(on) { if (on) this.poll(); },
+    },
     data: () => ({
-      platforms, names, stores, dataSet: null, storeMode: false, livePeriod: 14, reportPeriod: 30,
+      platforms, names, stores, presets, dataSet: null, storeMode: false, period: 1,
+      from: '', to: '', draftFrom: '', draftTo: '', picking: false, dateError: '',
       disposed: false, loading: false, failed: false, cursor: null, start: readStart(), timer: 0,
     }),
     computed: {
-      today() { return this.dataSet.days.at(-1); },
+      // Only installation data has a test subset. Store figures are never adjusted.
+      days() {
+        return this.dataSet.days.map((r, i) => withoutTests(r, this.dataSet.tests?.days[i]));
+      },
+      today() { return this.days.at(-1); },
+      yesterday() { return this.days.at(-2); },
+      yesterdaySoFar() { return withoutTests(this.dataSet.yesterday, this.dataSet.tests?.yesterday); },
       time() { return this.dataSet.updated_at.slice(11, 16); },
-      period() { return this.storeMode ? this.reportPeriod : this.livePeriod; },
-      rows() {
-        if (!this.storeMode) return this.period === 1 ? this.dataSet.hours : this.dataSet.days.slice(-this.period);
-        // End on the newest published date, leaving gaps visible for the slower store.
-        const reports = this.dataSet.reports;
-        const end = reports.findLastIndex(r => r.ios != null || r.android != null);
-        return reports.slice(Math.max(0, end + 1 - this.period), end + 1);
+      selected() {
+        if (this.period === 0) return this.days.filter(r => r.date >= this.from && r.date <= this.to);
+        if (this.period === -1) return this.days.slice(-2, -1);
+        return this.days.slice(-this.period);
+      },
+      first() { return this.selected[0].date; },
+      last() { return this.selected.at(-1).date; },
+      liveCounts() { return counts(this.selected); },
+      testCount() {
+        return this.dataSet.tests?.days.filter(r => r.date >= this.first && r.date <= this.last)
+          .reduce((n, row) => n + total(row), 0) || 0;
+      },
+      hourly() { return !this.storeMode && this.first === this.today.date; },
+      // Match calendar labels, not instants. Today in Almaty can be ahead of PT.
+      // Retain missing days even after the last available report from either store.
+      reports() {
+        const byDay = new Map(this.dataSet.reports.map(row => [row.date, row]));
+        return this.selected.map(({ date }) => byDay.get(date) || { date, ios: null, android: null });
+      },
+      latest() {
+        return Object.fromEntries(platforms.map(p => [p, this.dataSet.reports.findLast(r => r[p] != null)]));
+      },
+      completeWeek() {
+        let run = 0;
+        for (let i = this.dataSet.reports.length - 1; i >= 0; i--) {
+          const r = this.dataSet.reports[i];
+          if (r.date < this.days[0].date) break;
+          run = total(r) == null ? 0 : run + 1;
+          if (run === 7) return this.dataSet.reports.slice(i, i + 7);
+        }
+        return [];
       },
       observed() {
-        return Object.fromEntries(platforms.map(key => [key, this.rows.filter(r => r[key] != null).length]));
+        return Object.fromEntries(platforms.map(p => [p, this.reports.filter(r => r[p] != null).length]));
       },
-      periodCounts() { return { ios: sum(this.rows, 'ios'), android: sum(this.rows, 'android') }; },
-      counts() { return this.storeMode ? this.periodCounts : this.dataSet.total; },
+      storeCounts() { return counts(this.reports); },
       combined() {
-        if (this.storeMode && platforms.some(p => this.observed[p] !== this.period)) return null;
-        return total(this.counts);
+        return platforms.every(p => this.observed[p] === this.selected.length) ? total(this.storeCounts) : null;
       },
+      hasReports() { return this.observed.ios + this.observed.android > 0; },
+      rows() {
+        if (this.storeMode) return this.reports;
+        if (this.hourly) return this.dataSet.hours.map((r, i) => withoutTests(r, this.dataSet.tests?.hours[i]));
+        return this.selected;
+      },
+      periodCounts() { return this.storeMode ? this.storeCounts : this.liveCounts; },
       growth() {
         if (!this.start) return null;
-        const days = this.dataSet.days;
+        const days = this.days;
         const index = days.findIndex(d => d.date === this.start.at.slice(0, 10));
         if (index < 0) return null;
         return total(this.today) + days.slice(index, -1).reduce((n, row) => n + total(row), 0) - total(this.start);
@@ -60,7 +112,7 @@ window.ReplyDownloads = (api, me) => {
       forecast() {
         // Tomorrow's baseline is the mean of seven consecutive completed days.
         // Never bridge a missing report, extrapolate a stale week or use today.
-        const series = this.storeMode ? this.dataSet.reports : this.dataSet.days.slice(0, -1);
+        const series = this.storeMode ? this.dataSet.reports : this.days.slice(0, -1);
         const values = {};
         for (const p of platforms) {
           const end = series.findLastIndex(r => r[p] != null);
@@ -104,9 +156,21 @@ window.ReplyDownloads = (api, me) => {
     },
     methods: {
       number, date, range, total,
+      coverage(p) {
+        const n = this.observed[p];
+        if (n === this.selected.length) return p === 'ios' ? 'Первые загрузки' : 'Установки по пользователям';
+        if (!n) {
+          const state = this.dataSet.stores[p].state;
+          if (state === 'off') return 'Не подключён';
+          if (state === 'error') return 'Сбой обновления';
+          return this.last > this.dataSet.last_report_day || !this.latest[p] || this.first > this.latest[p].date
+            ? 'Ждём отчёт' : 'Нет данных';
+        }
+        return 'за ' + n + ' из ' + this.selected.length + ' дн.';
+      },
       plus(n) { return (n > 0 ? '+' : '') + number(n); },
       x(i) { return this.rows.length === 1 ? 50 : i * 100 / (this.rows.length - 1); },
-      label(row) { return this.period === 1 ? row.date : date(row.date); },
+      label(row) { return this.hourly ? row.date : date(row.date); },
       status(key) {
         const { state, latest } = this.dataSet.stores[key];
         if (state === 'off') return 'Не подключён';
@@ -115,8 +179,35 @@ window.ReplyDownloads = (api, me) => {
       },
       selectPeriod(value) {
         this.cursor = null;
-        if (this.storeMode) this.reportPeriod = value;
-        else this.livePeriod = value;
+        this.dateError = '';
+        this.picking = value === 0;
+        if (this.picking) {
+          this.draftFrom = this.first;
+          this.draftTo = this.last;
+        } else {
+          this.period = value;
+        }
+      },
+      applyDates(from, to) {
+        const valid = d => this.days.some(row => row.date === d);
+        if (!valid(from) || !valid(to) || from > to) {
+          this.dateError = from > to ? 'Дата начала не может быть позже даты окончания.' : 'Выберите даты в пределах последних 30 дней.';
+          return;
+        }
+        this.from = from;
+        this.to = to;
+        this.period = 0;
+        this.dateError = '';
+        this.picking = false;
+        this.cursor = null;
+      },
+      showWeek() {
+        this.applyDates(this.completeWeek[0].date, this.completeWeek.at(-1).date);
+        this.switchMode(true);
+      },
+      openDetails() {
+        selection = { period: this.period, from: this.from, to: this.to, storeMode: this.storeMode };
+        this.$emit('open');
       },
       switchMode(store) {
         this.cursor = null;
@@ -138,6 +229,10 @@ window.ReplyDownloads = (api, me) => {
           if (this.disposed) return false;
           if (this.dataSet?.days.at(-1).date !== result.days.at(-1).date) this.cursor = null;
           this.dataSet = result;
+          if (this.period === 0 && (this.from < result.days[0].date || this.to > result.days.at(-1).date)) {
+            this.selectPeriod(1);
+            this.dateError = 'Период вышел за пределы последних 30 дней. Показаны данные за сегодня.';
+          }
           this.failed = false;
           return true;
         } catch {
@@ -153,9 +248,11 @@ window.ReplyDownloads = (api, me) => {
           else sessionStorage.removeItem(storageKey);
         } catch { /* The in-memory snapshot is still useful. */ }
       },
-      poll() { if (!document.hidden) this.refresh(); },
+      poll() { if (this.autoRefresh !== false && !document.hidden) this.refresh(); },
     },
     mounted() {
+      if (!this.compact && selection) Object.assign(this, selection);
+      selection = null;
       this.refresh();
       this.timer = setInterval(this.poll, 30000);
       document.addEventListener('visibilitychange', this.poll);

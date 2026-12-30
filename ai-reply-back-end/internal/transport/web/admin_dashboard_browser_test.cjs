@@ -57,7 +57,9 @@ test('downloads: admin sidebar and dashboard open a dedicated panel in the same 
     const { root, component, compile, requests } = dashboardHarness(prefix, '/admin/downloads');
     assert.equal(root.data().state.route.name, 'downloads');
     assert(root.template.includes("appPath('/admin/downloads')"));
-    assert(component.template.includes("appPath('/admin/downloads')"));
+    assert.equal(component.components.DownloadPanel, root.components.DownloadPanel);
+    assert(component.template.includes('<download-panel compact lang="ru"'));
+    assert(component.template.includes(`@open="$root.go('/admin/downloads')"`));
     root.methods.go('/admin');
     assert(root.methods.isActive('dashboard'));
     root.methods.go('/admin/downloads');
@@ -95,6 +97,28 @@ function settleBatch(h, start, data = summary(), rows = history()) {
     request.resolve(request.url.includes('/dashboard/purchases?') ? rows : data);
   }
 }
+
+test('dashboard: downloads follow the refresh switch and manual refresh independently of purchase filters', async () => {
+  const h = dashboardHarness();
+  const panel = h.component.components.DownloadPanel;
+  assert.equal(panel.props.refreshKey.name, 'Number');
+  assert(h.component.template.includes(':auto-refresh="autoRefresh"'));
+  assert(h.component.template.includes(':refresh-key="downloadsRefreshKey"'));
+  assert(h.component.template.includes('@click="refreshAll"'));
+  h.model.autoRefresh = false;
+  h.model.setRange('7d');
+  settleBatch(h, 0, summary('7d'));
+  await flush();
+  assert.equal(h.model.downloadsRefreshKey, 0);
+  const refresh = h.model.refreshAll();
+  assert.equal(h.model.downloadsRefreshKey, 1);
+  let refreshed = 0;
+  panel.watch.refreshKey.call({ refresh() { refreshed++; } }, h.model.downloadsRefreshKey);
+  assert.equal(refreshed, 1);
+  settleBatch(h, 2, summary('7d'));
+  await refresh;
+  assert.equal(h.timers.size, 0);
+});
 
 test('dashboard refresh keeps known data, one timer and separate receipt currencies', async () => {
   const h = dashboardHarness('/sandbox');
